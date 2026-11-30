@@ -4,3 +4,4 @@
 - 교사용 = 1층 · 2층 정답표 + 서술형 소레이드 교사용을 이어 붙임(3쪽).
 - 만들기: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 final.py` (gen_merge.py · 설계 방 gen_castle_ws.py · gen_chain_ws.py 의 문항을 그대로 씀 · 성채 팩 = 베타 tools/pack-upload/castle).
 - 2쪽 안에는 못 들어감: 풀이 칸 0 · 단계 빼도 글만 2쪽을 넘음(9.3pt).
+- (2026-11-30 · 머리) **4층 · 함수** = `gen4.py` (층별 v3 양식 · 2쪽 · 서술형 05 · 12 소레이드 칸 · 그래프 04 · 13 SVG) · 팩 = `python3 -I tools/pack/build_castle4.py /tmp/claude-0/c4/c4.json` 로 먼저 뽑음 → `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 gen4.py 2` · 드라이브 02 「(성채 4층 · 함수) 학습지_학생용_v3.pdf」 · 교사용 = 02 「교사용 정답 (비공개)」.
