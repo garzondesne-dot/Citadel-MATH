@@ -23,7 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:8.8pt;margin:1mm 0}td,th{bor
 .note{font-size:8.6pt;color:#555}.k{font-family:"DejaVu Sans Mono",monospace;font-size:8.6pt;background:#f1f1f1;padding:0 1mm;border-radius:1mm}
 .ft{position:absolute;bottom:8mm;left:13mm;right:13mm;font-size:8pt;color:#777;border-top:1px solid #ccc;padding-top:1mm}
 '''
-FT = f'<div class="ft">모두의 던전 · 김찬우 · CC BY-NC 4.0 · {DATE} 판</div>'
+FT = f'<div class="ft">모두의 던전 제작팀 · CC BY-NC 4.0 · {DATE} 판</div>'
 
 STEPS = [
     ('자료 한 번에 받기', '이 꾸러미 (지금 끝!)'),
@@ -53,8 +53,8 @@ first = f'''<div class="page"><h1>📦 「모두의 던전」 차시 팩 만들�
 <tr><td>05_예시_학습지_14차시.html · .pdf</td><td>예시 학습지(공통수학2 · 함수) · 학습지 도우미 참고 파일(html)</td></tr>
 <tr><td>06_예시_차시팩_14차시.json</td><td>05 로 만든 예시 팩 · 팩 도우미 참고 파일</td></tr>
 <tr><td>07_도감_ID_목록.txt</td><td>그림을 직접 고를 때만(보통은 비워 두면 앱이 입혀요)</td></tr></table>
-<div class="lic"><b>이용 조건</b> · 만든 이: <b>모두의 던전 · 김찬우</b><br>
-이 꾸러미(지침 · 틀 · 예시 · 도감 ID)는 <b>CC BY-NC 4.0</b> — 출처(「모두의 던전 · 김찬우」)를 밝히면 <b>비영리</b>로 자유롭게 쓰고 고쳐 나눌 수 있어요. 판매 · 영리 목적으로는 쓸 수 없어요. 앱 코드 · 그림 · 화면은 포함되지 않아요.<br>
+<div class="lic"><b>이용 조건</b> · 만든 이: <b>모두의 던전 제작팀</b><br>
+이 꾸러미(지침 · 틀 · 예시 · 도감 ID)는 <b>CC BY-NC 4.0</b> — 출처(「모두의 던전 제작팀」)를 밝히면 <b>비영리</b>로 자유롭게 쓰고 고쳐 나눌 수 있어요. 판매 · 영리 목적으로는 쓸 수 없어요. 앱 코드 · 그림 · 화면은 포함되지 않아요.<br>
 교과서 문제의 저작권은 각 출판사에 있어요. 수업 안에서 쓰고, 공개해서 나눌 때는 숫자를 바꾸거나 직접 만든 문제로 해 주세요.</div>
 {FT}</div>'''
 

@@ -10,4 +10,7 @@ for a, b in [("pg(goal + review, keybox + p1_left, p1_right, 1)", "pg(goal + rev
     assert src.count(a) == 1, a
     src = src.replace(a, b)
 sys.path.insert(0, os.path.abspath(WS))
+import wslib  # 블라인드(미래교육상 12/11 · DECISIONS 34860c6): 머리말 학교 이름 → ○○고등학교
+_h = wslib.header
+wslib.header = lambda lesson, rng: _h(lesson, rng).replace('한국항만물류고등학교', '○○고등학교')
 exec(compile(src, 'gen_ws14_kit', 'exec'), {'__name__': '__main__', '__file__': os.path.join(WS, 'gen_ws14v2.py')})
