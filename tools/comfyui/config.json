@@ -1,0 +1,25 @@
+{
+  "server": "http://127.0.0.1:8188",
+  "checkpoint": "CHANGE_ME.safetensors",
+  "lora": null,
+  "lora_strength": 0.8,
+  "width": 1024,
+  "height": 1024,
+  "steps": 28,
+  "cfg": 6.5,
+  "sampler": "euler",
+  "scheduler": "normal",
+  "style_prompt": "pixel art, game sprite, chunky clean outlines, vibrant colors, soft cel shading, fantasy RPG monster, full body, centered, single character",
+  "bg_prompt": "solid flat pure magenta background #FF00FF, no shadow on ground, no text",
+  "negative_prompt": "blurry, photo, realistic, text, watermark, multiple characters, cropped, gradient background, ground shadow",
+  "poses": {
+    "idle": "standing idle pose, facing front-left",
+    "attack": "attacking pose, mouth open or weapon swinging, dynamic, motion lines",
+    "hurt": "hurt pose, recoiling, collapsed or staggering, eyes shut"
+  },
+  "tile_height": 418,
+  "pixel_grid": 160,
+  "palette_colors": 48,
+  "key_color": [255, 0, 255],
+  "key_tolerance": 90
+}
