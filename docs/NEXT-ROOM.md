@@ -586,6 +586,10 @@ cd /home/user/Citadel-MATH && git checkout main && git pull origin main && git m
 `for t in tests/*.test.js; do node $t; done` · 브라우저: `python3 -m http.server 8765` 뒤 `NODE_PATH=$(npm root -g) node tools/e2e/e2eNN.js <출력 폴더>` — 최근 것: e2e53 설문 · e2e54 성채 · 허수아비 · 우편함 · e2e55 타임바 · 이어하기 · e2e56 상점 · 레벨업 · **e2e57 박쥐 · 상자 · 퍼펙트 · 콤보 · 보스 단계 · 펀치 기계**. 로컬 체험 모드는 여러 창이 같은 순간 저장하면 하나가 덮일 수 있음(실서버 Firebase 는 아님) — e2e57 이 가끔 틀리면 한 번 더. 옛 중단원던전 e2e(14 · 20 · 21 · 23 · 24 · 25 · 34 · 36 · 37 · 39)는 예전 화면 기준이라 맞지 않을 수 있음.
 
 ## 🌊 설계 방 (Fable 5.2 · 메인이 묶어서 넘김 · CLAUDE.md 「🌊 설계 방」)
+- **지금 (2026-12-04 · 메인 머리 9)** = 🧠F설계 2 session_014JJv1giuWcHPLDLP9eD2hV (12/3 열림 · 옛 설계 1 = 보관)
+  - 맡긴 것 ① 🎉 축제의 날 + 현자 결전 설계(FINALE-v1.md · 가지 claude/magical-dijkstra-1ogh8b · 10-1 ~ 10-11절 반영 · ⏳ 현자 정체만 남음 · 만들기는 선생님 「만들자」 때) ② 📝 보고서 v29 설계 묶음(보고서 방이 보냄 · 12/4 밤 · 선생님 허락 · ⏳ 선생님 그 방에 「진행」 · 결과 = 보고서 방 + 머리 9)
+  - 그림 주문 = 🎨 에셋 방 2 작업대 「🎉 축제의 날 · 현자 마왕」 탭 4장(A · B 비공개 · 얼굴 사진 대기)
+- (아래 = 설계 1 기록 · 보관)
 - 방 = 「모두의 던전 설계 1」 session_014JJv1gNxiR4EbqPvhG9Ym8 (2026-11-17 새벽 열림 · 모델 claude-fable-5-2 확인)
 - 보낸 것: 첫 안내 → 「🌊 준비 끝」 받음(질문 7 답함) · 🌊 #1 용사 34명 세밀화 GPT 주문서(로안 다듬기 + 33명 · 첨부 스크립트 · docs/handoff/design/hero-v4/)
 - 받은 완료: 「용이 잠든 사이」(선생님 직접 맡김 · 11/17 · cbf65f5)
