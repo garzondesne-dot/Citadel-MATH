@@ -120,17 +120,18 @@ LINT = [(r'(?<![\d.])1[a-zA-Z](?![a-zA-Z])', '「1x」 꼴'), (r'은\(는\)|이\
 def build(L, seed0=20261122):
     """L = 차시 dict → (pack, report). L['mons'] = [{id,title,hard?,extra?,subs:[f…]}] · L['boss'] = [(f, tag, link)…]"""
     rep = dict(rows=[], lint=[], dup=[], t={})
-    def gen(key, f):
+    def gen(key, f, shift=0, avoid=frozenset()):
+        # shift = 1 (형성평가): 판 v 의 숫자를 문항 틀의 판 v % 6 + 1 로 뽑음(판 0 숫자 안 씀) → 형성평가 판 0 ≠ 몬스터 판 0(학습지 숫자) · 📚 차시팩 #1 2026-12-06 (몬스터 답을 옮겨 써도 맞던 것 · 14차시 v2 와 같은 까닭)
         vers, seen = [], set()
         for v in range(7):
             for att in range(40):
                 rng = random.Random(int(hashlib.md5(f"{seed0}|{L['id']}|{key}|{v}|{att}".encode()).hexdigest()[:12], 16))
-                try: it = f(v, rng)
+                try: it = f(v % 6 + 1 if shift else v, rng)
                 except (AssertionError, ZeroDivisionError):
                     if att == 39: raise
                     continue          # 드물게 조건이 안 맞는 숫자 → 다시 뽑기
                 sig = it['q'] + '|' + '|'.join(it['ch'])
-                if sig not in seen or att == 39: break
+                if (sig not in seen and it['q'] not in avoid) or att == 39: break
             if sig in seen: rep['dup'].append(f'{key} 판 {v} = 앞 판과 같은 문항')
             seen.add(sig); vers.append(it)
         return vers
@@ -166,7 +167,8 @@ def build(L, seed0=20261122):
         rep['t'][m['id']] = round(mt, 1)
         if m.get('extra'): textra += mt
         else: tmin += mt
-    bv = [gen(f'b-{i+1}', f) for i, (f, _, _) in enumerate(L['boss'])]
+    m0 = {x['q'] for m in mons.values() for x in m['vers'][0]}
+    bv = [gen(f'b-{i+1}', f, 1, m0) for i, (f, _, _) in enumerate(L['boss'])]
     bpacked = [[check(f'b-{i+1}', v, bv[i][v], bv[i][0]['type']) for i in range(len(bv))] for v in range(7)]
     steps.append(dict(kind='boss', id='sum', title='형성평가'))
     tb = sum(MIN[x[0]['type']] for x in bv) + 2; tmin += tb
