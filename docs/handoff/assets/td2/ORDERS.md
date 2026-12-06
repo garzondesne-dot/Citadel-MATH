@@ -143,7 +143,7 @@ characters, monsters and props; no outline on backgrounds. Light from top-left, 
 No text, no watermark, no ground shadow, no frame/border.
 Background art: no outline, no magenta, full opaque background.
 
-Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a green forest clearing with a winding light-brown dirt road shaped like a long S (enters at the left, exits at the right), pine trees and mushrooms along the edges, small flowers. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
+Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a green forest clearing with a winding light-brown dirt road shaped like a long S (enters at the left, exits at the right), pine trees and mushrooms along the edges, small flowers. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Do NOT draw any castle, gate, fortress or building at the end of the road — the castle is a separate sprite placed on top. Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
 
 ComfyUI (SDXL base 1.0 + pixel-art LoRA 0.8): generate large, then downscale to the native size with nearest-neighbor and reduce to 32 colors. Negative: characters, monsters, photorealistic, 3d render, text, letters, watermark, logo, blurry, anti-aliasing, gradient background, extra limbs.
 ```
@@ -160,7 +160,7 @@ characters, monsters and props; no outline on backgrounds. Light from top-left, 
 No text, no watermark, no ground shadow, no frame/border.
 Background art: no outline, no magenta, full opaque background.
 
-Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a dark volcanic field where one stone road splits into an upper and a lower branch around a lava pool in the middle and joins again near the right side, glowing orange cracks, small fire vents. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
+Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a dark volcanic field where one stone road splits into an upper and a lower branch around a lava pool in the middle and joins again near the right side, glowing orange cracks, small fire vents. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Do NOT draw any castle, gate, fortress or building at the end of the road — the castle is a separate sprite placed on top. Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
 
 ComfyUI (SDXL base 1.0 + pixel-art LoRA 0.8): generate large, then downscale to the native size with nearest-neighbor and reduce to 32 colors. Negative: characters, monsters, photorealistic, 3d render, text, letters, watermark, logo, blurry, anti-aliasing, gradient background, extra limbs.
 ```
@@ -177,7 +177,7 @@ characters, monsters and props; no outline on backgrounds. Light from top-left, 
 No text, no watermark, no ground shadow, no frame/border.
 Background art: no outline, no magenta, full opaque background.
 
-Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a snowy ice field with a pale-blue road spiraling inward from the top-left corner to the center, frozen rocks and icicles, snowflakes. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
+Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a snowy ice field with a pale-blue road spiraling inward from the top-left corner to the center, frozen rocks and icicles, snowflakes. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Do NOT draw any castle, gate, fortress or building at the end of the road — the castle is a separate sprite placed on top. Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
 
 ComfyUI (SDXL base 1.0 + pixel-art LoRA 0.8): generate large, then downscale to the native size with nearest-neighbor and reduce to 32 colors. Negative: characters, monsters, photorealistic, 3d render, text, letters, watermark, logo, blurry, anti-aliasing, gradient background, extra limbs.
 ```
@@ -194,7 +194,7 @@ characters, monsters and props; no outline on backgrounds. Light from top-left, 
 No text, no watermark, no ground shadow, no frame/border.
 Background art: no outline, no magenta, full opaque background.
 
-Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a sandy desert with a long road zig-zagging up and down in tall vertical stripes from left to right, cacti and animal bones, sand dunes. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
+Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a sandy desert with a long road zig-zagging up and down in tall vertical stripes from left to right, cacti and animal bones, sand dunes. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Do NOT draw any castle, gate, fortress or building at the end of the road — the castle is a separate sprite placed on top. Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
 
 ComfyUI (SDXL base 1.0 + pixel-art LoRA 0.8): generate large, then downscale to the native size with nearest-neighbor and reduce to 32 colors. Negative: characters, monsters, photorealistic, 3d render, text, letters, watermark, logo, blurry, anti-aliasing, gradient background, extra limbs.
 ```
@@ -211,7 +211,7 @@ characters, monsters and props; no outline on backgrounds. Light from top-left, 
 No text, no watermark, no ground shadow, no frame/border.
 Background art: no outline, no magenta, full opaque background.
 
-Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a moonlit graveyard with two stone paths, one entering from the left edge and one from the top edge, meeting at a crossroads in the middle and continuing to the right, gravestones, purple glow, bare trees. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
+Tower-defense map background, 3/4 top-down view, 16:9, native 512x288 px then upscaled 4x nearest-neighbor: a moonlit graveyard with two stone paths, one entering from the left edge and one from the top edge, meeting at a crossroads in the middle and continuing to the right, gravestones, purple glow, bare trees. Keep the road clearly visible and empty (no monsters, no towers, no characters, no UI). Do NOT draw any castle, gate, fortress or building at the end of the road — the castle is a separate sprite placed on top. Leave flat grass/ground areas beside the road where towers can stand. Slightly darker edges so sprites pop.
 
 ComfyUI (SDXL base 1.0 + pixel-art LoRA 0.8): generate large, then downscale to the native size with nearest-neighbor and reduce to 32 colors. Negative: characters, monsters, photorealistic, 3d render, text, letters, watermark, logo, blurry, anti-aliasing, gradient background, extra limbs.
 ```
