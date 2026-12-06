@@ -106,6 +106,7 @@ def ox(q, truth, sol, chk=None):
     return dict(type='ox', q=q, a='O' if truth else 'X', ch=[], sol=sol, _chk=chk)
 def number(q, a, sol, chk=None):
     assert int(a) == a, f'number 는 정수만: {q} {a}'
+    assert abs(int(a)) <= 9999, f'number 는 −9999 ~ 9999 (게임 룬 키패드 · 📚 12/6): {q} {a}'
     return dict(type='number', q=q, a=str(int(a)), ch=[], sol=sol, _chk=chk)
 def blanks(q, answers, sol, chk=None):
     return dict(type='blanks', q=q, a=','.join(str(x) for x in answers), ch=[], sol=sol, _chk=chk)
@@ -135,6 +136,22 @@ def build(L, seed0=20261122):
             if sig in seen: rep['dup'].append(f'{key} 판 {v} = 앞 판과 같은 문항')
             seen.add(sig); vers.append(it)
         return vers
+    def gen_mon(mid, fs):
+        # 한 몬스터의 소문항 = 같은 씨앗 → 판 1 ~ 6 에서도 소문항(소레이드 단계)이 같은 숫자의 한 문제로 이어짐 (📚 차시팩 #1 2026-12-06 · 1 ~ 9차시 검산에서 찾음: 판마다 단계별 숫자가 달랐음)
+        out, seen = [[] for _ in fs], set()
+        for v in range(7):
+            for att in range(40):
+                sd = int(hashlib.md5(f"{seed0}|{L['id']}|{mid}|{v}|{att}".encode()).hexdigest()[:12], 16)
+                try: its = [f(v, random.Random(sd)) for f in fs]
+                except (AssertionError, ZeroDivisionError):
+                    if att == 39: raise
+                    continue
+                sig = '#'.join(it['q'] + '|' + '|'.join(it['ch']) for it in its)
+                if sig not in seen or att == 39: break
+            if sig in seen: rep['dup'].append(f'{mid} 판 {v} = 앞 판과 같은 문항')
+            seen.add(sig)
+            for i, it in enumerate(its): out[i].append(it)
+        return out
     def check(key, v, it, t0):
         ok = '눈으로 확인'
         if it.get('_chk') is not None:
@@ -159,7 +176,7 @@ def build(L, seed0=20261122):
     mons = {}; tmin = 3 + sum(5 + (1 if c.get('check') else 0) for c in L['concepts']); textra = 0
     for m in L['mons']:
         assert 1 <= len(m['subs']) <= 4, f"소문항은 4개까지: {m['id']}"   # 📜 11/22 밤 선생님 「소문항이 4개를 넘어서지 않게」
-        vs = [gen(f"{m['id']}-{i+1}", f) for i, f in enumerate(m['subs'])]
+        vs = gen_mon(m['id'], m['subs'])
         packed = [[check(f"{m['id']}-{i+1}", v, vs[i][v], vs[i][0]['type']) for i in range(len(vs))] for v in range(7)]
         title = ('🌱 여유 문제 · ' if m.get('extra') else '') + m['title'] + (' ⛰' if m.get('hard') else '')
         steps.append(dict(kind='monster', id=m['id'], title=title)); mons[m['id']] = dict(title=title, sprite='', vers=packed)

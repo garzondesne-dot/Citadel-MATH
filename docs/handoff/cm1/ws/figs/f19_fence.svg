@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="173.16pt" height="107.902373pt" viewBox="0 0 173.16 107.902373" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-06T10:43:17.107980</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 107.902373 
+L 173.16 107.902373 
+L 173.16 0 
+L 0 0 
+L 0 107.902373 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 25.578305 85.161356 
+L 117.790169 85.161356 
+L 117.790169 25.578305 
+L 25.578305 25.578305 
+z
+" clip-path="url(#pe1e1ab2882)" style="fill: #f6e9e7"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 25.578305 108.902373 
+L 25.578305 25.578305 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 5"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 25.578305 25.578305 
+L 156.093559 25.578305 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 5"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 28.415593 23.450339 
+L 36.927458 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 42.602034 23.450339 
+L 51.113898 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 56.788475 23.450339 
+L 65.300339 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 70.974915 23.450339 
+L 79.48678 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 85.161356 23.450339 
+L 93.67322 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 99.347797 23.450339 
+L 107.859661 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 113.534237 23.450339 
+L 122.046102 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 127.720678 23.450339 
+L 136.232542 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_11">
+    <path d="M 141.907119 23.450339 
+L 150.418983 17.775763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_12">
+    <path d="M 22.253955 108.902373 
+L 17.775763 102.185085 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_13">
+    <path d="M 23.450339 96.510508 
+L 17.775763 87.998644 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_14">
+    <path d="M 23.450339 82.324068 
+L 17.775763 73.812203 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_15">
+    <path d="M 23.450339 68.137627 
+L 17.775763 59.625763 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_16">
+    <path d="M 23.450339 53.951186 
+L 17.775763 45.439322 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_17">
+    <path d="M 23.450339 39.764746 
+L 17.775763 31.252881 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #555555; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 25.578305 85.161356 
+L 117.790169 85.161356 
+L 117.790169 25.578305 
+" clip-path="url(#pe1e1ab2882)" style="fill: none; stroke: #c0392b; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="text_1">
+    <text style="font-style: italic; font-size: 13px; font-family: 'DejaVu Serif'; text-anchor: middle" x="71.684237" y="97.759495" transform="rotate(-0 71.684237 97.759495)">x</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: start" x="124.88339" y="58.487018" transform="rotate(-0 124.88339 58.487018)">12 − x</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 11px; font-family: 'Noto Sans CJK KR'; text-anchor: middle; fill: #555555" x="71.684237" y="59.549831" transform="rotate(-0 71.684237 59.549831)">꽃밭</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK KR'; text-anchor: middle; fill: #555555" x="90.835932" y="13.77322" transform="rotate(-0 90.835932 13.77322)">벽</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK KR'; text-anchor: middle; fill: #555555" x="11.391864" y="73.356271" transform="rotate(-0 11.391864 73.356271)">벽</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK KR'; text-anchor: middle; fill: #c0392b" x="141.907119" y="99.930508" transform="rotate(-0 141.907119 99.930508)">울타리 12 m</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pe1e1ab2882">
+   <rect x="2.88" y="2.88" width="167.4" height="102.142373"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,4 +1,13 @@
 from cm1lib import *
+def JJ(s, pair):
+    """조사(검산 방 · 2026-12-06): 끝이 위첨자(x² = 엑스 제곱)면 받침 있음 · 분수 a/b 는 분자로 읽음 · 나머지는 cm1lib J"""
+    t = re.sub(r'[\s)\]}」]+$', '', str(s))
+    if t and t[-1] in '²³⁴⁵⁶⁷⁸⁹': return f'{s} ' + ('으로' if pair == '으로' else pair[0])
+    t = re.sub(r'(\d+)/\d+$', r'\1', t)
+    return f'{s} ' + J(t, pair)[len(t):]
+DAN = lambda w='a': f' (단, {w} 는 상수)'
+VR = lambda v, tag: random.Random(f'cm1-03|{tag}|{v}')   # 판마다 한 몬스터의 소문항이 같은 숫자를 씀(산 단계가 이어지게 · 검산 방 2026-12-06)
+BO = lambda f: (lambda v, rng: f(v + 100 + 10 * rng.randint(1, 999), rng))   # 형성평가 = 숫자 묶음을 몬스터 판과 따로(짝 · 홀은 그대로)
 def AB(v, rng, k=0): return pick(v, rng, [(3, -1), (4, 1), (5, -2), (2, 3)][k], lambda r: (ri(r, 2, 6), ri(r, -4, 4)))
 def m1a(v, rng):
     vs = pick(v, rng, 'ab', lambda r: r.choice(['ab', 'xy', 'pq'])); a, b = vs
@@ -30,7 +39,7 @@ def BOX(v, rng):
     a, b, c = pick(v, rng, (3, 4, 5), lambda r: tuple(sorted(r.sample(range(1, 8), 3))))
     return a, b, c, 2 * (a * b + b * c + c * a), a * a + b * b + c * c
 def S5(v, rng):
-    a, b, c, S, d2 = BOX(v, random.Random(rng.random() if v else 1))
+    a, b, c, S, d2 = BOX(v, VR(v, 'BOX'))
     return a, b, c, S, d2, f'가로 a, 세로 b, 높이 c 인 직육면체의 겉넓이가 {S} 이고 대각선의 길이의 제곱이 {d2} 이다.'
 def m5a(v, rng):
     a, b, c, S, d2, s = S5(v, rng)
@@ -43,7 +52,7 @@ def m5c(v, rng):
     return number(f'a² + b² + c² = {d2}, ab + bc + ca = {S//2} 일 때, (a + b + c)² 의 값은?', d2 + S, f'(a + b + c)² = a² + b² + c² + 2(ab + bc + ca) = {d2} + {S}.', chk=lambda: (a + b + c) ** 2 == d2 + S)
 def m5d(v, rng):
     a, b, c, S, d2, s = S5(v, rng)
-    return number(f'{s} a + b + c 의 값은? (a, b, c 는 양수)', a + b + c, f'(a + b + c)² = {d2} + {S} = {d2+S} → 양수이므로 {a+b+c}.', chk=lambda: (a + b + c) ** 2 == d2 + S)
+    return number(f'{s} a + b + c 의 값은? (단, a, b, c 는 양수)', a + b + c, f'(a + b + c)² = {d2} + {S} = {d2+S} → 양수이므로 {a+b+c}.', chk=lambda: (a + b + c) ** 2 == d2 + S)
 def ex1(v, rng):
     k = pick(v, rng, 2, lambda r: r.choice([2, 3, 5]))   # x = √k + 1, y = √k − 1
     co = 2 * k + 6      # x³ + y³ = (2√k)³ − 3(k−1)(2√k) = (8k − 6k + 6)√k
@@ -55,7 +64,7 @@ L = dict(id='cm1-03', no=3, title='곱셈 공식의 활용', unit='Ⅰ-1 다항�
   mons=[dict(id='m1', title='문제 1 · a² + b²', subs=[m1a, m1b]), dict(id='m2', title='문제 2 · a³ + b³', subs=[m2a, m2b]), dict(id='m3', title='문제 3 · a² + b² + c²', subs=[m4a, m4b]),
         dict(id='m4', title='문제 4 · 직육면체의 a + b + c', hard=True, subs=[m5a, m5b, m5c, m5d]),
         dict(id='m5', title='x³ − y³', extra=True, subs=[m3a, m3b]), dict(id='m6', title='무리수 대입', extra=True, subs=[ex1])],
-  boss=[(m1b, 'c1', 'm1'), (m2b, 'c1', 'm2'), (m4b, 'c2', 'm3'), (m5c, 'c2', 'm4')],
+  boss=[(m1b, 'c1', 'm1'), (m2b, 'c1', 'm2'), (m4b, 'c2', 'm3'), (BO(m5c), 'c2', 'm4')],
   hard_from='산 = 중단원 마무리 10번 꼴(직육면체) · 대각선은 「길이의 제곱」으로 주어 √ 계산을 덜어 냄',
   motion=[dict(title='공식을 거꾸로 — 합과 곱으로 제곱의 합', key='(a + b)² 에서 2ab 를 덜어 내면 a² + b² 이 남는다.', scenes=['카드에 한 변이 a + b 인 정사각형이 그려진다.', '안쪽이 a², b², ab, ab 네 칸으로 나뉜다.', '커서가 ab 두 칸을 끌어 밖으로 뺀다.', '남은 두 칸에 a² + b² = (a + b)² − 2ab 가 뜬다.'], end='a² + b² = (a + b)² − 2ab')],
   notes=['x³ − y³(교과서 문제 4)은 시간이 넘쳐 여유 문제로 돌림(예상 50분 → 46분).', '2차시에서 넘어온 「곱셈 공식의 활용」을 한 차시로 독립시킴(45분 기준 · 전개와 활용을 한 차시에 넣으면 넘침).', '중단원 10번 원문은 대각선 5√2 → 학생이 제곱하다 막히지 않게 「대각선의 길이의 제곱 = 50」 꼴로 바꿈(선생님 확인 거리).', '여유 문제 = 중단원 마무리 07번 꼴.'])

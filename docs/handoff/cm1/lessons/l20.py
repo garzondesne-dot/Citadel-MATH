@@ -4,6 +4,7 @@ def cub(rs):
     c = [1]
     for r in rs: c = pmul(c, [1, -r])
     return c
+ra = lambda e: f"{e} {'이라' if J(e, '이가').endswith('이') else '라'}"   # 「… 6 이라 하면」 · 「… x 라 하면」
 sol_ = lambda rs: ' 또는 '.join(f'x = {N(r)}' for r in sorted(set(rs)))
 def m1a(v, rng):
     k = pick(v, rng, 3, lambda r: ri(r, 2, 10))
@@ -14,31 +15,33 @@ def m1b(v, rng):
 def BQ(v, rng): return pick(v, rng, (-1, -12, 2, 3), lambda r: (lambda p, q: (q - p * p, -p * p * q, p, q))(ri(r, 1, 3), ri(r, 1, 6)))   # x⁴ + b x² + c = (x² − p²)(x² + q)
 def m2a(v, rng):
     b, c, p, q = BQ(v, random.Random(rng.random() if v else 1)); A = [1, 0, b, 0, c]
+    assert q != p * p   # x⁴ − p⁴ 꼴이면 오답 보기 (X + p²)(X − q) 가 정답과 같은 식 (📚 12/6 독립 검산)
     return choice(rng, f'사차방정식 {X(A)} = 0 에서 x² = X 로 놓고 인수분해 하면?', f"({X([1, -p*p], 'X')})({X([1, q], 'X')}) = 0", [f"({X([1, p*p], 'X')})({X([1, -q], 'X')}) = 0", f"({X([1, -p*p], 'X')})({X([1, -q], 'X')}) = 0", f"({X([1, p*p], 'X')})({X([1, q], 'X')}) = 0"], f'{X([1, b, c], "X")} → 곱 {N(c)}, 합 {N(b)} 인 두 수.', chk=lambda: pmul([1, -p * p], [1, q]) == [1, b, c])
 def m2b(v, rng):
     b, c, p, q = BQ(v, random.Random(rng.random() if v else 1)); A = [1, 0, b, 0, c]
-    return choice(rng, f'사차방정식 {X(A)} = 0 의 실근을 모두 구한 것은?', f'x = {p} 또는 x = −{p}', [f'x = {p}', f'x = {p*p} 또는 x = −{q}', f'x = {p} 또는 x = −{p} 또는 x = {q} 또는 x = −{q}'], f'x² = {p*p} 에서 x = ±{p} · x² = −{q} 는 실근이 없다(허근).', chk=lambda: peval(A, p) == 0 and peval(A, -p) == 0)
+    assert q != p * p   # x⁴ − p⁴ 꼴이면 오답 보기 (X + p²)(X − q) 가 정답과 같은 식 (📚 12/6 독립 검산)
+    return choice(rng, f'사차방정식 {X(A)} = 0 의 실근을 모두 구한 것은?', f'x = {p} 또는 x = −{p}', [f'x = {p}', f'x = {p*p} 또는 x = −{q}', f'x = {p} 또는 x = −{p} 또는 x = {q} 또는 x = −{q}'], f'x² = {p*p} 에서 x = ±{p} · ' + J(f'x² = −{q}', '은는') + ' 실근이 없다(허근).', chk=lambda: peval(A, p) == 0 and peval(A, -p) == 0)
 def R3(v, rng): return pick(v, rng, (1, -2, 3), lambda r: tuple(r.sample([-4, -3, -2, -1, 1, 2, 3, 4], 3)))
 def m3a(v, rng):
     rs = R3(v, random.Random(rng.random() if v else 1)); cs = cub(rs); a = min(rs, key=abs); Q = pdiv(cs, [1, -a])[0]
-    return choice(rng, f'삼차방정식 {X(cs)} = 0 에서 f(x) = {X(cs)} 라 하면 f({N(a)}) = 0 이다. 좌변을 인수분해 한 첫 단계는?', f'({X([1, -a])})({X(Q)}) = 0', [f'({X([1, a])})({X(Q)}) = 0', f'({X([1, -a])})({X([Q[0], -Q[1], Q[2]])}) = 0', f'({X([1, -a])})({X(padd(Q, [1]))}) = 0'], f'인수정리: x − ({N(a)}) 가 인수 → 조립제법으로 몫을 구한다.', chk=lambda: pmul([1, -a], Q) == cs)
+    return choice(rng, f'삼차방정식 {X(cs)} = 0 에서 f(x) = {ra(X(cs))} 하면 f({N(a)}) = 0 이다. 좌변을 인수분해 한 첫 단계는?', f'({X([1, -a])})({X(Q)}) = 0', [f'({X([1, a])})({X(Q)}) = 0', f'({X([1, -a])})({X([Q[0], -Q[1], Q[2]])}) = 0', f'({X([1, -a])})({X(padd(Q, [1]))}) = 0'], f'인수정리: f({N(a)}) = 0 → ' + J(X([1, -a]), '이가') + ' 인수 → 조립제법으로 몫을 구한다.', chk=lambda: pmul([1, -a], Q) == cs)
 def m3b(v, rng):
     rs = R3(v, random.Random(rng.random() if v else 1)); cs = cub(rs)
-    w = [sol_([-r for r in rs]), sol_([rs[0], rs[1], -rs[2]]), sol_([rs[0], rs[1]])]
+    w = [x for x in [sol_([-r for r in rs]), sol_([rs[0], rs[1], -rs[2]]), sol_([rs[0], rs[1]]), sol_([rs[0], -rs[1], rs[2]]), sol_([r + 1 for r in rs])] if x != sol_(rs)]
     return choice(rng, f'삼차방정식 {X(cs)} = 0 의 해는?', sol_(rs), w, f'(x − α)(이차식) = 0 → 이차식도 인수분해 하여 세 일차식의 곱으로.', chk=lambda: all(peval(cs, r) == 0 for r in rs))
 # 산: 사차방정식 (인수정리 두 번 · 교과서 77쪽 예제 2 ⑵ 꼴)
 def R4(v, rng):
     r1, r2 = pick(v, rng, (1, -2), lambda r: tuple(r.sample([-3, -2, -1, 1, 2, 3], 2))); u, w = pick(v, rng, (1, 3), lambda r: r.choice([(1, 3), (0, 2), (1, 1), (-1, 2), (2, 2), (0, 1), (-1, 1)]))
     return r1, r2, u, w, pmul(pmul([1, -r1], [1, -r2]), [1, u, w])
 def hs(v, rng):
-    r1, r2, u, w, cs = R4(v, random.Random(rng.random() if v else 1)); return r1, r2, u, w, cs, f'사차방정식 {X(cs)} = 0 에서 f(x) = {X(cs)} 라 하자.'
+    r1, r2, u, w, cs = R4(v, random.Random(rng.random() if v else 1)); return r1, r2, u, w, cs, f'사차방정식 {X(cs)} = 0 에서 f(x) = {ra(X(cs))} 하자.'
 def m4a(v, rng):
     r1, r2, u, w, cs, s = hs(v, rng); bad = [k for k in (1, -1, 2, -2, 3, -3) if peval(cs, k) != 0]
     return multi(rng, f'{s} 다음 중 f(α) = 0 이 되는 α 를 모두 고르시오.', sorted([(N(r1), True), (N(r2), True), (N(bad[0]), False), (N(bad[1]), False)], key=lambda o: o[0]), '상수항의 약수를 넣어 0 이 되는 것을 찾는다.', chk=lambda: peval(cs, r1) == 0 and peval(cs, r2) == 0)
 def m4b(v, rng):
     r1, r2, u, w, cs, s = hs(v, rng)
     f = lambda a, b, q: f'({X([1, -a])})({X([1, -b])})({X(q)}) = 0'
-    return choice(rng, f'{s} f({N(r1)}) = 0, f({N(r2)}) = 0 임을 이용하여 좌변을 인수분해 하면?', f(r1, r2, [1, u, w]), [f(-r1, -r2, [1, u, w]), f(r1, r2, [1, -u, w]) if u else f(r1, r2, [1, 1, w]), f(r1, r2, [1, u, -w])], '조립제법을 두 번 써서 일차식 둘을 떼어 낸다.', chk=lambda: pmul(pmul([1, -r1], [1, -r2]), [1, u, w]) == cs)
+    return choice(rng, f'{s} f({N(r1)}) = 0, f({N(r2)}) = 0 임을 이용하여 좌변을 인수분해 하면?', f(r1, r2, [1, u, w]), [f(-r1, -r2, [1, u, w]) if r1 != -r2 else f(r1 + 1, r2, [1, u, w]), f(r1, r2, [1, -u, w]) if u else f(r1, r2, [1, 1, w]), f(r1, r2, [1, u, -w])], '조립제법을 두 번 써서 일차식 둘을 떼어 낸다.', chk=lambda: pmul(pmul([1, -r1], [1, -r2]), [1, u, w]) == cs)
 def m4c(v, rng):
     r1, r2, u, w, cs, s = hs(v, rng); d = u * u - 4 * w
     return choice(rng, f'사차방정식 ({X([1, -r1])})({X([1, -r2])})({X([1, u, w])}) = 0 의 실근을 모두 구한 것은?', sol_([r1, r2]), [sol_([-r1, -r2]), sol_([r1]), sol_([r1, r2, w]) if w not in (r1, r2) else sol_([r1, r2, w + 4])], f'{X([1, u, w])} = 0 은 D = {N(d)} < 0 → 허근. 실근은 일차식에서만.', chk=lambda: d < 0)

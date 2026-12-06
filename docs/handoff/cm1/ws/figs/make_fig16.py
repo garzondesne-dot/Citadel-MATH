@@ -1,0 +1,21 @@
+# 16차시 「이차함수의 그래프와 x축」 그림 — python3 ws/figs/make_fig16.py
+from figlib16 import *
+# ① 생각 열기: y = x² − 5x + 4 가 x축과 만나는 점 (1, 0) · (4, 0)
+fig, ax = plt.subplots(figsize=(2.6, 2.1)); xr, yr = (-1.2, 6), (-3, 6.5)
+axes(ax, xr, yr); curve(ax, lambda t: t**2 - 5*t + 4, (-0.4, 5.4))
+for r in (1, 4): dot(ax, r, 0); ax.text(r, -0.45, str(r), ha='center', va='top', fontsize=9, color=ACC)
+ax.text(5.3, 5.6, 'y = x² − 5x + 4', ha='right', fontsize=8.5)
+save(fig, 'f16_open')
+# ② STEP 2: D > 0 · D = 0 · D < 0 (a > 0)
+fig, axs = plt.subplots(1, 3, figsize=(4.6, 1.75))
+for ax, c, cap, pts in zip(axs, (-2, 0, 1.6), ('D > 0\n두 점에서 만난다', 'D = 0\n한 점에서 만난다 (접한다)', 'D < 0\n만나지 않는다'), ([-1.414, 1.414], [0], [])):
+    xr, yr = (-2.6, 2.6), (-2.6, 4.4); axes(ax, xr, yr, o=False); curve(ax, lambda t, c=c: t**2 + c, (-2.3, 2.3))
+    for r in pts: dot(ax, r, 0)
+    ax.set_title(cap, fontsize=8, y=-0.42)
+fig.subplots_adjust(wspace=0.25); save(fig, 'f16_pos')
+# ③ 문제 4: 두 교점 사이의 거리 (수 없이 α, β 만)
+fig, ax = plt.subplots(figsize=(2.6, 1.9)); xr, yr = (-3.2, 7.4), (-17, 9)
+axes(ax, xr, yr); curve(ax, lambda t: t**2 - 4*t - 12, (-2.9, 6.9))
+for r, s in ((-2, 'α'), (6, 'β')): dot(ax, r, 0); ax.text(r, 1.0, s, ha='center', va='bottom', fontsize=10, style='italic', color=ACC)
+ax.annotate('', xy=(6, -3), xytext=(-2, -3), arrowprops=dict(arrowstyle='<->', lw=0.9, color=ACC)); ax.text(2, -4.2, '|α − β|', ha='center', va='top', fontsize=8.5, color=ACC)
+save(fig, 'f16_m4')

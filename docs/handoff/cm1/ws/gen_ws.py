@@ -23,12 +23,12 @@ def mat(s):
     """(a  b ; c  d) → 큰 괄호 행렬(두 줄) · 칸 = 띄어쓰기 두 칸 · 행 = ;"""
     def one(m):
         body = m.group(1)
-        if ';' not in body and '  ' not in body: return m.group(0)
-        rows = [re.split(r'\s{2,}', r.strip()) for r in body.split(';')]
+        if ' ; ' not in body and not re.search(r'\S\s{2,}\S', body): return m.group(0)   # 「&gt;」 의 ; 는 행 표시가 아님(🐞 「(단, a > 0)」)
+        rows = [re.split(r'\s{2,}', r.strip()) for r in body.split(' ; ')]
         if any(len(r) == 1 and not r[0] for r in rows): return m.group(0)
         tr = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in rows)
         return f'<span class="mx"><table>{tr}</table></span>'
-    return re.sub(r'\(([^()]*(?:;|\s{2,})[^()]*)\)', one, NOTE.sub('', s))
+    return re.sub(r'\(([^()]*(?: ; |\S\s{2,}\S)[^()]*)\)', one, NOTE.sub('', s))
 
 
 def tx(s):
@@ -52,7 +52,10 @@ def fig(name, w=None):
     if not name: return ''
     f = os.path.join(HERE, 'figs', f'{name}.svg')
     if not os.path.exists(f): return f'<div class="mini" style="color:#c00">[그림 없음: {name}]</div>'
-    b64 = base64.b64encode(open(f, 'rb').read()).decode()
+    svg = open(f, encoding='utf8').read()
+    # 그림 속 글꼴 = DejaVu · Noto 만 (img 안 SVG 는 쪽 CSS 를 못 써서 한글이 Liberation · Inter 로 바뀌던 것)
+    svg = re.sub(r"font-family:\s*([^;\"]+)", lambda m: m.group(0) if 'Noto Sans CJK' in m.group(1) or 'Serif' in m.group(1) else "font-family: 'DejaVu Sans', 'Noto Sans CJK KR'", svg)
+    b64 = base64.b64encode(svg.encode('utf8')).decode()
     return f'<div class="fig"><img src="data:image/svg+xml;base64,{b64}" style="width:{w or 70}mm"></div>'
 
 
@@ -159,6 +162,7 @@ blocks.append(('sum', f'<div class="fa"><div class="tt">✔ {NO}차시 형성평
 blocks.append(('stamp', '<div class="stampwrap"><div class="stamp"><span>확인 도장</span></div></div>'))
 
 EXTRA = '''
+body { font-family:'Noto Sans CJK KR','DejaVu Sans','Noto Color Emoji',sans-serif; } /* ✔ ⛰ 위첨자 = DejaVu · 그림 글자 = 이모지 (FreeSerif · Inter 막음) */
 .col { display:flex; flex-direction:column; overflow:hidden; } .page { display:flex; flex-direction:column; } .cols { flex:1; min-height:0; }
 .ex { color:#2a4a8a; } body { font-size:10.2pt; line-height:1.55; } .q { margin:1.2mm 0; } .q.sub { margin:1.4mm 0 0.6mm 0; }
 .hd .l { width:34mm; } .hd .rr { width:50mm; }
@@ -173,7 +177,7 @@ EXTRA = '''
 .mx { display:inline-block; vertical-align:middle; margin:0 1mm; } .mx table { border-collapse:separate; border-spacing:3mm 0; border-left:1.4px solid #222; border-right:1.4px solid #222; border-radius:2.2mm; padding:0 0.6mm; line-height:1.35; }
 .mx td { text-align:center; padding:0; font-size:9.8pt; }
 .fig { text-align:center; margin:1mm 0; } .fig img { max-width:100%; }
-.ta { color:#c0392b; font-weight:700; text-align:center; } .bl.ta { padding:0 1mm; } .tsol { color:#c0392b; font-size:8.4pt; margin:0.3mm 0 0 3mm; }
+.ta { color:#c0392b; font-weight:700; text-align:center; } .bl.ta { padding:0 1mm; height:auto; vertical-align:middle; } .tsol { color:#c0392b; font-size:8.4pt; margin:0.3mm 0 0 3mm; }
 .stampwrap { margin-top:auto; padding-top:2mm; }
 '''
 rng_txt = f'공통수학1 {P["unit"]} ({NO}차시) · 레이드용 v1'

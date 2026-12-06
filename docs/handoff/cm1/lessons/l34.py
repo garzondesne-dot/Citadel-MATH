@@ -17,7 +17,7 @@ def m2a(v, rng):
     return number(f'A = {M(A)} 일 때, 행렬 {N(k)}A 의 모든 성분의 합은?{NOTE}', k * tot(A), f'모든 성분에 {J(N(k), "을를")} 곱한다 → 합도 {N(k)} 배: {N(k)} × {PN(tot(A))}.', chk=lambda: tot(msc(k, A)) == k * tot(A))
 def m2b(v, rng):
     A, B = AB(v, rng, B0); k = pick(v, rng, 2, lambda rr: ri(rr, 2, 3)); R = madd(msc(k, A), B, -1)
-    return number(f'A = {M(A)}, B = {M(B)} 일 때, 행렬 {k}A − B 의 (1, 2) 성분은?{NOTE}', R[0][1], f'{k} × {PN(A[0][1])} − {PN(B[0][1])} 의 값.', chk=True)
+    return number(f'A = {M(A)}, B = {M(B)} 일 때, 행렬 {k}A − B 의 (1, 2) 성분은?{NOTE}', R[0][1], f'{k} × {PN(A[0][1])} − {PN(B[0][1])} = {N(R[0][1])}.', chk=True)
 def m3a(v, rng):
     A, B = AB(v, rng, B0); X = madd(B, A, -1)
     return choice(rng, f'A = {M(A)}, B = {M(B)} 일 때, A + X = B 를 만족시키는 행렬 X 는?{NOTE}', M(X), [M(madd(A, B, -1))] * (madd(A, B, -1) != X) + [M(madd(A, B))] * (madd(A, B) != X) + wr(X), 'X = B − A (수의 방정식처럼 A 를 옮긴다).', chk=lambda: madd(A, X) == B)
@@ -47,4 +47,14 @@ L = dict(id='cm1-34', no=34, title='행렬의 덧셈, 뺄셈과 실수배', unit
   hard_from='산 = 본문 129쪽 수준(kX + A = B 꼴의 등식)',
   motion=[dict(title='같은 자리끼리', key='두 행렬이 겹쳐지며 같은 자리 성분끼리 더해지고, 실수배는 모든 칸에 퍼진다.', scenes=['카드 위에 행렬 A, B 가 나란히 놓인다.', 'B 가 A 위로 미끄러져 겹치며 칸마다 「1 + 2」 식이 잠깐 보였다가 합으로 바뀐다.', '새 장면: 행렬 A 앞에 숫자 3 이 붙는다.', '3 이 네 칸으로 복사되어 들어가며 모든 성분이 3배가 된다.'], end='덧셈 = 같은 자리끼리 · 실수배 = 모든 칸에')],
   notes=['행렬 답은 고르기(보기 4개) 또는 「성분 하나 · 성분의 합」 숫자 입력으로 물음 — 웹앱에서 행렬 전체를 입력받는 칸이 없기 때문.'])
+def _boss_apart(L):
+    """형성평가 글이 어느 판의 몬스터 글과도 · 다른 판 형성평가 글과도 겹치지 않게 (📚 12/6 검토 · cm1lib 는 그대로 · 맡긴 방 「형성평가 판 6 중복」)"""
+    pk, _ = build(dict(L)); mq = {it['q'] for m in pk['mons'].values() for vs in m['vers'] for it in vs}
+    def wrap(f):
+        used = set()
+        def g(v, rng):
+            it = f(v, rng); assert it['q'] not in mq and it['q'] not in used; used.add(it['q']); return it
+        return g
+    L['boss'] = [(wrap(f), t, l) for f, t, l in L['boss']]
+_boss_apart(L)
 if __name__ == '__main__': write(L)

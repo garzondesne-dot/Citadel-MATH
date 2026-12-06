@@ -8,31 +8,31 @@ def m1b(v, rng):
     n, a, b = pick(v, rng, (30, 4, 7), lambda r: (r.choice([20, 30, 40, 50]), *r.choice([(4, 7), (3, 5), (4, 9), (5, 7), (3, 7), (5, 8), (4, 5), (6, 7), (3, 8)])))
     if a * b <= n: n = a * b - 1          # 겹치는 수가 없게 범위를 줄임 (a × b 의 최솟값 15 → n ≥ 14)
     val = n // a + n // b
-    return number(f'1 부터 {n} 까지의 자연수 중에서 {a} 의 배수 또는 {b} 의 배수의 개수는?', val, f'{a} 의 배수 {n//a}개, {b} 의 배수 {n//b}개 — {n} 이하에서 겹치는 수({a*b} 의 배수)가 없으므로 더한다.', chk=lambda: len([t for t in range(1, n + 1) if t % a == 0 or t % b == 0]) == val)
+    return number(f'1 부터 {n} 까지의 자연수 중에서 {a} 의 배수 또는 {b} 의 배수의 개수는?', val, f'{a} 의 배수 {n//a}개, {b} 의 배수 {n//b}개 — {n} 이하에 둘 다의 배수({a*b} 의 배수)가 없으므로 더한다.', chk=lambda: len([t for t in range(1, n + 1) if t % a == 0 or t % b == 0]) == val)
 def m2a(v, rng):
     a, b, c = pick(v, rng, (3, 4, 0), lambda r: (ri(r, 2, 6), ri(r, 2, 6), r.choice([0, 0, 2, 3])))
-    q = f'상의 {a}벌, 하의 {b}벌' + (f', 신발 {c}켤레' if c else '') + ' 가 있을 때, 하나씩 골라 입는 방법의 수는?'
+    q = f'상의 {a}벌, 하의 {b}벌' + (f', 신발 {c}켤레가 있을 때, 하나씩 골라 입고 신는 방법의 수는?' if c else '이 있을 때, 하나씩 골라 입는 방법의 수는?')
     return number(q, a * b * (c or 1), ' × '.join(str(t) for t in [a, b] + ([c] if c else [])) + ' — 상의마다 하의를 모두 고를 수 있다(동시에 일어남 → 곱).', chk=True)
 def m2b(v, rng):
     a, b = pick(v, rng, (2, 3), lambda r: (ri(r, 2, 4), ri(r, 2, 5)))
     A = ' + '.join('xyzw'[:a]); B = ' + '.join('abcde'[:b])
     return number(f'({A})({B}) 를 전개했을 때 생기는 항의 개수는?', a * b, f'앞 괄호의 {a}개 항마다 뒤 괄호의 {b}개 항과 곱해진다 → {a} × {b}.', chk=True)
 def m3a(v, rng):
-    n = pick(v, rng, 3, lambda r: ri(r, 2, 8)); val = sum(1 for x in range(n + 1) for y in range(n + 1) if x + y <= n)
-    return number(f'음이 아닌 정수 x, y 에 대하여 x + y ≤ {n} 을 만족시키는 순서쌍 (x, y) 의 개수는?', val, f'x + y = 0, 1, …, {n} 인 경우가 각각 1, 2, …, {n+1}가지 → 모두 더한다.', chk=lambda: val == (n + 1) * (n + 2) // 2)
+    n = pick(v, rng, 3, lambda r: ri(r, 2, 10)); val = sum(1 for x in range(n + 1) for y in range(n + 1) if x + y <= n)   # 2 ~ 10 (형성평가 판이 모자라 같은 판이 나던 것 · b-4)
+    return number(f'음이 아닌 정수 x, y 에 대하여 x + y ≤ {n} {"을" if J(str(n), "을를").endswith("을") else "를"} 만족시키는 순서쌍 (x, y) 의 개수는?', val, (f'x + y = {", ".join(str(t) for t in range(n + 1))} 일 때 각각 {", ".join(str(t + 1) for t in range(n + 1))}가지 → 더하면 {val}.' if n <= 4 else f'x + y = 0, 1, 2, …, {n} 일 때 각각 1, 2, 3, …, {n+1}가지 → 더하면 {val}.'), chk=lambda: val == (n + 1) * (n + 2) // 2)
 def m3b(v, rng):
     n = pick(v, rng, 9, lambda r: ri(r, 7, 20)); val = sum(1 for y in range(1, n) for x in range(1, n) if x + 2 * y == n)
-    return number(f'자연수 x, y 에 대하여 x + 2y = {n} 을 만족시키는 순서쌍 (x, y) 의 개수는?', val, f'y = 1, 2, … 를 차례로 넣어 x 가 자연수인 것만 센다(계수가 큰 y 부터).', chk=lambda: val == (n - 1) // 2)
+    return number(f'자연수 x, y 에 대하여 x + 2y = {n} {"을" if J(str(n), "을를").endswith("을") else "를"} 만족시키는 순서쌍 (x, y) 의 개수는?', val, f'y = 1, 2, … 를 차례로 넣어 x 가 자연수인 것만 센다(계수가 큰 y 부터).', chk=lambda: val == (n - 1) // 2)
 # 산: 전체에서 빼기 (중단원 마무리 09 꼴)
 CASES = [(3, 2), (2, 2), (3, 3), (2, 3), (3, 5), (2, 5), (4, 2)]
 def hs(v, rng):
     n, k = CASES[v]; word = {2: '짝수', 3: '3 의 배수', 5: '5 의 배수'}[k]; bad = {2: 3, 3: 4, 5: 5}[k]
     return n, k, word, bad, f'서로 다른 주사위 {n}개를 동시에 던질 때, 나오는 눈의 수의 곱이 {word}인 경우의 수를 구하려고 한다.'
 def m4a(v, rng):
-    n, k, word, bad, s = hs(v, rng); return number(f'{s} 일어날 수 있는 모든 경우의 수는?', 6 ** n, f'주사위 하나마다 6가지 → 6 을 {n}번 곱한다.', chk=True)
+    n, k, word, bad, s = hs(v, rng); return choice(rng, f'{s} 일어날 수 있는 모든 경우의 수는?', str(6 ** n), [str(6 * n), str(6 ** (n - 1)), str(n ** 6)], f'주사위 하나마다 6가지 → 6 을 {n}번 곱한다.', chk=True)
 def m4b(v, rng):
     n, k, word, bad, s = hs(v, rng); what = {2: '홀수', 3: '3 의 배수가 아닌 수', 5: '5 의 배수가 아닌 수'}[k]
-    return number(f'{s} 곱이 {word}가 「아닌」 경우, 곧 {n}개 모두 {what}의 눈이 나오는 경우의 수는?', bad ** n, f'{what}의 눈은 {bad}가지 → {bad} 를 {n}번 곱한다.', chk=lambda: sum(1 for t in product(range(1, 7), repeat=n) if math.prod(t) % k != 0) == bad ** n)
+    return choice(rng, f'{s} 곱이 {word}가 「아닌」 경우, 곧 {n}개 모두 {what}의 눈이 나오는 경우의 수는?', str(bad ** n), [str(bad * n), str(6 ** n - bad ** n), str(bad ** (n + 1)), str(2 * bad ** n)], f'{what}의 눈은 {bad}가지 → ' + J(str(bad), '을를') + f' {n}번 곱한다.', chk=lambda: sum(1 for t in product(range(1, 7), repeat=n) if math.prod(t) % k != 0) == bad ** n)
 def m4c(v, rng):
     n, k, word, bad, s = hs(v, rng)
     return number(f'서로 다른 주사위 {n}개를 동시에 던질 때, 나오는 눈의 수의 곱이 {word}인 경우의 수는?', 6 ** n - bad ** n, f'(전체) − ({word}가 아닌 경우) = {6**n} − {bad**n}.', chk=lambda: sum(1 for t in product(range(1, 7), repeat=n) if math.prod(t) % k == 0) == 6 ** n - bad ** n)

@@ -1,6 +1,6 @@
 from cm1lib import *
 X = lambda cs, v='x': D(P(cs, v))
-pr = lambda ps: ' 또는 '.join(f'x = {N(a)}, y = {N(b)}' for a, b in ps)
+pr = lambda ps: ' 또는 '.join(f'x = {N(a)}, y = {N(b)}' for a, b in sorted(set(ps)))   # 같은 해 묶음 = 같은 글자(보기 겹침 막기)
 def LC(v, rng):
     a, b = pick(v, rng, (4, 3), lambda r: (ri(r, 1, 6), ri(r, -5, 5))); 
     if a == b or a == -b or b == 0: b = a - 1 if a > 1 else 3
@@ -13,15 +13,17 @@ def m1a(v, rng):
     return choice(rng, f'{s} y = {X([1, -d])} 을 둘째 식에 대입하여 정리하면?', X(e) + ' = 0', [X([2, 2 * d, d * d - r]) + ' = 0', X([1, -2 * d, d * d - r]) + ' = 0', X([2, -2 * d, d * d + r]) + ' = 0'], f'x² + ({X([1, -d])})² = {r} 을 전개해 정리.', chk=lambda: same(P(e), f'x**2+(x-({d}))**2-{r}'))
 def m1b(v, rng):
     a, b, d, r, s = ls(v, rng); S = sorted({(a, b), (-b, -a)})
-    return choice(rng, f'{s} 해를 모두 구한 것은?', pr(S), [pr(sorted({(b, a), (-a, -b)})), pr([S[0]]), pr(sorted({(a, -b), (b, -a)}))], f'일차식을 y = x − ({N(d)}) 로 고쳐 대입 → x 를 구한 뒤 y.', chk=lambda: all(x - y == d and x * x + y * y == r for x, y in S))
+    return choice(rng, f'{s} 해를 모두 구한 것은?', pr(S), [pr(sorted({(b, a), (-a, -b)})), pr([S[0]]), pr(sorted({(a, -b), (b, -a)}))], f'일차식을 ' + J(f'y = {X([1, -d])}', '으로') + ' 고쳐 대입 → x 를 구한 뒤 y.', chk=lambda: all(x - y == d and x * x + y * y == r for x, y in S))
 def SPp(v, rng):
-    a, b = pick(v, rng, (2, 5), lambda r: tuple(sorted(r.sample([-6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7], 2)))); return a, b
+    a, b = pick(v, rng, (2, 5), lambda r: tuple(sorted(r.sample([-6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7], 2))))
+    if a + b == 0: return SPp(1, random.Random(rng.random()))   # 합 0 이면 「바꾼 해」와 「부호 바꾼 해」가 같은 보기가 됨
+    return a, b
 def m2a(v, rng):
     a, b = SPp(v, random.Random(rng.random() if v else 1)); s, p = a + b, a * b
     return choice(rng, f'연립방정식 x + y = {N(s)}, xy = {N(p)} 에서 x, y 는 어떤 이차방정식의 두 근인가? (미지수는 t)', X([1, -s, p], 't') + ' = 0', [X([1, s, p], 't') + ' = 0', X([1, -s, -p], 't') + ' = 0', X([1, -p, s], 't') + ' = 0'], '합이 s, 곱이 p 인 두 수 = t² − st + p = 0 의 두 근.', chk=True)
 def m2b(v, rng):
     a, b = SPp(v, random.Random(rng.random() if v else 1)); s, p = a + b, a * b
-    return choice(rng, f'연립방정식 x + y = {N(s)}, xy = {N(p)} 의 해를 모두 구한 것은?', pr([(a, b), (b, a)]), [pr([(a, b)]), pr([(-a, -b), (-b, -a)]), pr([(a, -b), (-b, a)])], f'합 {N(s)}, 곱 {N(p)} 인 두 수 {N(a)}, {N(b)} → x, y 자리를 바꾼 것도 해.', chk=True)
+    return choice(rng, f'연립방정식 x + y = {N(s)}, xy = {N(p)} 의 해를 모두 구한 것은?', pr([(a, b), (b, a)]), [pr([(a, b)]), pr([(-a, -b), (-b, -a)]), pr([(a, -b), (-b, a)]), pr([(b, a)])], f'합 {N(s)}, 곱 {N(p)} 인 두 수 {N(a)}, {N(b)} → x, y 자리를 바꾼 것도 해.', chk=True)
 def TQ(v, rng): return pick(v, rng, (2, 2), lambda r: (r.choice([2, 3]), ri(r, 1, 3)))   # (x − y)(x − m y) = 0, x² + y² = (m²+1)t²
 def qs(v, rng):
     m, t = TQ(v, random.Random(rng.random() if v else 1)); R = (m * m + 1) * t * t
@@ -36,7 +38,7 @@ def m3b(v, rng):
 # 산: 직사각형의 둘레와 대각선 (활용)
 def RC(v, rng): return pick(v, rng, (8, 6, 10), lambda r: r.choice([(4, 3, 5), (12, 5, 13), (15, 8, 17), (12, 9, 15), (16, 12, 20), (24, 7, 25), (20, 15, 25), (24, 10, 26)]))
 def rs_(v, rng):
-    a, b, c = RC(v, random.Random(rng.random() if v else 1)); return a, b, c, f'둘레의 길이가 {2*(a+b)} 이고 대각선의 길이가 {c} 인 직사각형의 가로, 세로의 길이를 각각 x, y 라 할 때 (x > y),'
+    a, b, c = RC(v, random.Random(rng.random() if v else 1)); return a, b, c, f'둘레의 길이가 {2*(a+b)} 이고 대각선의 길이가 {c} 인 직사각형이 있다. 가로가 세로보다 길고, 가로, 세로의 길이를 각각 x, y 라 할 때,'
 def m4a(v, rng):
     a, b, c, s = rs_(v, rng)
     return multi(rng, f'{s} 맞는 식을 모두 고르시오.', [(f'x + y = {a+b}', True), (f'x + y = {2*(a+b)}', False), (f'x² + y² = {c*c}', True), (f'x² + y² = {c}', False), (f'xy = {c}', False)], '둘레 = 2(x + y) · 대각선² = x² + y² (피타고라스).', chk=True)

@@ -1,16 +1,17 @@
 from cm1lib import *
+JS = lambda s, p: f'{s} ' + J(s, p)[len(str(s)):]      # 띄어 쓴 조사
 def m1a(v, rng):
     k = pick(v, rng, 3, lambda r: ri(r, 2, 9))
-    return choice(rng, f'√(−{k*k}) 을 허수단위 i 를 써서 나타내면?', f'{k}i', [f'−{k}i', f'−{k}', f'{k*k}i', f'{k}'], f'a > 0 일 때 √(−a) = √a i → √{k*k} i.', chk=True)
+    return choice(rng, f'{JS(f"√(−{k*k})", "을를")} 허수단위 i 를 써서 나타내면?', f'{k}i', [f'−{k}i', f'−{k}', f'{k*k}i', f'{k}'], f'a > 0 일 때 √(−a) = √a i → √{k*k} i.', chk=True)
 def m1b(v, rng):
     k = pick(v, rng, 5, lambda r: r.choice([2, 3, 5, 6, 7]))
     return choice(rng, f'−{k} 의 제곱근을 모두 구한 것은?', f'√{k} i, −√{k} i', [f'√{k} i', f'√{k}, −√{k}', f'−√{k} i', f'{k}i, −{k}i'], f'제곱해서 −{k} 가 되는 수 = ±√{k} i.', chk=True)
 def m2a(v, rng):
-    a, b = pick(v, rng, (2, 8), lambda r: r.choice([(2, 8), (3, 12), (2, 18), (3, 27), (5, 20), (2, 32), (4, 9)])); p = int((a * b) ** .5)
-    return number(f'√(−{a}) × √(−{b}) 를 계산하면?', -p, f'√{a} i × √{b} i = √{a*b} i² = {p} × (−1). (√{a*b} 로 바로 계산하면 틀림)', chk=lambda: p * p == a * b)
+    a, b = pick(v, rng, (2, 8), lambda r: r.choice([(2, 8), (3, 12), (2, 18), (3, 27), (5, 20), (2, 32), (4, 9), (6, 6), (5, 5), (3, 3), (6, 24), (7, 7), (2, 50), (4, 25)])); p = int((a * b) ** .5)
+    return number(f'√(−{a}) × {JS(f"√(−{b})", "을를")} 계산하면?', -p, f'√{a} i × √{b} i = √{a*b} i² = {p} × (−1). ({JS(f"√{a*b}", "으로")} 바로 계산하면 틀림)', chk=lambda: p * p == a * b)
 def m2b(v, rng):
     a, b = pick(v, rng, (12, 3), lambda r: r.choice([(12, 3), (18, 2), (27, 3), (20, 5), (32, 2), (8, 2), (50, 2)])); q = int((a // b) ** .5)
-    return choice(rng, f'√{a} ÷ √(−{b}) 를 계산하면?', f'−{q}i', [f'{q}i', f'{q}', f'−{q}', f'{a//b}i'], f'√{a} / (√{b} i) = {q}/i = {q}i/i² = −{q}i.', chk=lambda: q * q * b == a)
+    return choice(rng, f'√{a} ÷ {JS(f"√(−{b})", "을를")} 계산하면?', f'−{q}i', [f'{q}i', f'{q}', f'−{q}', f'{a//b}i'], f'√{a} / (√{b} i) = {q}/i = {q}i/i² = −{q}i.', chk=lambda: q * q * b == a)
 def m3a(v, rng):
     n = pick(v, rng, 10, lambda r: ri(r, 5, 99)); val = ['1', 'i', '−1', '−i'][n % 4]
     return choice(rng, f'i{str(n).translate(SUP)} 의 값은?', val, [x for x in ['1', 'i', '−1', '−i'] if x != val], f'i⁴ = 1 → {n} 을 4 로 나눈 나머지 {n % 4} 만 본다.', chk=lambda: abs(1j ** n - {'1': 1, 'i': 1j, '−1': -1, '−i': -1j}[val]) < 1e-9)

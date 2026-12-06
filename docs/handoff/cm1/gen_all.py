@@ -28,7 +28,7 @@ for uid, un, rg in UNITS:
     rooms = [dict(title='1관 · 기본', items=[]), dict(title='2관 · 익히기', items=[]), dict(title='3관 · 산', items=[])]
     chk = [0, 0]
     for n in rg:
-        L = Ls[n]; pack, rep = build(L, seed0=20261123)
+        L = importlib.reload(importlib.import_module(f'l{n:02d}')).L; pack, rep = build(L, seed0=20261123)  # 다시 불러옴: 차시 파일 안 형성평가 겹침 막기(_boss_apart)의 기억이 앞 build 에서 남지 않게
         chk[0] += sum(1 for r in rep['rows'] if r[5] == '✅'); chk[1] += sum(1 for r in rep['rows'] if r[5] == '❌')
         b = pack['boss']['vers']
         for i in range(len(b[1])): rooms[0 if i < 2 else 1]['items'].append(dict(b[1 + (i % 3)][i], src=f'{n}차시 형성평가 {i+1}'))
