@@ -10,6 +10,7 @@ import re
 
 from .command import Selection
 from .source import Store
+from .checks import print_text
 
 LV_SCORE = {"🌱": 1, "⚔": 2, "🔥": 3}
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
@@ -188,7 +189,7 @@ def build(store: Store, sel: Selection) -> dict:
             p_num = f"({si})" if len(g["items"]) > 1 else ""
             g.setdefault("subs", []).append({"p": p, "label": p_num, "si": si})
         if g["kind"] == "monster":
-            g["instr"] = _common_instr([s["p"]["ws"] for s in g["subs"]])
+            g["instr"] = _common_instr([print_text(s["p"]) for s in g["subs"]])
         g["label"] = f"몬스터 {num}"          # 앱 칸 자르기 글자(W3) = 「몬스터 n」
         g["kind_name"] = {"monster": "", "soraid": "소레이드", "extra": "🔥 도전"}[g["kind"]]
     where_of = {}    # 문항 id → "몬스터 2 (3)"
