@@ -17,7 +17,7 @@ import json
 import re
 
 from . import figsvg
-from .checks import ANSWER_ONLY
+from .checks import ANSWER_ONLY, print_text
 
 HERE = os.path.dirname(__file__)
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -181,7 +181,7 @@ def _has_blank(t: str) -> bool:
 
 
 def _sub_text(g: dict, s: dict) -> str:
-    ws = s["p"].get("ws") or s["p"]["vers"][0].get("q", "")
+    ws = print_text(s["p"])
     instr = g.get("instr") or ""
     return ws[len(instr):].strip() if instr and ws.startswith(instr) else ws
 
@@ -295,7 +295,7 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
             rows = []
             for i, b in enumerate(bk["items"], 1):
                 bb = b["b"]
-                t = bb.get("ws") or bb["vers"][0].get("q", "")
+                t = print_text(bb)
                 star = '<span class="star">⭐필수</span>' if bb.get("must") else ("" if b["hp"] else '<span class="bonus">⭐보너스</span>')
                 link = ""
                 if b["link_txt"]:   # 「몬스터 n」 글자는 칸 자르기용이라 여기서는 「n번 몬스터」로 씀(W3)

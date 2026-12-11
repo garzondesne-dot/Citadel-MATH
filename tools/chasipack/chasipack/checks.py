@@ -290,3 +290,19 @@ def run(store, pack: dict, history: dict) -> list[dict]:
     if prev and prev in history and history[prev].get("dungeon") == pack["dungeon"]["id"]:
         out.append(_f("⚠", "V16", f"앞 방 {prev} 팩과 같은 던전 {pack['dungeon']['id']}"))
     return out
+
+
+def print_text(p: dict) -> str:
+    """학습지에 찍을 글. 원고 글(ws)이 다른 칸(개념 n · 몬스터 n · 위의 표 …)을 가리키면
+    혼자 풀리게 다듬은 판 0 글(q)을 쓰고, 보기(①…)만 원고 글에서 붙임."""
+    q = (p.get("vers") or [{}])[0].get("q", "")
+    ws = p.get("ws") or q
+    if not q or ws == q:
+        return ws
+    pats = BAN_ALONE + [r"몬스터\s*\d"]
+    if any(re.search(pt, ws) and not re.search(pt, q) for pt in pats):
+        if "①" in ws and "①" not in q:
+            q = q.rstrip() + " " + ws[ws.index("①"):]
+        return q
+    return ws
+
