@@ -81,7 +81,7 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
     full = full.replace("‑", "-")
     miss = 0
     for p in printed:
-        want = _squash(p["text"])
+        want = _squash(re.sub(r"\d\u0307", "", str(p["text"] or "")))  # 점 찍은 숫자는 PDF 글 순서에서 따로 빠짐
         want = re.sub(r"\[\[(.*?)\]\]", lambda m: re.sub(r"[,;]", "", m.group(1)), want)   # 행렬은 표로 그림
         want = want.replace("**", "")
         if want and want not in full:
