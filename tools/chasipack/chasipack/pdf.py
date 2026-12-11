@@ -70,6 +70,10 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
         if b not in starts or b not in ends:
             out.append(_f("⛔", "W1", f"블록 {b} 표시를 PDF 에서 못 찾음(잘림?)"))
         elif starts[b] != ends[b]:
+            head = re.sub(r"^\s*\d+\s*/\s*\d+\s*", "", pages[starts[b]])
+            if head.lstrip().startswith(f"⟦b{b}⟧"):   # 쪽 맨 위에서 시작했는데도 넘침 = 한 쪽보다 긴 블록
+                out.append(_f("⚠", "W1", f"블록 {b}({pack['blocks'][b - 1]['kind']}) 가 한 쪽보다 길어 쪽 {starts[b] + 1}→{ends[b] + 1} 로 이어짐"))
+                continue
             out.append(_f("⛔", "W1", f"블록 {b}({pack['blocks'][b - 1]['kind']}) 가 쪽 {starts[b] + 1}→{ends[b] + 1} 로 넘어감"))
     info["blocks"] = nblk
     # W2 찍힌 글 = 원본 판 0 글 (글자가 빠지거나 깨지지 않음)
