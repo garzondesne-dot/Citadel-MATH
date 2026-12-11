@@ -1,0 +1,70 @@
+"""python -m pytest tools/chasipack/tests -q  (문항 JSON 폴더가 없으면 건너뜀)"""
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from chasipack import apppack, assemble, checks, command, dungeon, pdf, source  # noqa: E402
+
+SRC = os.environ.get("CHASIPACK_SRC", "/mnt/project-files/문항JSON")
+pytestmark = pytest.mark.skipif(not os.path.isdir(SRC), reason="문항 JSON 폴더 없음")
+
+
+@pytest.fixture(scope="module")
+def store():
+    return source.load(SRC)
+
+
+def _pack(store, text):
+    sel = command.parse(text, store)
+    p = assemble.build(store, sel)
+    d, how = dungeon.choose(sel.dungeon, sel.seed, {}, None)
+    p["dungeon"] = dungeon.place(p, d, how, sel.seed)
+    p["src"] = {}
+    return sel, p
+
+
+def test_source_one_version_per_floor(store):
+    assert not [x for x in store.problems if x["level"] == "⛔"]
+    assert len([r for r in store.order if not store.is_castle(r)]) >= 186
+
+
+def test_parse():
+    s = command.parse("M1-1-02~04 몬스터 1,3 소레이드 빼고 열쇠 M1-1-01-P03,M1-1-01-P05 켜고 OX 끄고 던전 난파선 다시 뽑기 계속")
+    assert s.rooms == ["M1-1-02", "M1-1-03", "M1-1-04"]
+    assert s.monsters == [1, 3] and s.soraid is False
+    assert s.keys == ["M1-1-01-P03", "M1-1-01-P05"] and s.boxes["key"] and not s.boxes["ox_today"]
+    assert s.dungeon == "d05" and s.seed == 2 and s.go_on and not s.unknown
+    assert command.parse("M1-1-02 아무말").unknown == ["아무말"]
+
+
+def test_boss_rules(store):
+    _, p = _pack(store, "M1-1-02")
+    ids = [b["id"] for b in p["boss"]]
+    assert len(ids) == len(set(ids)) <= 8
+    assert sum(1 for b in p["boss"] if b["b"].get("must")) == 1
+    hp = [b["hp"] for b in p["boss"]]
+    assert hp == sorted(hp, reverse=True)          # 체력 문항 먼저 → 보너스
+    assert p["blocks"][-2]["kind"] == "boss"      # 보스 뒤에는 메모만
+
+
+def test_same_seed_same_result(store):
+    _, a = _pack(store, "M2-3-17 씨앗 3")
+    _, b = _pack(store, "M2-3-17 씨앗 3")
+    assert [g["sprite"] for g in a["groups"]] == [g["sprite"] for g in b["groups"]]
+    assert [o["id"] for o in a["ox_today"]] == [o["id"] for o in b["ox_today"]]
+
+
+def test_app_pack_passes_w4(store):
+    for rid in ("M1-1-02", "C1-6-34", "M1-4-40", "C2-3-30"):
+        _, p = _pack(store, rid)
+        app = apppack.build(p, store)
+        bad = [f for f in pdf.check_app(app, p) if f["level"] == "⛔"]
+        assert not bad, (rid, bad[:3])
+
+
+def test_blocks_known_bad_room(store):
+    _, p = _pack(store, "M1-3-27")
+    fs = checks.run(store, p, {})
+    assert any(f["code"] == "V11" and f["level"] == "⛔" for f in fs)
