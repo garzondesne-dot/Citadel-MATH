@@ -13,6 +13,7 @@ import base64
 import html
 import io
 import os
+import json
 import re
 
 from . import figsvg
@@ -262,7 +263,18 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                              "fig": s["p"]["vers"][0].get("fig")})
                 printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
+            # 같은 그림이 여러 칸에 되풀이되면 묶음 위에 한 번만 그림(쪽 넘김 방지)
+            shared = ""
+            figs = [json.dumps(r["fig"], sort_keys=True, ensure_ascii=False) for r in rows if r.get("fig")]
+            if len(figs) >= 2:
+                top = max(set(figs), key=figs.count)
+                if figs.count(top) >= 2:
+                    for r in rows:
+                        if r.get("fig") and json.dumps(r["fig"], sort_keys=True, ensure_ascii=False) == top:
+                            shared = shared or figsvg.render(r["fig"])
+                            r["fig"] = None
             instr = f'<div class="instr">{fmt(g["instr"])}</div>' if g.get("instr") else ""
+            instr += shared
             kn = f' <span class="sub">{esc(g["kind_name"])}</span>' if g.get("kind_name") else ""
             h = (f'<div class="bh">{sprite(g.get("print"))}{esc(g["title"])}{kn}</div>' + instr + _items_html(rows, two))
         elif k == "soraid":
