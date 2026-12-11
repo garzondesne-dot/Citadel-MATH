@@ -1,0 +1,410 @@
+"""③ 찍어 내기 — 학습지 · 정답 별책 · 교사용 한 장 HTML (00-3 판형 R1~R7 · B1~B8).
+
+판단은 꼬리표가 한다(그때그때 정하지 않음):
+  R4 개념 = 2단 · R5 블록 안 문항이 모두 답만 쓰는 꼬리표 → 2단, 하나라도 [계산][서술] → 1단 + 계산 1개당 22mm
+  R6 소레이드 = 1단 표(질문 40% · 나의 풀이 60%) · R7 메모 = 남은 공간 점선 하나
+  2단은 세로선 하나 · 1단 풀이 공간에 줄 · 모눈 없음 · 한 블록은 쪽을 넘기지 않음
+칸 자르기 글자(W3): 「몬스터 n」 「전시 확인」 「형성평가」 는 학습지에 정확히 한 번씩만 쓴다.
+블록마다 흰 1px 표시(⟦b3⟧ ⟦/b3⟧)를 넣어 PDF 에서 쪽 넘김을 검사한다(W1).
+"""
+from __future__ import annotations
+
+import base64
+import html
+import io
+import os
+import re
+
+from . import figsvg
+from .checks import ANSWER_ONLY
+
+HERE = os.path.dirname(__file__)
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+BLANK_RE = re.compile(r"\(\s*[　 ]+\s*\)|□|_{3,}|=\s*$|\(\s*\)")
+LVNAME = {"🌱": "기초", "⚔": "표준", "🔥": "도전"}
+
+
+def esc(s) -> str:
+    return html.escape(str(s if s is not None else ""))
+
+
+def fmt(s: str) -> str:
+    """원본 글 → HTML: **굵게** · 순환소수 점(U+0307) · 행렬 [[a, b; c, d]]."""
+    t = esc(s)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"(\d)̇", r'<span class="rd">\1</span>', t)
+
+    def mat(m):
+        rows = [r.split(",") for r in m.group(1).split(";")]
+        body = "".join("<tr>" + "".join(f"<td>{c.strip()}</td>" for c in r) + "</tr>" for r in rows)
+        return f'<span class="mat"><table>{body}</table></span>'
+    t = re.sub(r"\[\[([^\[\]]+)\]\]", mat, t)
+    return t
+
+
+def plain(s: str) -> str:
+    """W2 비교용: 굵게 표시 · 순환소수 점 · 빈칸 모양을 뺀 글."""
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", str(s or ""))
+    t = t.replace("̇", "")
+    return t
+
+
+def mk(n, end=False) -> str:
+    return f'<span class="mk">⟦{"/" if end else ""}b{n}⟧</span>'
+
+
+_sprite_cache: dict = {}
+
+
+def sprite(info: dict | None, size_mm=15) -> str:
+    """몬스터 대기A 칸 한 장(정수 배 · nearest) + 룬 구슬 기호 (DG7)."""
+    if not info:
+        return ""
+    path = os.path.join(REPO, info["src"])
+    if not os.path.exists(path):
+        return ""
+    key = (path, info["row"])
+    if key not in _sprite_cache:
+        try:
+            from PIL import Image
+            im = Image.open(path).convert("RGBA")
+            c = info["cell"]
+            cell = im.crop((0, info["row"] * c, c, info["row"] * c + c))
+            k = max(1, 256 // c) if c < 256 else 1
+            if k > 1:
+                cell = cell.resize((c * k, c * k), Image.NEAREST)
+            buf = io.BytesIO()
+            cell.save(buf, "PNG", optimize=True)
+            _sprite_cache[key] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        except Exception:
+            _sprite_cache[key] = ""
+    uri = _sprite_cache[key]
+    if not uri:
+        return ""
+    hue = f' style="filter:hue-rotate({info["hue"]}deg)"' if info.get("hue") else ""
+    rune = ""
+    rp = info.get("rune_pos")
+    if rp and info.get("rune"):
+        x, y, r = rp
+        rune = (f'<span class="rune" style="left:{(x - r) * 100:.1f}%;top:{(y - r) * 100:.1f}%;'
+                f'width:{2 * r * 100:.1f}%;height:{2 * r * 100:.1f}%;font-size:{max(2.2, 2 * r * size_mm * .62):.1f}mm">{esc(info["rune"])}</span>')
+    return f'<span class="spr" style="width:{size_mm}mm;height:{size_mm}mm"><img src="{uri}"{hue}>{rune}</span>'
+
+
+CSS = """
+@font-face{font-family:'PretendardCP';src:{fontreg}local('Pretendard'),local('Pretendard Regular');font-weight:400}
+@font-face{font-family:'PretendardCP';src:{fontbold}local('Pretendard Bold'),local('Pretendard-Bold');font-weight:700}
+@font-face{font-family:'PretendardCP';src:{fontxbold}local('Pretendard ExtraBold'),local('Pretendard-ExtraBold');font-weight:800}
+@page{size:A4;margin:11mm 12mm 13mm 12mm;@bottom-center{content:counter(page) " / " counter(pages);font:8pt 'PretendardCP';color:#888}}
+*{box-sizing:border-box}
+body{font-family:'PretendardCP','Pretendard','Noto Color Emoji','Segoe UI Emoji',sans-serif;font-size:10.3pt;line-height:1.55;color:#1c1c1e;margin:0}
+.mk{color:#fff;font-size:1px;line-height:0}
+.blk{break-inside:avoid;page-break-inside:avoid;border-top:1.3px solid #222;padding:1.6mm 0 1.4mm;margin:0 0 3.2mm}
+.bh{display:flex;align-items:center;gap:2.4mm;font-weight:800;font-size:11.2pt;margin-bottom:1.4mm}
+.bh .sub{font-weight:400;font-size:8.6pt;color:#666}
+.bh .hp{margin-left:auto;font-weight:700;font-size:8.6pt;color:#a02020}
+.instr{font-size:9.6pt;color:#333;margin:0 0 1.2mm}
+.two{column-count:2;column-gap:7mm;column-rule:1px solid #9a9a9a}
+.two .it{break-inside:avoid;margin:0 0 2.2mm}
+.one .it{break-inside:avoid;margin:0 0 1mm}
+.it .n{font-weight:700;margin-right:1mm}
+.lv{font-size:8pt;color:#555;margin-right:1mm;white-space:nowrap}
+.ans{white-space:nowrap;color:#444}
+.space{height:22mm}
+.space.s2{height:30mm}
+.link{font-size:8pt;color:#a02020;white-space:nowrap}
+.star{font-size:8pt;font-weight:700;color:#b8860b;margin-right:1mm}
+.bonus{font-size:8pt;color:#777;margin-right:1mm}
+.head{border-top:2.4px solid #222;padding-top:2mm;margin-bottom:3.6mm}
+.head .hl{font-size:8.6pt;color:#666}
+.head h1{font-size:15.5pt;margin:.6mm 0 1mm;font-weight:800;line-height:1.3}
+.head .meta{font-size:8.4pt;color:#555}
+.head .goal{font-size:9.4pt;margin-top:1mm}
+.head .name{margin-top:2mm;font-size:9.6pt;display:flex;gap:7mm;justify-content:flex-end}
+.head .name span{border-bottom:1px solid #444;min-width:13mm;display:inline-block;text-align:right}
+.head .name span.nm{min-width:32mm}
+.cc{break-inside:avoid;margin-bottom:2mm}
+.cc .t{font-weight:700}
+.cc .e{font-size:9.6pt;color:#333}
+.cc .ck{font-size:9.4pt;margin-top:.8mm}
+table.sr{width:100%;border-collapse:collapse;font-size:9.8pt}
+table.sr td{border:1px solid #555;vertical-align:top;padding:1.4mm 2mm}
+table.sr td.q{width:40%}
+table.sr td.a{width:60%;height:15mm}
+table.sr td.ctx{background:#f4f4f4}
+.memo{border:1.3px dashed #888;min-height:34mm;padding:1.5mm 2mm;font-size:9pt;color:#777;break-inside:avoid}
+.spr{position:relative;display:inline-block;flex:none}
+.spr img{width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
+.rune{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#07364a;font-weight:800;line-height:1}
+.fig{display:inline-block;margin:1mm 2mm 1mm 0;vertical-align:top;text-align:center}
+.fig svg{max-width:62mm;height:auto}
+.two .fig svg{max-width:52mm}
+.figcap{font-size:7.8pt;color:#555}
+table.ftab{border-collapse:collapse;font-size:8.6pt;margin:auto}
+table.ftab td,table.ftab th{border:1px solid #777;padding:.3mm 1.6mm}
+.rd{position:relative;display:inline-block}
+.rd::after{content:'';position:absolute;left:50%;top:.05em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:currentColor}
+.mat{display:inline-block;vertical-align:middle;border-left:1.2px solid #222;border-right:1.2px solid #222;border-radius:3px;padding:0 1mm}
+.mat table{border-collapse:collapse}.mat td{padding:0 1.4mm;text-align:center}
+.oxl .it{margin:0 0 1.6mm}
+h2.ab{font-size:13pt;margin:0 0 2mm}
+.ak{break-inside:avoid;border-top:1px solid #bbb;padding:1.2mm 0;font-size:9.6pt}
+.ak .k{font-weight:700}
+.ak .sol{color:#444;font-size:8.8pt}
+.tt{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:3mm}
+.tt td,.tt th{border:1px solid #999;padding:.8mm 1.6mm;vertical-align:top;text-align:left}
+.ok{color:#1d7a33;font-weight:700}.ng{color:#b00020;font-weight:700}.wn{color:#a66b00;font-weight:700}
+"""
+
+
+def _font_css(font_dir: str | None) -> str:
+    # Chromium(Skia)은 CFF(.otf) 글꼴을 Type3 그림 글꼴로 넣음 → 글자 검색 · 인쇄 품질이 나빠짐. TrueType(.ttf)을 먼저.
+    def u(name):
+        if font_dir:
+            for ext in (".ttf", ".otf"):
+                p = os.path.join(font_dir, name + ext)
+                if os.path.exists(p):
+                    return "url('file:///" + os.path.abspath(p).replace("\\", "/").lstrip("/") + "'),"
+        return ""
+    return (CSS.replace("{fontreg}", u("Pretendard-Regular")).replace("{fontbold}", u("Pretendard-Bold"))
+            .replace("{fontxbold}", u("Pretendard-ExtraBold")))
+
+
+def _page(title: str, body: str, font_dir) -> str:
+    return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{esc(title)}</title>'
+            f"<style>{_font_css(font_dir)}</style></head><body>{body}</body></html>")
+
+
+def _has_blank(t: str) -> bool:
+    return bool(BLANK_RE.search(t or ""))
+
+
+def _sub_text(g: dict, s: dict) -> str:
+    ws = s["p"].get("ws") or s["p"]["vers"][0].get("q", "")
+    instr = g.get("instr") or ""
+    return ws[len(instr):].strip() if instr and ws.startswith(instr) else ws
+
+
+def _items_html(rows: list[dict], two: bool) -> str:
+    """rows: {num, lv, text, fig, tag, extra}"""
+    out = []
+    for r in rows:
+        t = r["text"]
+        ans = "" if (_has_blank(t) or r["tag"] in ("OX",) and "(" in t) else ' <span class="ans">→ (　　　　　)</span>'
+        if r["tag"] == "OX" and not _has_blank(t):
+            ans = ' <span class="ans">( ○ / ✕ )</span>'
+        lv = f'<span class="lv">{r["lv"]}</span>' if r.get("lv") else ""
+        pre = r.get("pre", "")
+        post = r.get("post", "")
+        fig = figsvg.render(r.get("fig"))
+        space = ""
+        if not two and r["tag"] in ("계산", "서술"):
+            space = '<div class="space"></div>'
+        out.append(f'<div class="it">{pre}<span class="n">{esc(r["num"])}</span>{lv}{fmt(t)}{ans if two or r["tag"] not in ("계산", "서술") else ""}{post}{fig}{space}</div>')
+    return f'<div class="{"two" if two else "one"}">' + "".join(out) + "</div>"
+
+
+def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
+    """학습지 HTML 과 W 검사에 쓸 '찍은 글' 목록."""
+    printed = []        # {"id", "text", "block", "label"}
+    blocks_html = []
+    bno = 0
+    for bk in pack["blocks"]:
+        bno += 1
+        k = bk["kind"]
+        h = ""
+        if k == "head":
+            goal = "".join(f"<div>{'①②③④⑤'[i]} {fmt(g)}</div>" for i, g in enumerate(pack["goal"])) if pack["goal"] else ""
+            std = " · ".join(re.sub(r"\]\s.*", "]", s) for s in pack["std"] if s)
+            h = (f'<div class="head">{mk(bno)}<div class="hl">{esc(pack["book"])} · {esc(pack["floor"])}</div>'
+                 f'<h1>{esc(" · ".join(pack["rooms"]))} &nbsp;{esc(pack["title"])}</h1>'
+                 f'<div class="meta">{esc(std)} · ⏱ 예상 {pack["est"]:g}분 / 수업 {pack["minutes"]}분 · {esc(pack["dungeon"]["name"])}</div>'
+                 f'<div class="goal">{goal}</div>'
+                 f'<div class="name">학년 <span></span> 반 <span></span> 번 <span></span> 이름 <span class="nm"></span></div>{mk(bno, True)}</div>')
+            blocks_html.append(h)
+            continue
+        if k == "key":
+            rows = []
+            for i, kk in enumerate(bk["items"], 1):
+                p = kk["p"]
+                rows.append({"num": f"🔑{i}", "text": p["vers"][0].get("q", ""), "tag": p.get("tag"), "fig": p["vers"][0].get("fig")})
+                printed.append({"id": kk["id"], "text": p["vers"][0].get("q", ""), "block": bno})
+            two = all(r["tag"] in ANSWER_ONLY for r in rows)
+            h = f'<div class="bh">🔑 입장 열쇠 <span class="sub">앞에서 배운 것 꺼내기</span></div>' + _items_html(rows, two)
+        elif k == "recall":
+            lines = "".join(f'<div class="it">{fmt(l["q"])}</div>' for l in bk["lines"])
+            for l in bk["lines"]:
+                printed.append({"id": "recall", "text": l["q"], "block": bno})
+            h = f'<div class="bh">🔁 전시 확인 <span class="sub">지난 방에서 가져온 것</span></div><div class="one">{lines}</div>'
+        elif k in ("ox_past", "shelter"):
+            ttl = "⭕ 지난 방 OX" if k == "ox_past" else "⭕ 쉼터 OX"
+            rows = []
+            for i, o in enumerate(bk["items"], 1):
+                rows.append({"num": f"{i}.", "text": o["t"], "tag": "OX"})
+                printed.append({"id": o["id"], "text": o["t"], "block": bno})
+            h = f'<div class="bh">{ttl} <span class="sub">맞으면 ○, 틀리면 ✕</span></div><div class="oxl">' + _items_html(rows, True) + "</div>"
+        elif k == "concept":
+            cs = []
+            for c in bk["concepts"]:
+                ck = ""
+                if bk.get("show_check") and c.get("check"):
+                    ck = f'<div class="ck">✔ 개념 체크 · {fmt(c["check"]["t"])} <span class="ans">( ○ / ✕ )</span></div>'
+                    printed.append({"id": c["check"]["id"], "text": c["check"]["t"], "block": bno})
+                cs.append(f'<div class="cc"><div class="t">📘 {esc(c["title"])}</div>'
+                          f'<div class="e">💬 {fmt(c.get("easy", ""))}</div>{ck}</div>')
+            h = '<div class="bh">📘 오늘의 개념</div><div class="two">' + "".join(cs) + "</div>"
+        elif k in ("monster", "extra"):
+            g = bk["g"]
+            rows = []
+            for s in g["subs"]:
+                t = _sub_text(g, s)
+                rows.append({"num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("tag"),
+                             "fig": s["p"]["vers"][0].get("fig")})
+                printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
+            two = all(r["tag"] in ANSWER_ONLY for r in rows)
+            instr = f'<div class="instr">{fmt(g["instr"])}</div>' if g.get("instr") else ""
+            kn = f' <span class="sub">{esc(g["kind_name"])}</span>' if g.get("kind_name") else ""
+            h = (f'<div class="bh">{sprite(g.get("print"))}{esc(g["title"])}{kn}</div>' + instr + _items_html(rows, two))
+        elif k == "soraid":
+            g = bk["g"]
+            p = g["subs"][0]["p"]
+            v0 = p["vers"][0]
+            trs = [f'<tr><td class="ctx" colspan="2">{fmt(v0.get("ctx", ""))}</td></tr>'] if v0.get("ctx") else []
+            printed.append({"id": p["id"], "text": v0.get("ctx", ""), "block": bno, "label": g["label"]})
+            for st in v0.get("steps", []):
+                ch = ""
+                trs.append(f'<tr><td class="q"><b>{esc(st.get("label", ""))}</b> {fmt(st.get("q", ""))}{ch}</td><td class="a"></td></tr>')
+                printed.append({"id": p["id"], "text": st.get("q", ""), "block": bno})
+            fig = figsvg.render(v0.get("fig"))
+            h = (f'<div class="bh">{sprite(g.get("print"))}{esc(g["title"])} <span class="sub">⛰ 산 · 단계마다 나의 풀이</span>'
+                 f'<span class="hp">{p.get("lv", "")}</span></div>{fig}<table class="sr">' + "".join(trs) + "</table>")
+        elif k == "boss":
+            dn = pack["dungeon"]
+            rows = []
+            for i, b in enumerate(bk["items"], 1):
+                bb = b["b"]
+                t = bb.get("ws") or bb["vers"][0].get("q", "")
+                star = '<span class="star">⭐필수</span>' if bb.get("must") else ("" if b["hp"] else '<span class="bonus">⭐보너스</span>')
+                link = ""
+                if b["link_txt"]:   # 「몬스터 n」 글자는 칸 자르기용이라 여기서는 「n번 몬스터」로 씀(W3)
+                    lk = re.sub(r"몬스터 (\d+)((?:\(\d+\))*)", lambda m: f"{m.group(1)}번 몬스터 {m.group(2)}".strip(), b["link_txt"])
+                    link = f' <span class="link">↩ {esc(lk)}</span>'
+
+                rows.append({"num": f"{i}.", "text": t, "tag": bb.get("tag"), "pre": star, "post": link,
+                             "fig": bb["vers"][0].get("fig")})
+                printed.append({"id": b["id"], "text": t, "block": bno, "label": "형성평가"})
+            two = all(r["tag"] in ANSWER_ONLY for r in rows)
+            hp = sum(1 for b in bk["items"] if b["hp"])
+            sub = " · ".join(pack["rooms"]) if len(pack["rooms"]) > 1 else ""
+            h = (f'<div class="bh">{sprite(dn.get("boss_print"), 18)}👑 형성평가 · {esc(dn["boss_name"])} '
+                 f'<span class="sub">{esc(sub)}</span><span class="hp">체력 {"❤" * hp} {hp}칸</span></div>'
+                 + _items_html(rows, two))
+        elif k == "memo":
+            h = '<div class="memo">✏ 풀이 · 메모</div>'
+        blocks_html.append(f'<div class="blk">{mk(bno)}{h}{mk(bno, True)}</div>')
+    return _page(f"{pack['id']} 학습지", "".join(blocks_html), font_dir), printed
+
+
+def answers(pack: dict, font_dir=None) -> str:
+    out = [f'<h2 class="ab">정답 · 해설 별책 — {esc(" · ".join(pack["rooms"]))} {esc(pack["title"])}</h2>']
+    def row(k, a, sol, extra=""):
+        return f'<div class="ak"><span class="k">{k}</span> {fmt(a)} {extra}<div class="sol">{fmt(sol)}</div></div>'
+    for bk in pack["blocks"]:
+        k = bk["kind"]
+        if k == "key":
+            for i, kk in enumerate(bk["items"], 1):
+                v = kk["p"]["vers"][0]
+                out.append(row(f"🔑{i}", _show_a(kk["p"], v), v.get("sol", ""), f"<span class='sub'>({kk['id']})</span>"))
+        elif k == "recall":
+            for l in bk["lines"]:
+                out.append(row("🔁", "원고 참고", l["q"], f"<span class='sub'>({esc(l['tag'])})</span>"))
+        elif k in ("ox_past", "shelter"):
+            nm = "⭕ 지난" if k == "ox_past" else "⭕ 쉼터"
+            for i, o in enumerate(bk["items"], 1):
+                out.append(row(f"{nm} {i}.", "○" if o["a"] else "✕", o.get("why", "")))
+        elif k == "concept" and bk.get("show_check"):
+            for c in bk["concepts"]:
+                if c.get("check"):
+                    out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
+        elif k in ("monster", "extra"):
+            g = bk["g"]
+            for s in g["subs"]:
+                v = s["p"]["vers"][0]
+                out.append(row(f"{g['label']} {s['label']}", _show_a(s["p"], v), v.get("sol", ""),
+                               f"<span class='lv'>{s['p'].get('lv', '')}</span>"))
+        elif k == "soraid":
+            g = bk["g"]
+            v = g["subs"][0]["p"]["vers"][0]
+            for st in v.get("steps", []):
+                a = st.get("a", "")
+                if st.get("mode") == "choice" and str(a).isdigit() and st.get("ch"):
+                    a = st["ch"][int(a)]
+                out.append(row(f"{g['label']} {st.get('label', '')}", str(a), ""))
+        elif k == "boss":
+            for i, b in enumerate(bk["items"], 1):
+                v = b["b"]["vers"][0]
+                lk = f"<span class='link'>← {esc(b['link_txt'])}</span>" if b["link_txt"] else "<span class='link'>개념 확인</span>"
+                star = "⭐필수 " if b["b"].get("must") else ("" if b["hp"] else "⭐보너스 ")
+                out.append(row(f"형성평가 {i}. [{b['id'].split('-')[-1]}]", _show_a(b["b"], v), v.get("sol", ""), f"{star}{lk}"))
+    return _page(f"{pack['id']} 정답", "".join(out), font_dir)
+
+
+def _show_a(p: dict, v: dict) -> str:
+    a = str(v.get("a", ""))
+    if p.get("type") == "choice" and a.isdigit() and v.get("ch"):
+        return f"{'①②③④⑤⑥⑦⑧'[int(a)]} {v['ch'][int(a)]}"
+    if p.get("type") == "ox":
+        return "○" if a.upper() in ("O", "TRUE") else "✕"
+    return a
+
+
+def teacher(pack: dict, findings: list[dict], record: dict, font_dir=None) -> str:
+    """교사용 한 장: 앞면 = 수업 흐름 · ⏱ · 오개념 / 뒷면 = 만든 기록 · 검사 결과(원칙 6)."""
+    rows = []
+    for bk in pack["blocks"]:
+        k = bk["kind"]
+        name = {"head": "머리", "key": "🔑 입장 열쇠", "recall": "🔁 지난 방 확인", "ox_past": "⭕ 지난 방 OX",
+                "concept": "📘 개념", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "memo": "✏ 메모"}.get(k)
+        if k in ("monster", "extra", "soraid"):
+            g = bk["g"]
+            name = g["title"]
+            det = " · ".join(f"{s['label']}{s['p'].get('lv', '')}{s['p']['id'].split('-')[-1]}" for s in g["subs"])
+            mins = sum(float(s["p"].get("min") or 0) for s in g["subs"])
+            rows.append(f"<tr><td>{esc(name)}</td><td>{esc(det)}</td><td>{mins:g}</td></tr>")
+        elif k == "boss":
+            det = " · ".join(f"{b['id'].split('-')[-1]}{'⭐' if b['b'].get('must') else ''}{'❤' if b['hp'] else '+'}" for b in bk["items"])
+            rows.append(f"<tr><td>{name}</td><td>{esc(det)}</td><td>5</td></tr>")
+        elif name and k != "head":
+            rows.append(f"<tr><td>{name}</td><td></td><td></td></tr>")
+    traps = []
+    seen = set()
+    for rid in pack["rooms"]:
+        pass
+    for t in pack.get("traps", []):
+        if t["id"] not in seen:
+            seen.add(t["id"])
+            traps.append(f"<tr><td>{esc(t['id'].split('-')[-1])}</td><td>{esc(t.get('mis', ''))}</td><td>{esc(t.get('where', ''))}</td></tr>")
+    nb = sum(1 for f in findings if f["level"] == "⛔")
+    nw = sum(1 for f in findings if f["level"] == "⚠")
+    ni = sum(1 for f in findings if f["level"] == "ℹ")
+    fl = "".join(f"<tr><td>{f['level']} {esc(f['code'])}</td><td>{esc(f.get('where', ''))}</td><td>{esc(f['msg'])}</td></tr>"
+                 for f in findings if f["level"] != "ℹ")
+    src = "".join(f"<tr><td>{esc(k)}</td><td>{esc(v['folder'])} / {esc(v['file'])}</td><td style='font-size:7pt'>{esc(v['sha256'][:16])}</td></tr>"
+                  for k, v in record["sources"].items())
+    body = f"""
+<h2 class="ab">교사용 한 장 — {esc(' · '.join(pack['rooms']))} {esc(pack['title'])}</h2>
+<div class="meta">⏱ 예상 {pack['est']:g}분 (권장 {pack['target']} · 수업 {pack['minutes']}분) = {esc(pack['formula'])}</div>
+<div class="meta">던전 {esc(pack['dungeon']['name'])} ({esc(pack['dungeon']['id'])}) · {esc(pack['dungeon']['how'])} · 보스 {esc(pack['dungeon']['boss_name'])}</div>
+<div style="margin:1.5mm 0 1mm;font-size:9pt">{'<br>'.join(esc(s) for s in pack['std'])}</div>
+<table class="tt"><tr><th>순서</th><th>문항(수준 · id)</th><th>분</th></tr>{''.join(rows)}</table>
+<table class="tt"><tr><th>오개념</th><th>틀린 생각</th><th>나오는 곳</th></tr>{''.join(traps)}</table>
+<div style="break-before:page"></div>
+<h2 class="ab">만든 기록</h2>
+<table class="tt"><tr><td>명령</td><td>{esc(record['command'])}</td></tr>
+<tr><td>고른 것</td><td>{esc(record['picked'])}</td></tr>
+<tr><td>만든 때</td><td>{esc(record['made_at'])} · 조립기 {esc(record['tool'])}</td></tr>
+<tr><td>검사</td><td>⛔ {nb} · ⚠ {nw} · ℹ {ni}{' · 선생님 「계속」' if record.get('go_on') else ''}</td></tr></table>
+<table class="tt"><tr><th>원본 층</th><th>판 폴더 / 파일</th><th>sha256</th></tr>{src}</table>
+<table class="tt"><tr><th>검사</th><th>곳</th><th>내용</th></tr>{fl or '<tr><td colspan=3>⛔ · ⚠ 없음</td></tr>'}</table>
+"""
+    return _page(f"{pack['id']} 교사용", body, font_dir)
