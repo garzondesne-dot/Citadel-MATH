@@ -1,0 +1,2396 @@
+{
+"hero-sword-v7.webp": {
+"hero": 0,
+"name": "로안",
+"var": "base",
+"file": "hero-sword-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.44,
+"3": 30.32,
+"4": 39.32
+},
+"semi_ratio": 0.0,
+"ncolors": 287
+},
+"hero-witch-v7.webp": {
+"hero": 1,
+"name": "누아",
+"var": "base",
+"file": "hero-witch-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.88,
+"3": 34.32,
+"4": 44.27
+},
+"semi_ratio": 0.0,
+"ncolors": 2382
+},
+"hero-elf-v11.webp": {
+"hero": 2,
+"name": "리아넬",
+"var": "base",
+"file": "hero-elf-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.51,
+"3": 32.03,
+"4": 40.66
+},
+"semi_ratio": 0.0,
+"ncolors": 27538
+},
+"hero-ninja-v11.webp": {
+"hero": 3,
+"name": "시엔",
+"var": "base",
+"file": "hero-ninja-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.19,
+"3": 31.02,
+"4": 39.15
+},
+"semi_ratio": 0.0,
+"ncolors": 677
+},
+"hero-priest-v7.webp": {
+"hero": 4,
+"name": "루멘",
+"var": "base",
+"file": "hero-priest-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.41,
+"3": 37.34,
+"4": 47.87
+},
+"semi_ratio": 0.0,
+"ncolors": 2466
+},
+"hero-lancer-v7.webp": {
+"hero": 5,
+"name": "하스타",
+"var": "base",
+"file": "hero-lancer-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.38,
+"3": 33.89,
+"4": 44.04
+},
+"semi_ratio": 0.0,
+"ncolors": 418
+},
+"hero-dwarf-v7.webp": {
+"hero": 6,
+"name": "보르간",
+"var": "base",
+"file": "hero-dwarf-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.53,
+"3": 29.0,
+"4": 36.79
+},
+"semi_ratio": 0.0,
+"ncolors": 262
+},
+"hero-sage-v7.webp": {
+"hero": 7,
+"name": "올드윈",
+"var": "base",
+"file": "hero-sage-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.73,
+"3": 37.17,
+"4": 47.37
+},
+"semi_ratio": 0.0,
+"ncolors": 350
+},
+"hero-paladin-v11.webp": {
+"hero": 8,
+"name": "발도르",
+"var": "base",
+"file": "hero-paladin-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.19,
+"3": 33.94,
+"4": 44.53
+},
+"semi_ratio": 0.0,
+"ncolors": 27438
+},
+"hero-monk-v7.webp": {
+"hero": 9,
+"name": "바루",
+"var": "base",
+"file": "hero-monk-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.0,
+"3": 32.58,
+"4": 41.28
+},
+"semi_ratio": 0.0,
+"ncolors": 373
+},
+"hero-dancer-v7.webp": {
+"hero": 10,
+"name": "셰라",
+"var": "base",
+"file": "hero-dancer-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.13,
+"3": 35.53,
+"4": 44.48
+},
+"semi_ratio": 0.0,
+"ncolors": 2502
+},
+"hero-bard-v11.webp": {
+"hero": 11,
+"name": "리라",
+"var": "base",
+"file": "hero-bard-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.48,
+"3": 31.99,
+"4": 41.15
+},
+"semi_ratio": 0.0,
+"ncolors": 32598
+},
+"hero-alchemist-v7.webp": {
+"hero": 12,
+"name": "파셀",
+"var": "base",
+"file": "hero-alchemist-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.0,
+"3": 32.5,
+"4": 41.24
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-pirate-v11.webp": {
+"hero": 13,
+"name": "바르코",
+"var": "base",
+"file": "hero-pirate-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.49,
+"3": 30.51,
+"4": 39.72
+},
+"semi_ratio": 0.0,
+"ncolors": 31628
+},
+"hero-frost-v7.webp": {
+"hero": 14,
+"name": "글라세",
+"var": "base",
+"file": "hero-frost-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.97,
+"3": 37.16,
+"4": 48.67
+},
+"semi_ratio": 0.0,
+"ncolors": 983
+},
+"hero-tamer-v7.webp": {
+"hero": 15,
+"name": "타미",
+"var": "base",
+"file": "hero-tamer-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.03,
+"3": 31.4,
+"4": 40.17
+},
+"semi_ratio": 0.0,
+"ncolors": 315
+},
+"hero-math-v7.webp": {
+"hero": 17,
+"name": "공식",
+"var": "base",
+"file": "hero-math-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.92,
+"3": 31.32,
+"4": 40.71
+},
+"semi_ratio": 0.0,
+"ncolors": 405
+},
+"hero-dknight-v8.webp": {
+"hero": 18,
+"name": "녹스",
+"var": "base",
+"file": "hero-dknight-v8.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 15.37,
+"3": 26.16,
+"4": 33.61
+},
+"semi_ratio": 0.0,
+"ncolors": 75591
+},
+"hero-mathboy-v7.webp": {
+"hero": 19,
+"name": "한수",
+"var": "base",
+"file": "hero-mathboy-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.72,
+"3": 33.5,
+"4": 42.86
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-mathgirl-v7.webp": {
+"hero": 20,
+"name": "미지",
+"var": "base",
+"file": "hero-mathgirl-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.8,
+"3": 33.62,
+"4": 42.31
+},
+"semi_ratio": 0.0,
+"ncolors": 3100
+},
+"hero-mechanic-v7.webp": {
+"hero": 21,
+"name": "볼트",
+"var": "base",
+"file": "hero-mechanic-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.43,
+"3": 38.37,
+"4": 48.82
+},
+"semi_ratio": 0.0,
+"ncolors": 695
+},
+"hero-hacker-v11.webp": {
+"hero": 22,
+"name": "핑",
+"var": "base",
+"file": "hero-hacker-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.91,
+"3": 30.11,
+"4": 39.0
+},
+"semi_ratio": 0.0,
+"ncolors": 27407
+},
+"hero-dragoon-v11.webp": {
+"hero": 23,
+"name": "이그니",
+"var": "base",
+"file": "hero-dragoon-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.86,
+"3": 32.66,
+"4": 41.57
+},
+"semi_ratio": 0.0,
+"ncolors": 30819
+},
+"hero-spellblade-v11.webp": {
+"hero": 24,
+"name": "케라운",
+"var": "base",
+"file": "hero-spellblade-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.53,
+"3": 35.0,
+"4": 44.91
+},
+"semi_ratio": 0.0,
+"ncolors": 3138
+},
+"hero-bone-v7.webp": {
+"hero": 25,
+"name": "칼시",
+"var": "base",
+"file": "hero-bone-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.13,
+"3": 31.91,
+"4": 41.02
+},
+"semi_ratio": 0.0,
+"ncolors": 1634
+},
+"hero-crossbow-v7.webp": {
+"hero": 26,
+"name": "아르발",
+"var": "base",
+"file": "hero-crossbow-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.17,
+"3": 31.16,
+"4": 39.76
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-abacus-v7.webp": {
+"hero": 27,
+"name": "아바쿠",
+"var": "base",
+"file": "hero-abacus-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.19,
+"3": 31.81,
+"4": 41.11
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-geometry-v7.webp": {
+"hero": 28,
+"name": "콤파",
+"var": "base",
+"file": "hero-geometry-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.17,
+"3": 37.0,
+"4": 47.56
+},
+"semi_ratio": 0.0,
+"ncolors": 789
+},
+"hero-merchant-v11.webp": {
+"hero": 29,
+"name": "마진",
+"var": "base",
+"file": "hero-merchant-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.41,
+"3": 33.57,
+"4": 42.77
+},
+"semi_ratio": 0.0,
+"ncolors": 29345
+},
+"hero-drone-v11.webp": {
+"hero": 30,
+"name": "호버",
+"var": "base",
+"file": "hero-drone-v11.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 25.23,
+"3": 41.16,
+"4": 52.98
+},
+"semi_ratio": 0.0,
+"ncolors": 19811
+},
+"hero-valkyrie-v7.webp": {
+"hero": 31,
+"name": "에이라",
+"var": "base",
+"file": "hero-valkyrie-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.13,
+"3": 38.36,
+"4": 48.98
+},
+"semi_ratio": 0.0,
+"ncolors": 398
+},
+"hero-elemental-v7.webp": {
+"hero": 32,
+"name": "칸델",
+"var": "base",
+"file": "hero-elemental-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.56,
+"3": 32.08,
+"4": 40.83
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-astro-v7.webp": {
+"hero": 33,
+"name": "폴라",
+"var": "base",
+"file": "hero-astro-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.07,
+"3": 34.91,
+"4": 45.2
+},
+"semi_ratio": 0.0,
+"ncolors": 2505
+},
+"hero-blond-v7.webp": {
+"hero": 0,
+"name": "로안",
+"var": "awk",
+"file": "hero-blond-v7.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 25.17,
+"3": 42.76,
+"4": 54.57
+},
+"semi_ratio": 0.0,
+"ncolors": 952
+},
+"hero-witch-awk-v9.webp": {
+"hero": 1,
+"name": "누아",
+"var": "awk",
+"file": "hero-witch-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.91,
+"3": 31.32,
+"4": 39.83
+},
+"semi_ratio": 0.0,
+"ncolors": 136026
+},
+"hero-elf-awk-v9.webp": {
+"hero": 2,
+"name": "리아넬",
+"var": "awk",
+"file": "hero-elf-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.46,
+"3": 38.27,
+"4": 48.16
+},
+"semi_ratio": 0.0,
+"ncolors": 132594
+},
+"hero-ninja-awk-v9.webp": {
+"hero": 3,
+"name": "시엔",
+"var": "awk",
+"file": "hero-ninja-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 13.42,
+"3": 21.85,
+"4": 27.34
+},
+"semi_ratio": 0.0,
+"ncolors": 88846
+},
+"hero-priest-awk-v9.webp": {
+"hero": 4,
+"name": "루멘",
+"var": "awk",
+"file": "hero-priest-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.72,
+"3": 33.92,
+"4": 42.68
+},
+"semi_ratio": 0.0,
+"ncolors": 169483
+},
+"hero-lancer-awk-v9.webp": {
+"hero": 5,
+"name": "하스타",
+"var": "awk",
+"file": "hero-lancer-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.4,
+"3": 33.49,
+"4": 41.76
+},
+"semi_ratio": 0.0,
+"ncolors": 142210
+},
+"hero-dwarf-awk-v9.webp": {
+"hero": 6,
+"name": "보르간",
+"var": "awk",
+"file": "hero-dwarf-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.34,
+"3": 30.29,
+"4": 38.26
+},
+"semi_ratio": 0.0,
+"ncolors": 155924
+},
+"hero-paladin-awk-v9.webp": {
+"hero": 8,
+"name": "발도르",
+"var": "awk",
+"file": "hero-paladin-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.26,
+"3": 33.84,
+"4": 43.16
+},
+"semi_ratio": 0.0,
+"ncolors": 127253
+},
+"hero-monk-awk-v9.webp": {
+"hero": 9,
+"name": "바루",
+"var": "awk",
+"file": "hero-monk-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.46,
+"3": 35.27,
+"4": 43.97
+},
+"semi_ratio": 0.0,
+"ncolors": 130686
+},
+"hero-dancer-awk-v9.webp": {
+"hero": 10,
+"name": "셰라",
+"var": "awk",
+"file": "hero-dancer-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.91,
+"3": 37.13,
+"4": 45.63
+},
+"semi_ratio": 0.0,
+"ncolors": 151410
+},
+"hero-bard-awk-v9.webp": {
+"hero": 11,
+"name": "리라",
+"var": "awk",
+"file": "hero-bard-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.52,
+"3": 35.67,
+"4": 45.05
+},
+"semi_ratio": 0.0,
+"ncolors": 166228
+},
+"hero-alchemist-awk-v9.webp": {
+"hero": 12,
+"name": "파셀",
+"var": "awk",
+"file": "hero-alchemist-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.3,
+"3": 34.63,
+"4": 42.8
+},
+"semi_ratio": 0.0,
+"ncolors": 154762
+},
+"hero-pirate-awk-v9.webp": {
+"hero": 13,
+"name": "바르코",
+"var": "awk",
+"file": "hero-pirate-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.36,
+"3": 32.7,
+"4": 40.73
+},
+"semi_ratio": 0.0,
+"ncolors": 139299
+},
+"hero-frost-awk-v9.webp": {
+"hero": 14,
+"name": "글라세",
+"var": "awk",
+"file": "hero-frost-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 25.08,
+"3": 41.32,
+"4": 51.79
+},
+"semi_ratio": 0.0,
+"ncolors": 159249
+},
+"hero-tamer-awk-v10.webp": {
+"hero": 15,
+"name": "타미",
+"var": "awk",
+"file": "hero-tamer-awk-v10.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 24.22,
+"3": 39.31,
+"4": 49.07
+},
+"semi_ratio": 0.0,
+"ncolors": 120125
+},
+"hero-dknight-awk-v9.webp": {
+"hero": 18,
+"name": "녹스",
+"var": "awk",
+"file": "hero-dknight-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 14.66,
+"3": 24.82,
+"4": 31.58
+},
+"semi_ratio": 0.0,
+"ncolors": 110569
+},
+"hero-mathboy-awk-v9.webp": {
+"hero": 19,
+"name": "한수",
+"var": "awk",
+"file": "hero-mathboy-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.17,
+"3": 34.74,
+"4": 43.36
+},
+"semi_ratio": 0.0,
+"ncolors": 133574
+},
+"hero-mathgirl-awk-v9.webp": {
+"hero": 20,
+"name": "미지",
+"var": "awk",
+"file": "hero-mathgirl-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.04,
+"3": 33.91,
+"4": 42.07
+},
+"semi_ratio": 0.0,
+"ncolors": 110763
+},
+"hero-mechanic-awk-v9.webp": {
+"hero": 21,
+"name": "볼트",
+"var": "awk",
+"file": "hero-mechanic-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 24.37,
+"3": 39.38,
+"4": 49.27
+},
+"semi_ratio": 0.0,
+"ncolors": 150274
+},
+"hero-hacker-awk-v9.webp": {
+"hero": 22,
+"name": "핑",
+"var": "awk",
+"file": "hero-hacker-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.02,
+"3": 33.47,
+"4": 42.16
+},
+"semi_ratio": 0.0,
+"ncolors": 135404
+},
+"hero-dragoon-awk-v9.webp": {
+"hero": 23,
+"name": "이그니",
+"var": "awk",
+"file": "hero-dragoon-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.17,
+"3": 29.39,
+"4": 36.34
+},
+"semi_ratio": 0.0,
+"ncolors": 155936
+},
+"hero-spellblade-awk-v9.webp": {
+"hero": 24,
+"name": "케라운",
+"var": "awk",
+"file": "hero-spellblade-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.57,
+"3": 32.4,
+"4": 39.45
+},
+"semi_ratio": 0.0,
+"ncolors": 121544
+},
+"hero-bone-awk-v10.webp": {
+"hero": 25,
+"name": "칼시",
+"var": "awk",
+"file": "hero-bone-awk-v10.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.85,
+"3": 31.89,
+"4": 41.29
+},
+"semi_ratio": 0.0,
+"ncolors": 168022
+},
+"hero-crossbow-awk-v9.webp": {
+"hero": 26,
+"name": "아르발",
+"var": "awk",
+"file": "hero-crossbow-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 26.39,
+"3": 42.9,
+"4": 52.55
+},
+"semi_ratio": 0.0,
+"ncolors": 102335
+},
+"hero-abacus-awk-v9.webp": {
+"hero": 27,
+"name": "아바쿠",
+"var": "awk",
+"file": "hero-abacus-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.71,
+"3": 35.43,
+"4": 44.08
+},
+"semi_ratio": 0.0,
+"ncolors": 153662
+},
+"hero-geometry-awk-v9.webp": {
+"hero": 28,
+"name": "콤파",
+"var": "awk",
+"file": "hero-geometry-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.92,
+"3": 37.47,
+"4": 46.51
+},
+"semi_ratio": 0.0,
+"ncolors": 160129
+},
+"hero-merchant-awk-v9.webp": {
+"hero": 29,
+"name": "마진",
+"var": "awk",
+"file": "hero-merchant-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.06,
+"3": 37.51,
+"4": 46.6
+},
+"semi_ratio": 0.0,
+"ncolors": 168801
+},
+"hero-drone-awk-v9.webp": {
+"hero": 30,
+"name": "호버",
+"var": "awk",
+"file": "hero-drone-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 26.23,
+"3": 41.98,
+"4": 51.63
+},
+"semi_ratio": 0.0,
+"ncolors": 137392
+},
+"hero-valkyrie-awk-v10.webp": {
+"hero": 31,
+"name": "에이라",
+"var": "awk",
+"file": "hero-valkyrie-awk-v10.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.2,
+"3": 38.78,
+"4": 49.22
+},
+"semi_ratio": 0.0,
+"ncolors": 147276
+},
+"hero-astro-awk-v9.webp": {
+"hero": 33,
+"name": "폴라",
+"var": "awk",
+"file": "hero-astro-awk-v9.webp",
+"kind": "sheet",
+"size": [
+1024,
+1728
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.67,
+"3": 38.6,
+"4": 48.67
+},
+"semi_ratio": 0.0,
+"ncolors": 145066
+},
+"hero-sword-idle8-v7.webp": {
+"hero": 0,
+"name": "로안",
+"var": "base",
+"file": "hero-sword-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.39,
+"3": 29.32,
+"4": 38.2
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-witch-idle8-v7.webp": {
+"hero": 1,
+"name": "누아",
+"var": "base",
+"file": "hero-witch-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.12,
+"3": 34.03,
+"4": 43.17
+},
+"semi_ratio": 0.0,
+"ncolors": 324
+},
+"hero-elf-idle8-v7.webp": {
+"hero": 2,
+"name": "리아넬",
+"var": "base",
+"file": "hero-elf-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.23,
+"3": 29.89,
+"4": 38.12
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-ninja-idle8-v7.webp": {
+"hero": 3,
+"name": "시엔",
+"var": "base",
+"file": "hero-ninja-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.43,
+"3": 30.36,
+"4": 38.59
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-priest-idle8-v7.webp": {
+"hero": 4,
+"name": "루멘",
+"var": "base",
+"file": "hero-priest-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.5,
+"3": 39.74,
+"4": 51.35
+},
+"semi_ratio": 0.0,
+"ncolors": 470
+},
+"hero-lancer-idle8-v7.webp": {
+"hero": 5,
+"name": "하스타",
+"var": "base",
+"file": "hero-lancer-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.74,
+"3": 33.59,
+"4": 43.02
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-dwarf-idle8-v7.webp": {
+"hero": 6,
+"name": "보르간",
+"var": "base",
+"file": "hero-dwarf-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 16.4,
+"3": 27.53,
+"4": 34.66
+},
+"semi_ratio": 0.0,
+"ncolors": 256
+},
+"hero-sage-idle8-v7.webp": {
+"hero": 7,
+"name": "올드윈",
+"var": "base",
+"file": "hero-sage-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.43,
+"3": 39.75,
+"4": 50.48
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-paladin-idle8-v7.webp": {
+"hero": 8,
+"name": "발도르",
+"var": "base",
+"file": "hero-paladin-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.42,
+"3": 33.38,
+"4": 43.45
+},
+"semi_ratio": 0.0,
+"ncolors": 265
+},
+"hero-monk-idle8-v7.webp": {
+"hero": 9,
+"name": "바루",
+"var": "base",
+"file": "hero-monk-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.88,
+"3": 31.45,
+"4": 39.77
+},
+"semi_ratio": 0.0,
+"ncolors": 297
+},
+"hero-dancer-idle8-v7.webp": {
+"hero": 10,
+"name": "셰라",
+"var": "base",
+"file": "hero-dancer-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.58,
+"3": 33.89,
+"4": 42.72
+},
+"semi_ratio": 0.0,
+"ncolors": 559
+},
+"hero-bard-idle8-v7.webp": {
+"hero": 11,
+"name": "리라",
+"var": "base",
+"file": "hero-bard-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.76,
+"3": 29.65,
+"4": 38.31
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-alchemist-idle8-v7.webp": {
+"hero": 12,
+"name": "파셀",
+"var": "base",
+"file": "hero-alchemist-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.33,
+"3": 32.0,
+"4": 40.7
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-pirate-idle8-v7.webp": {
+"hero": 13,
+"name": "바르코",
+"var": "base",
+"file": "hero-pirate-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.98,
+"3": 30.02,
+"4": 39.67
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-frost-idle8-v7.webp": {
+"hero": 14,
+"name": "글라세",
+"var": "base",
+"file": "hero-frost-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.79,
+"3": 37.54,
+"4": 48.64
+},
+"semi_ratio": 0.0,
+"ncolors": 286
+},
+"hero-tamer-idle8-v7.webp": {
+"hero": 15,
+"name": "타미",
+"var": "base",
+"file": "hero-tamer-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.78,
+"3": 30.01,
+"4": 38.41
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-math-idle8-v7.webp": {
+"hero": 17,
+"name": "공식",
+"var": "base",
+"file": "hero-math-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.75,
+"3": 33.27,
+"4": 42.22
+},
+"semi_ratio": 0.0,
+"ncolors": 259
+},
+"hero-dknight-idle8-v8c.webp": {
+"hero": 18,
+"name": "녹스",
+"var": "base",
+"file": "hero-dknight-idle8-v8c.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 13.79,
+"3": 23.57,
+"4": 30.63
+},
+"semi_ratio": 0.0,
+"ncolors": 23765
+},
+"hero-mathboy-idle8-v7.webp": {
+"hero": 19,
+"name": "한수",
+"var": "base",
+"file": "hero-mathboy-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.64,
+"3": 34.34,
+"4": 43.61
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-mathgirl-idle8-v7.webp": {
+"hero": 20,
+"name": "미지",
+"var": "base",
+"file": "hero-mathgirl-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.06,
+"3": 31.43,
+"4": 40.13
+},
+"semi_ratio": 0.0,
+"ncolors": 643
+},
+"hero-mechanic-idle8-v7.webp": {
+"hero": 21,
+"name": "볼트",
+"var": "base",
+"file": "hero-mechanic-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.58,
+"3": 37.04,
+"4": 47.61
+},
+"semi_ratio": 0.0,
+"ncolors": 259
+},
+"hero-hacker-idle8-v7.webp": {
+"hero": 22,
+"name": "핑",
+"var": "base",
+"file": "hero-hacker-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 16.43,
+"3": 27.38,
+"4": 35.7
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-dragoon-idle8-v7.webp": {
+"hero": 23,
+"name": "이그니",
+"var": "base",
+"file": "hero-dragoon-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.89,
+"3": 30.31,
+"4": 38.72
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-spellblade-idle8-v7.webp": {
+"hero": 24,
+"name": "케라운",
+"var": "base",
+"file": "hero-spellblade-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.21,
+"3": 35.26,
+"4": 44.97
+},
+"semi_ratio": 0.0,
+"ncolors": 703
+},
+"hero-bone-idle8-v7.webp": {
+"hero": 25,
+"name": "칼시",
+"var": "base",
+"file": "hero-bone-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 17.89,
+"3": 30.33,
+"4": 39.27
+},
+"semi_ratio": 0.0,
+"ncolors": 303
+},
+"hero-crossbow-idle8-v7.webp": {
+"hero": 26,
+"name": "아르발",
+"var": "base",
+"file": "hero-crossbow-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.8,
+"3": 31.21,
+"4": 39.28
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-abacus-idle8-v7.webp": {
+"hero": 27,
+"name": "아바쿠",
+"var": "base",
+"file": "hero-abacus-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.56,
+"3": 31.66,
+"4": 40.36
+},
+"semi_ratio": 0.0,
+"ncolors": 255
+},
+"hero-geometry-idle8-v7.webp": {
+"hero": 28,
+"name": "콤파",
+"var": "base",
+"file": "hero-geometry-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.42,
+"3": 35.77,
+"4": 45.99
+},
+"semi_ratio": 0.0,
+"ncolors": 328
+},
+"hero-merchant-idle8-v7.webp": {
+"hero": 29,
+"name": "마진",
+"var": "base",
+"file": "hero-merchant-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.99,
+"3": 33.14,
+"4": 42.02
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-drone-idle8-v7.webp": {
+"hero": 30,
+"name": "호버",
+"var": "base",
+"file": "hero-drone-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.76,
+"3": 39.87,
+"4": 51.01
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-valkyrie-idle8-v7.webp": {
+"hero": 31,
+"name": "에이라",
+"var": "base",
+"file": "hero-valkyrie-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.23,
+"3": 38.8,
+"4": 49.79
+},
+"semi_ratio": 0.0,
+"ncolors": 264
+},
+"hero-elemental-idle8-v7.webp": {
+"hero": 32,
+"name": "칸델",
+"var": "base",
+"file": "hero-elemental-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.99,
+"3": 31.73,
+"4": 40.21
+},
+"semi_ratio": 0.0,
+"ncolors": 257
+},
+"hero-astro-idle8-v7.webp": {
+"hero": 33,
+"name": "폴라",
+"var": "base",
+"file": "hero-astro-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.71,
+"3": 34.87,
+"4": 44.26
+},
+"semi_ratio": 0.0,
+"ncolors": 648
+},
+"hero-blond-idle8-v7.webp": {
+"hero": 0,
+"name": "로안",
+"var": "awk",
+"file": "hero-blond-idle8-v7.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 24.09,
+"3": 42.16,
+"4": 53.18
+},
+"semi_ratio": 0.0,
+"ncolors": 320
+},
+"hero-witch-awk-idle8-v9.webp": {
+"hero": 1,
+"name": "누아",
+"var": "awk",
+"file": "hero-witch-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.17,
+"3": 31.23,
+"4": 39.95
+},
+"semi_ratio": 0.0,
+"ncolors": 53802
+},
+"hero-elf-awk-idle8-v9.webp": {
+"hero": 2,
+"name": "리아넬",
+"var": "awk",
+"file": "hero-elf-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.74,
+"3": 38.86,
+"4": 48.27
+},
+"semi_ratio": 0.0,
+"ncolors": 59115
+},
+"hero-ninja-awk-idle8-v9.webp": {
+"hero": 3,
+"name": "시엔",
+"var": "awk",
+"file": "hero-ninja-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 13.7,
+"3": 21.87,
+"4": 27.02
+},
+"semi_ratio": 0.0,
+"ncolors": 42405
+},
+"hero-priest-awk-idle8-v9.webp": {
+"hero": 4,
+"name": "루멘",
+"var": "awk",
+"file": "hero-priest-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.34,
+"3": 34.54,
+"4": 43.21
+},
+"semi_ratio": 0.0,
+"ncolors": 68820
+},
+"hero-lancer-awk-idle8-v9.webp": {
+"hero": 5,
+"name": "하스타",
+"var": "awk",
+"file": "hero-lancer-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.75,
+"3": 34.86,
+"4": 42.98
+},
+"semi_ratio": 0.0,
+"ncolors": 56226
+},
+"hero-dwarf-awk-idle8-v9.webp": {
+"hero": 6,
+"name": "보르간",
+"var": "awk",
+"file": "hero-dwarf-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.22,
+"3": 31.2,
+"4": 38.99
+},
+"semi_ratio": 0.0,
+"ncolors": 61136
+},
+"hero-paladin-awk-idle8-v9.webp": {
+"hero": 8,
+"name": "발도르",
+"var": "awk",
+"file": "hero-paladin-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.1,
+"3": 34.87,
+"4": 43.52
+},
+"semi_ratio": 0.0,
+"ncolors": 52016
+},
+"hero-monk-awk-idle8-v9.webp": {
+"hero": 9,
+"name": "바루",
+"var": "awk",
+"file": "hero-monk-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.31,
+"3": 34.39,
+"4": 42.66
+},
+"semi_ratio": 0.0,
+"ncolors": 49249
+},
+"hero-dancer-awk-idle8-v9.webp": {
+"hero": 10,
+"name": "셰라",
+"var": "awk",
+"file": "hero-dancer-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.54,
+"3": 37.95,
+"4": 46.82
+},
+"semi_ratio": 0.0,
+"ncolors": 67980
+},
+"hero-bard-awk-idle8-v9.webp": {
+"hero": 11,
+"name": "리라",
+"var": "awk",
+"file": "hero-bard-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.85,
+"3": 35.93,
+"4": 45.11
+},
+"semi_ratio": 0.0,
+"ncolors": 61853
+},
+"hero-alchemist-awk-idle8-v9.webp": {
+"hero": 12,
+"name": "파셀",
+"var": "awk",
+"file": "hero-alchemist-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.31,
+"3": 36.09,
+"4": 44.61
+},
+"semi_ratio": 0.0,
+"ncolors": 59865
+},
+"hero-pirate-awk-idle8-v9.webp": {
+"hero": 13,
+"name": "바르코",
+"var": "awk",
+"file": "hero-pirate-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 20.64,
+"3": 33.07,
+"4": 40.7
+},
+"semi_ratio": 0.0,
+"ncolors": 57297
+},
+"hero-frost-awk-idle8-v9.webp": {
+"hero": 14,
+"name": "글라세",
+"var": "awk",
+"file": "hero-frost-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 26.48,
+"3": 43.01,
+"4": 53.21
+},
+"semi_ratio": 0.0,
+"ncolors": 66527
+},
+"hero-tamer-awk-idle8-v9.webp": {
+"hero": 15,
+"name": "타미",
+"var": "awk",
+"file": "hero-tamer-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 24.64,
+"3": 40.08,
+"4": 49.39
+},
+"semi_ratio": 0.0,
+"ncolors": 53111
+},
+"hero-dknight-awk-idle8-v9.webp": {
+"hero": 18,
+"name": "녹스",
+"var": "awk",
+"file": "hero-dknight-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 13.88,
+"3": 22.87,
+"4": 29.34
+},
+"semi_ratio": 0.0,
+"ncolors": 49024
+},
+"hero-mathboy-awk-idle8-v9.webp": {
+"hero": 19,
+"name": "한수",
+"var": "awk",
+"file": "hero-mathboy-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.98,
+"3": 37.53,
+"4": 46.02
+},
+"semi_ratio": 0.0,
+"ncolors": 52771
+},
+"hero-mathgirl-awk-idle8-v9.webp": {
+"hero": 20,
+"name": "미지",
+"var": "awk",
+"file": "hero-mathgirl-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.33,
+"3": 34.39,
+"4": 41.99
+},
+"semi_ratio": 0.0,
+"ncolors": 48068
+},
+"hero-mechanic-awk-idle8-v9.webp": {
+"hero": 21,
+"name": "볼트",
+"var": "awk",
+"file": "hero-mechanic-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 24.32,
+"3": 39.26,
+"4": 49.18
+},
+"semi_ratio": 0.0,
+"ncolors": 58550
+},
+"hero-hacker-awk-idle8-v9.webp": {
+"hero": 22,
+"name": "핑",
+"var": "awk",
+"file": "hero-hacker-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.51,
+"3": 32.2,
+"4": 40.9
+},
+"semi_ratio": 0.0,
+"ncolors": 54688
+},
+"hero-dragoon-awk-idle8-v9.webp": {
+"hero": 23,
+"name": "이그니",
+"var": "awk",
+"file": "hero-dragoon-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 18.44,
+"3": 29.55,
+"4": 36.58
+},
+"semi_ratio": 0.0,
+"ncolors": 64321
+},
+"hero-spellblade-awk-idle8-v9.webp": {
+"hero": 24,
+"name": "케라운",
+"var": "awk",
+"file": "hero-spellblade-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 21.29,
+"3": 33.58,
+"4": 40.9
+},
+"semi_ratio": 0.0,
+"ncolors": 55465
+},
+"hero-bone-awk-idle8-v9.webp": {
+"hero": 25,
+"name": "칼시",
+"var": "awk",
+"file": "hero-bone-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 19.17,
+"3": 32.36,
+"4": 41.59
+},
+"semi_ratio": 0.0,
+"ncolors": 63198
+},
+"hero-crossbow-awk-idle8-v9.webp": {
+"hero": 26,
+"name": "아르발",
+"var": "awk",
+"file": "hero-crossbow-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 26.45,
+"3": 42.83,
+"4": 52.31
+},
+"semi_ratio": 0.0,
+"ncolors": 45502
+},
+"hero-abacus-awk-idle8-v9.webp": {
+"hero": 27,
+"name": "아바쿠",
+"var": "awk",
+"file": "hero-abacus-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.26,
+"3": 36.25,
+"4": 44.25
+},
+"semi_ratio": 0.0,
+"ncolors": 54640
+},
+"hero-geometry-awk-idle8-v9.webp": {
+"hero": 28,
+"name": "콤파",
+"var": "awk",
+"file": "hero-geometry-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.32,
+"3": 38.33,
+"4": 47.75
+},
+"semi_ratio": 0.0,
+"ncolors": 61660
+},
+"hero-merchant-awk-idle8-v9.webp": {
+"hero": 29,
+"name": "마진",
+"var": "awk",
+"file": "hero-merchant-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 23.81,
+"3": 38.62,
+"4": 47.6
+},
+"semi_ratio": 0.0,
+"ncolors": 65533
+},
+"hero-drone-awk-idle8-v9.webp": {
+"hero": 30,
+"name": "호버",
+"var": "awk",
+"file": "hero-drone-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 26.64,
+"3": 42.49,
+"4": 52.0
+},
+"semi_ratio": 0.0,
+"ncolors": 57124
+},
+"hero-valkyrie-awk-idle8-v9.webp": {
+"hero": 31,
+"name": "에이라",
+"var": "awk",
+"file": "hero-valkyrie-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 22.84,
+"3": 37.96,
+"4": 48.05
+},
+"semi_ratio": 0.0,
+"ncolors": 62869
+},
+"hero-astro-awk-idle8-v9.webp": {
+"hero": 33,
+"name": "폴라",
+"var": "awk",
+"file": "hero-astro-awk-idle8-v9.webp",
+"kind": "idle8",
+"size": [
+2048,
+144
+],
+"pixscale_err": {
+"1": 0.0,
+"2": 24.17,
+"3": 39.51,
+"4": 48.95
+},
+"semi_ratio": 0.0,
+"ncolors": 55722
+}
+}
