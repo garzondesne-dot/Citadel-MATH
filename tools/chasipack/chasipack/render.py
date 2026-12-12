@@ -190,6 +190,7 @@ body{font-size:9.5pt;line-height:1.5}
 .rc .bh{display:inline-flex;margin:0 2mm 0 0;font-size:9.4pt}
 .rc .it{display:inline}
 .cols{column-count:2;column-gap:7mm;column-rule:1.2px dashed #9a9a9a;column-fill:auto}
+@media screen{.cols{column-fill:balance}}
 .cols .blk{border-top:0;padding:0;margin:0 0 2.6mm}
 .cols .right{}
 .cols .two{column-count:1}
