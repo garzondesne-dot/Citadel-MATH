@@ -277,7 +277,7 @@ def _def_html(c: dict, printed: list, bno: int) -> str:
     return f'<div class="df">{fmt(c["def"])}</div>'
 
 
-LAYOUT = os.environ.get("CHASIPACK_LAYOUT", "classic")   # raid = 2쪽 좌우 2분할(12-13 시안, 확인 전) · classic = 예전 판형
+LAYOUT = os.environ.get("CHASIPACK_LAYOUT", "raid")   # raid = 2쪽 좌우 2분할(12-13 선생님 채택) · classic = 예전 판형
 
 
 def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str, list[dict]]:
