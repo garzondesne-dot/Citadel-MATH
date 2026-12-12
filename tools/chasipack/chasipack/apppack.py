@@ -178,6 +178,27 @@ def chain_vers(p: dict) -> list[list[dict]]:
     return out
 
 
+BOOKS = {"M1": ("중", 1, "수학1"), "M2": ("중", 2, "수학2"), "M3": ("중", 3, "수학3"),
+         "C1": ("고", 1, "공통수학1"), "C2": ("고", 1, "공통수학2")}
+
+
+def _bk(pack: dict) -> str:
+    return pack["rooms"][0].split("-")[0]
+
+
+def _level(pack: dict) -> dict:
+    """학교급 · 학년 · 권. 앱(b254)은 아직 이 칸을 읽지 않고 버림(지침 참고) — 앱이 읽게 되면 바로 씀."""
+    b = BOOKS.get(_bk(pack))
+    return {"book": _bk(pack), "school": b[0], "grade": b[1], "subject": b[2]} if b else {}
+
+
+def _unit(pack: dict) -> str:
+    # 앱이 지금 보여 주는 칸은 unit 뿐 → 권 · 학년을 앞에 붙여 목록에서 구분되게
+    b = BOOKS.get(_bk(pack))
+    head = f"{_bk(pack)} {b[0]}{b[1]} {b[2]}" if b else _bk(pack)
+    return f"{head} · {pack['floor']}"
+
+
 def build(pack: dict, store) -> dict:
     steps = []
     if pack["recall"] or pack["keys"]:
@@ -238,7 +259,8 @@ def build(pack: dict, store) -> dict:
     no = int(pack["rooms"][0].split("-")[-1])
     out = {
         "schema": SCHEMA,
-        "id": pack["id"], "no": no, "title": pack["title"], "unit": pack["floor"],
+        "id": pack["id"], "no": no, "title": pack["title"], "unit": _unit(pack),
+        **_level(pack),
         "goal": " / ".join(pack["goal"]) if pack["goal"] else "",
         "theme": app_theme(pack["dungeon"]["theme"]),
         "steps": steps, "mons": mons, "boss": boss,
