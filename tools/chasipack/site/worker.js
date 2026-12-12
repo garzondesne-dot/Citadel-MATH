@@ -28,8 +28,11 @@ export default {
     if (url.pathname === '/__logout') return new Response(null, {status: 303, headers: {location: '/', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0`}});
     const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(COOKIE + '='));
     if (!c || !same(c.slice(COOKIE.length + 1), good)) return page();
-    const res = await env.ASSETS.fetch(req);
-    const h = new Headers(res.headers); h.set('cache-control', 'private, max-age=300'); h.set('x-robots-tag', 'noindex');
-    return new Response(res.body, {status: res.status, headers: h});
+    let key = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
+    if (key.endsWith('/')) key += 'index.html';
+    const {value, metadata} = await env.FILES.getWithMetadata(key, {type: 'stream', cacheTtl: 300});
+    if (!value) return new Response('없는 파일이에요', {status: 404});
+    return new Response(value, {headers: {'content-type': metadata?.ct || 'application/octet-stream',
+      'cache-control': key === 'index.html' ? 'no-cache' : 'private, max-age=3600', 'x-robots-tag': 'noindex'}});
   }
 };
