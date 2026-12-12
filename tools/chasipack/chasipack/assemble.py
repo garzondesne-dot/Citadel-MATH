@@ -68,6 +68,48 @@ def _common_instr(texts: list[str]) -> str:
     return cut
 
 
+LV_RANK = {"🔥": 3, "⚔": 2, "🌱": 1}
+
+
+def wave_candidates(store: Store, first: str) -> list[dict]:
+    """🌊 파도 후보 = 같은 권 성채(단원평가) 문항 중 개념이 모두 오늘 방보다 앞 방인 것.
+    scope: 「중단원」= 같은 층 성채 · 「대단원」= 앞 층 성채. 🌱 은 파도로 쓰지 않음(어려운 문제를 끼우는 칸)."""
+    book = store.book_of(first)
+    fl = "-".join(first.split("-")[:2])
+    pos = store.order.index(first)
+    out = []
+    for rid in store.order:
+        if store.book_of(rid) != book or not store.is_castle(rid):
+            continue
+        for p in store.rooms[rid].get("problems", []):
+            if p.get("lv") == "🌱":
+                continue
+            ks = p.get("k") or []
+            krooms = {"-".join(k.split("-")[:3]) for k in ks}
+            if not krooms or any(kr not in store.order or store.order.index(kr) >= pos for kr in krooms):
+                continue
+            last = max(store.order.index(kr) for kr in krooms)
+            out.append({"id": p["id"], "room": rid, "p": p, "lv": p.get("lv", ""),
+                        "min": float(p.get("min") or 1.5), "last": last,
+                        "scope": "중단원" if rid.startswith(fl + "-") else "대단원"})
+    return out
+
+
+def wave_recommend(cands: list[dict], budget: float) -> list[str]:
+    """추천 배치: 중단원 1 + 대단원 1 (없으면 있는 쪽에서 2). 어려운 것 · 최근에 배운 것 먼저, 남은 시간 안에서."""
+    key = lambda c: (-LV_RANK.get(c["lv"], 2), -c["last"], c["id"])
+    mid = sorted([c for c in cands if c["scope"] == "중단원"], key=key)
+    big = sorted([c for c in cands if c["scope"] == "대단원"], key=key)
+    order = ([mid[0]] if mid else []) + ([big[0]] if big else []) + mid[1:] + big[1:]
+    pick, used = [], 0.0
+    for c in order:
+        if len(pick) >= 2:
+            break
+        if used + c["min"] <= budget:
+            pick.append(c["id"]); used += c["min"]
+    return pick
+
+
 def build(store: Store, sel: Selection) -> dict:
     notes: list[dict] = []      # 조립 중 생긴 ⛔ · ⚠ · ℹ (검사 보고에 합침)
 
@@ -177,13 +219,62 @@ def build(store: Store, sel: Selection) -> dict:
                 groups[-1]["items"].append(p)
             else:
                 groups.append({"kind": "monster", "room": c["room"], "key": key, "mon_src": p.get("mon"), "items": [p]})
+    # ── 🌊 파도: 지난 단원(성채) 어려운 문제를 몬스터 사이에 끼움 ──
+    waves = []
+    if sel.wave != "off":
+        cands = {c["id"]: c for c in wave_candidates(store, rooms[0])}
+        at_of = {}
+        if sel.wave == "pick":
+            ids = []
+            for tok in sel.wave_items:
+                wid, _, at = tok.partition("@")
+                if at:
+                    at_of[wid] = int(at)
+                if wid in cands:
+                    ids.append(wid)
+                else:
+                    note("⛔", "C2", f"파도 문항 {wid} 는 후보가 아님(같은 권 성채 · 오늘보다 앞에서 배운 개념만)")
+        else:
+            lvx = store.book_of(rooms[0])[0]
+            target0 = 35 if lvx == "M" else 40
+            base = 3 + (2 if store.prev_room(rooms[0]) else 0) + 3 * max(1, len([k for r in rooms for k in store.rooms[r].get("concepts", [])])) \
+                + 2 * len(rooms) + sum(float(c["p"].get("min") or 0) for c in chosen) + 5
+            ids = wave_recommend(list(cands.values()), max(0.0, target0 + 5 - base))
+            if not cands:
+                note("ℹ", "C2", "🌊 파도: 앞에서 배운 단원의 성채 문제가 아직 없음(권의 첫 단원) → 파도 없이 만듦")
+            elif not ids:
+                note("ℹ", "C2", "🌊 파도: 남은 시간이 모자라 추천 문제를 넣지 않음 → 「파도 문항id」로 직접 고르면 넣음")
+        for wid in ids:
+            c = cands[wid]
+            p = dict(c["p"], sec="wave")
+            waves.append({"kind": "extra", "wave": True, "scope": c["scope"], "room": c["room"], "items": [p],
+                          "at": at_of.get(wid)})
+    if waves:
+        # 자리 = 몬스터 사이를 고르게 나눈 곳(1/3 · 2/3) 근처 중, 양옆이 산(소레이드 · 🔥)이 아니고 다른 파도와 붙지 않는 곳
+        def hard(g):
+            return g["kind"] == "soraid" or all(p.get("lv") == "🔥" for p in g["items"])
+        base_groups = list(groups)
+        for w in [w for w in waves if w.get("at") is not None]:      # 선생님이 정한 자리: 문제 칸 n 개 뒤
+            k = max(0, min(w["at"], len(base_groups)))
+            anchor = base_groups[k - 1] if k else None
+            groups.insert(groups.index(anchor) + 1 if anchor else 0, w)
+        for wi, w in enumerate([w for w in waves if w.get("at") is None]):
+            n = len(groups)
+            ideal = (n + wi) * (wi + 1) / (len(waves) + 1)
+            spots = [i for i in range(1, n + 1)]
+            def bad(i):
+                L = groups[i - 1] if i - 1 >= 0 else None
+                R = groups[i] if i < n else None
+                return sum(2 for g in (L, R) if g is not None and (hard(g) or g.get("wave")))
+            best = min(spots, key=lambda i: (bad(i), abs(i - ideal), i))
+            groups.insert(best, w)
     # 앱 몬스터 번호: 몬스터 · 소레이드 · 여유 모두 m1… (앱에서는 문제 칸 하나 = 몬스터 하나)
     num = 0
     for g in groups:
         num += 1
         g["no"] = num
         g["mid"] = f"m{num}"
-        g["form"] = g["items"][0].get("form", "")
+        g["form"] = f"🌊 파도 · {g['scope']}" if g.get("wave") else g["items"][0].get("form", "")
         g["lv"] = max((LV_SCORE.get(p.get("lv"), 2) for p in g["items"]), default=2)
         for si, p in enumerate(g["items"], 1):
             p_num = f"({si})" if len(g["items"]) > 1 else ""
@@ -191,7 +282,8 @@ def build(store: Store, sel: Selection) -> dict:
         if g["kind"] == "monster":
             g["instr"] = _common_instr([print_text(s["p"]) for s in g["subs"]])
         g["label"] = f"몬스터 {num}"          # 앱 칸 자르기 글자(W3) = 「몬스터 n」
-        g["kind_name"] = {"monster": "", "soraid": "소레이드", "extra": "🔥 도전"}[g["kind"]]
+        g["kind_name"] = (f"🌊 파도 · {g['scope']} 다시 보기 ({g['room'].split('-')[1]}층 성채 {g['room'].split('-')[2]})"
+                          if g.get("wave") else {"monster": "", "soraid": "소레이드", "extra": "🔥 도전"}[g["kind"]])
     where_of = {}    # 문항 id → "몬스터 2 (3)"
     for g in groups:
         for s in g["subs"]:
@@ -323,9 +415,10 @@ def build(store: Store, sel: Selection) -> dict:
     for rid in rooms:
         m = re.search(r"따라 하기 ([\d.]+)", (store.rooms[rid].get("time") or {}).get("formula", ""))
         follow += float(m.group(1)) if m else 2.0
-    est = 3 + (2 if recall else 0) + 3 * len(concepts) + follow + t_items + (5 if boss_items else 0)
+    t_wave = sum(float(w["items"][0].get("min") or 1.5) for w in waves)
+    est = 3 + (2 if recall else 0) + 3 * len(concepts) + follow + t_items + t_wave + (5 if boss_items else 0)
     formula = (f"입구 3 + 지난 확인 {2 if recall else 0} + 개념 3×{len(concepts)} + 따라 하기 {follow:g} + "
-               f"문항 {t_items:g} + 보스 {5 if boss_items else 0}")
+               f"문항 {t_items:g}" + (f" + 🌊 파도 {t_wave:g}" if waves else "") + f" + 보스 {5 if boss_items else 0}")
 
     # ── 4 · 배치 ──
     blocks = [{"kind": "head"}]
@@ -365,5 +458,6 @@ def build(store: Store, sel: Selection) -> dict:
         "concepts": concepts, "groups": groups, "boss": boss_items, "recall": recall, "keys": keys,
         "ox_today": ox_today, "ox_past": ox_past, "prev": prev, "blocks": blocks, "notes": notes,
         "chosen": [c["p"]["id"] for c in chosen],
+        "wave": [w["items"][0]["id"] for w in waves],
         "play": r0.get("play", {}),
     }

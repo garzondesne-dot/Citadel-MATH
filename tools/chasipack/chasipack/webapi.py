@@ -105,3 +105,29 @@ def run(text: str, root: str, history_json: str = "{}") -> str:
     res["findings"] = findings
     res["report"] = report_md(pack, sel, findings, status, {}, {})
     return json.dumps(res, ensure_ascii=False)
+
+
+def lesson_info(text: str, root: str) -> str:
+    """고른 차시의 🌊 파도 후보와 추천(화면 4단계)."""
+    st = store(root)
+    sel = command.parse(text, st)
+    rooms = [r for r in sel.rooms if r in st.rooms and not st.is_castle(r)]
+    if not rooms:
+        return json.dumps({"cands": [], "rec": []})
+    from .units import UNIT, lesson_name
+    sel.wave = "auto"
+    pack = assemble.build(st, sel)
+    cands = []
+    for c in assemble.wave_candidates(st, rooms[0]):
+        p = c["p"]
+        fl = "-".join(c["room"].split("-")[:2])
+        lr = st.order[c["last"]]                     # 이 문항을 푸는 데 필요한 개념이 든 마지막 차시 = 해금 차시
+        lfl = "-".join(lr.split("-")[:2])
+        lno = [r for r in st.order if r.startswith(lfl + "-") and not st.is_castle(r)].index(lr) + 1
+        cands.append({"id": c["id"], "scope": c["scope"], "lv": c["lv"], "min": c["min"],
+                      "open": f"{UNIT.get(lfl, lfl).split(' · ')[0]} {lno}차시 「{lesson_name(st.rooms[lr].get('title', ''))}」",
+                      "unit": UNIT.get(fl, fl), "castle": c["room"].split("-")[-1],
+                      "q": checks.print_text(p)[:100]})
+    return json.dumps({"cands": cands, "rec": pack.get("wave", []),
+                       "groups": [{"label": g["label"], "wave": bool(g.get("wave"))} for g in pack.get("groups", [])]},
+                      ensure_ascii=False)

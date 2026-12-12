@@ -64,7 +64,7 @@ def check_item(p: dict, where: str, is_boss=False) -> list[dict]:
             out.append(_f("⛔", "V2", f"{pid}: {k} 칸 없음", where))
     if not is_boss and not p.get("lv"):
         out.append(_f("⛔", "V2", f"{pid}: 수준(lv) 없음", where))
-    if not is_boss and p.get("sec") not in ("extra",) and not p.get("F"):
+    if not is_boss and p.get("sec") not in ("extra", "wave") and not p.get("F"):
         out.append(_f("⛔", "V2", f"{pid}: 형성평가 짝 F 없음", where))
     for v in vers:
         if not v.get("steps") and not (v.get("sol") or "").strip():
