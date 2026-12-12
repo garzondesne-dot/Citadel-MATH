@@ -231,7 +231,7 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
         k = bk["kind"]
         h = ""
         if k == "head":
-            goal = "".join(f"<div>{'①②③④⑤'[i]} {fmt(g)}</div>" for i, g in enumerate(pack["goal"])) if pack["goal"] else ""
+            goal = "".join(f"<div>{('①②③④⑤⑥⑦⑧⑨⑩'[i] if i < 10 else f'{i + 1}.')} {fmt(g)}</div>" for i, g in enumerate(pack["goal"])) if pack["goal"] else ""
             std = " · ".join(re.sub(r"\]\s.*", "]", s) for s in pack["std"] if s)
             h = (f'<div class="head">{mk(bno)}<div class="hl">{esc(pack["book"])} · {esc(pack["floor"])}</div>'
                  f'<h1>{esc(" · ".join(pack["rooms"]))} &nbsp;{esc(pack["title"])}</h1>'

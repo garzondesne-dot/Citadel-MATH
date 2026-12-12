@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>차시팩 · 우리 학교 교과서로 고르기 (시안)</title>
+<style>
+@font-face{font-family:P;src:url(fonts/Pretendard-Regular.woff2);font-weight:400}
+@font-face{font-family:P;src:url(fonts/Pretendard-Bold.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/Pretendard-ExtraBold.woff2);font-weight:800}
+:root{--ink:#1d1b22;--mute:#6b6673;--teal:#123c48;--or:#ff6b2c;--bg:#f3f1ec;--card:#fbfaf7;--line:#e2ded6;--ok:#1f7a4d}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 P,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--teal);color:#fff;padding:18px 24px}header h1{margin:0;font-size:24px}header p{margin:2px 0 0;opacity:.8;font-size:14px}
+.tag{display:inline-block;background:#ffe3d4;color:#a8400f;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:middle}
+main{max-width:1180px;margin:0 auto;padding:20px;display:grid;grid-template-columns:420px 1fr;gap:20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.step h2{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:8px}
+.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-size:14px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode button{font:inherit;text-align:left;padding:12px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.mode button b{display:block}.mode button small{color:var(--mute);font-size:13px}
+.mode button[aria-pressed=true]{border-color:var(--or);background:#fff5ef}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.les{display:grid;gap:6px}.les button{font:inherit;display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;text-align:left;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.les button[aria-pressed=true]{border:2px solid var(--or);background:#fff5ef}.les .pg{color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.right .step{position:sticky;top:12px}
+.flow{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:stretch;gap:0}
+@media(max-width:900px){.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg);height:30px}}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.box h3{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:700}
+.arrow{display:grid;place-items:center;color:var(--or);font-size:22px;font-weight:800}
+.std{font-weight:800;color:var(--teal)}.std small{display:block;font-weight:400;color:var(--ink);font-size:14px}
+.ours{display:grid;gap:8px}.ours div{border-left:4px solid var(--ok);padding:4px 8px;background:#f0f8f3;border-radius:6px}
+.ours b{display:block}.ours small{color:var(--mute)}
+.arr{margin-top:14px}.arr h3{font-size:15px;margin:0 0 8px}
+.item{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:6px;animation:in .35s ease both}
+.item .lv{width:26px;text-align:center}.item small{margin-left:auto;color:var(--mute);font-size:12px}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.item{animation:none}}
+.rule{margin-top:14px;padding:12px;border-radius:12px;background:#eef3f4;font-size:14px}
+.rule b{color:var(--teal)}
+.hide{display:none}
+.next{margin-top:12px;font-size:14px;color:var(--mute)}
+.next b{color:var(--ink)}
+</style></head><body>
+<header><h1>차시팩 만들기 <span class="tag">화면 흐름 시안</span></h1><p>우리 학교 교과서 순서로 고르면, 같은 성취기준의 모두의 던전 문제가 그 차시에 맞춰 놓여요</p></header>
+<main>
+<div>
+  <section class="step"><h2><span class="n">0</span>어떤 순서로 고를까요?</h2>
+    <div class="mode" id="mode">
+      <button data-m="pub" aria-pressed="true"><b>우리 학교 교과서 순서</b><small>쓰고 있는 교과서 단원 · 차시로 고르기 (추천)</small></button>
+      <button data-m="own" aria-pressed="false"><b>모두의 던전 교과서 순서</b><small>지금처럼 우리 교재 차시로 고르기</small></button>
+    </div>
+    <p class="note">한 번 고르면 다음에도 그대로 열려요. 언제든 바꿀 수 있어요.</p>
+  </section>
+  <section class="step"><h2><span class="n">1</span>학년 · 교과서</h2>
+    <div class="chips" id="grade"><button aria-pressed="true">중1</button><button>중2</button><button>중3</button><button>고1 공통수학1</button><button>고1 공통수학2</button></div>
+    <div class="pubrow"><p class="note" style="margin:12px 0 6px">우리 학교 교과서 (출판사)</p>
+    <div class="chips" id="pub"><button aria-pressed="true">가 출판사</button><button>나 출판사</button><button>다 출판사</button><button>라 출판사</button><button>…</button></div>
+    <div style="margin-top:10px;padding:10px 12px;border:1px solid #b9d3c4;background:#f0f8f3;border-radius:10px;font-size:14px">✅ <b>저작권 걱정 없어요.</b> 출판사 교과서의 <b>단원 순서</b>에 맞춰 모두의 던전이 <b>직접 만든 문제</b>를 배열해요. 출판사 교과서의 본문 · 문제 · 그림은 사용하지 않아요.<br><small style="color:var(--mute)">출판사 이름은 순서를 찾기 위한 표시일 뿐이며, 해당 출판사와 제휴하거나 승인받은 서비스가 아니에요.</small></div>
+    <p class="note">시안이라 출판사 이름은 가 · 나 · 다로 두었어요. 실제로는 목차 연결표를 만든 출판사가 모두 나와요.</p></div>
+  </section>
+  <section class="step"><h2><span class="n">2</span>단원 · 차시</h2>
+    <select id="unit"><option>Ⅰ. 소인수분해</option><option>Ⅱ. 정수와 유리수</option></select>
+    <div class="les" id="les" style="margin-top:10px"></div>
+    <p class="note pubonly">교과서 쪽수는 연결표에서 가져와요. 교과서 본문 · 문제 · 그림은 쓰지 않아요.</p>
+  </section>
+  <section class="step" style="opacity:.75"><h2><span class="n">3</span>문제 넣고 빼기 · 파도 · 추가 기능 · 검사 · 받기</h2>
+    <p class="note" style="margin:0">지금 화면과 같아요(접혀 있고 추천대로 골라 둠).</p>
+  </section>
+</div>
+<div class="right"><section class="step">
+  <h2>어떻게 이어지나요</h2>
+  <div class="flow">
+    <div class="box"><h3 id="lh">우리 학교 교과서</h3><div id="pubbox"></div></div>
+    <div class="arrow">→</div>
+    <div class="box"><h3>같은 성취기준 <small>(시안 예시)</small></h3><div class="std" id="std"></div></div>
+    <div class="arrow">→</div>
+    <div class="box"><h3>모두의 던전 문제에서</h3><div class="ours" id="ours"></div></div>
+  </div>
+  <div class="arr"><h3>이 차시에 놓이는 문제 <span id="cnt" style="color:var(--mute);font-weight:400"></span></h3><div id="items"></div></div>
+  <div class="rule"><b>저작권:</b> 출판사 교과서에서는 <b>단원 이름 · 차시 순서 · 쪽수</b>만 연결표로 써요. 본문 · 문제 · 그림은 하나도 담지 않고, 문제는 모두 모두의 던전이 직접 만든 것이에요.</div>
+  <p class="next">고른 뒤: <b>오른쪽 학습지 미리보기</b>가 그 순서대로 바로 바뀌고, 나머지(문제 넣고 빼기 → 받기)는 지금과 같아요.</p>
+</section></div>
+</main>
+<script>
+const PUB = { // 시안용 가짜 연결표: 출판사 차시 → 성취기준 → 모두의 던전 차시
+ 'Ⅰ. 소인수분해': [
+  {t:'소수와 합성수', pg:'10~13', std:'[9수01-01]', sd:'소인수분해의 뜻을 알고, 자연수를 소인수의 곱으로 나타낼 수 있다.', ours:[['M1-1-01','쪼개지지 않는 수, 소수','1단원 1차시']]},
+  {t:'소인수분해', pg:'14~17', std:'[9수01-01]', sd:'소인수분해의 뜻을 알고, 자연수를 소인수의 곱으로 나타낼 수 있다.', ours:[['M1-1-02','소인수분해','1단원 2차시']]},
+  {t:'최대공약수와 최소공배수', pg:'18~23', std:'[9수01-01]', sd:'소인수분해를 이용하여 최대공약수와 최소공배수를 구할 수 있다.', ours:[['M1-1-03','약수 찾기와 최대공약수','1단원 3차시'],['M1-1-04','최소공배수','1단원 4차시']], two:true},
+ ],
+ 'Ⅱ. 정수와 유리수': [
+  {t:'정수와 유리수', pg:'30~33', std:'[9수01-02]', sd:'양수와 음수, 정수와 유리수의 개념을 이해한다.', ours:[['M1-1-05','0보다 작은 수가 필요할 때','1단원 5차시']]},
+ ]};
+const ITEMS = {'M1-1-01':[['🌱','소수 고르기',3],['⚔','합성수 판별',4],['🔥','약수 개수로 판별',2]],'M1-1-02':[['🌱','거듭제곱으로 나타내기',3],['⚔','소인수분해하기',5],['🔥','제곱수 만들기',2]],
+ 'M1-1-03':[['🌱','약수 찾기',3],['⚔','최대공약수 구하기',4]],'M1-1-04':[['⚔','최소공배수 구하기',4],['🔥','활용 문제',2]],'M1-1-05':[['🌱','부호로 나타내기',3],['⚔','정수 · 유리수 분류',4],['🔥','수직선 위 점',2]]};
+let mode='pub', cur=0;
+const $=s=>document.querySelector(s);
+function draw(){
+  const L=PUB[$('#unit').value];
+  document.querySelectorAll('.pubrow,.pubonly').forEach(e=>e.classList.toggle('hide',mode!=='pub'));
+  $('#lh').textContent = mode==='pub'?'우리 학교 교과서':'모두의 던전 교과서';
+  $('#les').innerHTML = L.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===cur}"><b>${i+1}</b><span>${mode==='pub'?x.t:x.ours.map(o=>o[1]).join(' + ')}</span><span class="pg">${mode==='pub'?'p.'+x.pg:''}</span></button>`).join('');
+  const x=L[cur]||L[0];
+  $('#pubbox').innerHTML = mode==='pub'?`<b>${x.t}</b><br><small style="color:var(--mute)">가 출판사 · ${$('#unit').value} · ${cur+1}차시 · p.${x.pg}</small>`:`<b>${x.ours[0][1]}</b>`;
+  $('#std').innerHTML = `${x.std}<small>${x.sd}</small>`;
+  $('#ours').innerHTML = x.ours.map(o=>`<div><b>${o[1]}</b><small>${o[2]}${x.two?' · 두 차시를 한 장에':''}</small></div>`).join('');
+  const its = x.ours.flatMap(o=>ITEMS[o[0]]);
+  $('#cnt').textContent = `· ${its.reduce((a,b)=>a+b[2],0)}문제`;
+  $('#items').innerHTML = its.map((t,i)=>`<div class="item" style="animation-delay:${i*60}ms"><span class="lv">${t[0]}</span>${t[1]}<small>${t[2]}문제</small></div>`).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x===b));cur=0;draw();}
+  else if(b.dataset.i){cur=+b.dataset.i;draw();}
+  else if(b.closest('.chips')){b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));}
+});
+$('#unit').onchange=()=>{cur=0;draw();};
+draw();
+</script></body></html>

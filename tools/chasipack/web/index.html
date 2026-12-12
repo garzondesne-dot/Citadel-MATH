@@ -43,6 +43,20 @@ select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);bo
 .les span{font-size:15px;line-height:1.3}
 .les small{display:block;color:var(--mute);font-size:12px}
 .game{color:var(--mute);font-size:12px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button{text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--chip);line-height:1.3}
+.modes button b{display:block;font-size:15px}.modes button small{color:var(--mute);font-size:12px}
+.modes button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+#pubs{margin-top:10px}#pubs .lab{font-size:13px;color:var(--mute);margin:0 0 6px}
+.cprt{margin-top:8px;padding:9px 11px;border:1px solid light-dark(#b9d3c4,#3d5a4a);background:light-dark(#f0f8f3,#1d2a23);border-radius:10px;font-size:13px;line-height:1.45}
+.cprt small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.les .pg,.plh .pg{margin-left:auto;flex:none;color:var(--mute);font-size:12px}
+.pl{display:grid;gap:3px;margin-bottom:6px}.plh{display:flex;gap:10px;align-items:center;padding:4px 10px 0;font-weight:700;font-size:14px}
+.plh b{width:2.2em;text-align:center;color:var(--deep)}.les.sub{margin-left:1.4em;width:calc(100% - 1.4em);min-height:44px}.les.sub b{font-size:12px;color:var(--mute)}
+.les .to{display:block;color:var(--ok,#1f7a4d);font-size:12px}
+#pubmap{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:light-dark(#eef3f4,#1f2a2e);font-size:14px}
+#pubmap.on{display:block}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,500px) minmax(0,1fr)}.lessons{max-height:380px}}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .1em;font-size:.92em;position:relative}
 .fr>.nu{border-bottom:1px solid currentColor;padding:0 .15em}.fr>.de{padding:0 .15em}
 .fr>.sl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -164,8 +178,16 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 <main>
 <aside id="side">
   <div id="guide" role="status" aria-live="polite"><b id="gnow">조립기를 준비하는 중이에요</b><span id="gnext">처음 한 번만 10~30초 걸려요</span></div>
+  <section class="step"><h2><span class="n">0</span>어떤 순서로 고를까요?</h2>
+    <div class="modes" id="modes" role="group" aria-label="고르는 순서">
+      <button type="button" data-mode="pub" aria-pressed="false"><b>우리 학교 교과서 순서</b><small>쓰는 교과서 단원 · 차시로 고르기</small></button>
+      <button type="button" data-mode="own" aria-pressed="true"><b>모두의 던전 교과서 순서</b><small>모두의 던전 차시로 고르기</small></button>
+    </div></section>
   <section class="step"><h2><span class="n">1</span>학년 · 단원</h2>
     <div class="seg" id="books" role="group" aria-label="학년"></div>
+    <p class="note" id="pubnone" hidden>이 학년은 출판사 교과서 차례를 준비하고 있어요. 지금은 모두의 던전 순서로 보여 드려요.</p>
+    <div id="pubs" hidden><p class="lab">우리 학교 교과서 (출판사)</p><div class="seg" id="publist" role="group" aria-label="출판사"></div>
+      <div class="cprt">✅ <b>저작권 걱정 없어요.</b> 출판사 교과서의 <b>단원 순서</b>에 맞춰 모두의 던전이 <b>직접 만든 문제</b>를 배열해요. 출판사 교과서의 본문 · 문제 · 그림은 사용하지 않아요.<small>출판사 이름은 순서를 찾기 위한 표시일 뿐이며, 해당 출판사와 제휴하거나 승인받은 서비스가 아니에요.</small></div></div>
     <select id="unit" aria-label="단원" style="margin-top:8px"></select>
     <p class="note" id="unitgame"></p></section>
   <section class="step"><h2><span class="n">2</span>차시 <small><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pair">두 차시 묶기</label></small></h2>
@@ -195,7 +217,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 <div id="out">
   <div id="busy">바꾸는 중…</div>
   <div id="status" class="idle"><h3>차시를 고르면 학습지가 바로 나옵니다</h3><div class="meta" id="smeta">처음 한 번은 조립기를 내려받느라 10~30초 걸립니다.</div></div>
-  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="pubmap" aria-live="polite"></div><div class="tabs" role="tablist" id="tabs"></div>
   <div id="view"><div id="scanbar"></div><div id="stamp" aria-hidden="true"></div><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기</div></div><div id="paperhost"></div></div>
 </div>
 </main>
@@ -239,6 +261,8 @@ async function fetchBytes(url, onp) {
 
 async function boot() {
   S.books = (await (await fetch('data/books.json')).json()).books;
+  try { const r = await fetch('data/pubs.json'); if (r.ok) PUBS = await r.json(); } catch (e) { PUBS = {}; }
+  if (!Object.keys(PUBS).length) $('#modes').closest('.step').hidden = true;
   $('#books').innerHTML = S.books.map(b => `<button data-b="${esc(b.id)}" aria-pressed="false">${esc(b.grade)}<small>${esc(b.subject)}</small></button>`).join('');
   $('#boxes').innerHTML = BOXES.map(([k,t]) => `<label><input type="checkbox" data-k="${k}" ${S.boxes[k]?'checked':''}>${esc(t)}</label>`).join('');
   $('#dun').innerHTML = DUNS.map(([v,t]) => `<option value="${v}">${esc(t)}</option>`).join('');
@@ -289,6 +313,43 @@ async function loadBookData(b) {
   S.loaded.add(b.id); setEng('조립기 준비됨', 1);
 }
 
+/* ── 0 · 우리 학교 교과서(출판사) 순서 ── 연결표 = 단원 이름 · 차시 · 쪽수만 */
+let PUBS = {};
+const P = {mode: 'own', pub: {}, ui: 0};
+try { P.mode = localStorage.getItem('chasipack-mode') || 'own'; P.pub = JSON.parse(localStorage.getItem('chasipack-pub') || '{}'); } catch (e) {}
+const pubsFor = b => PUBS[b] || [];
+const curPub = () => pubsFor(S.book.id).find(x => x.name === P.pub[S.book.id]);
+const pubOn = () => P.mode === 'pub' && pubsFor(S.book.id).length > 0;
+function renderPub() {
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === P.mode));
+  const on = pubOn(); $('#pubs').hidden = !on; $('#unit').hidden = false; $('#pubnone').hidden = !(P.mode === 'pub' && !on);
+  if (!on) { $('#pubmap').classList.remove('on'); return; }
+  $('#publist').innerHTML = pubsFor(S.book.id).map(x => `<button type="button" data-pub="${esc(x.name)}" aria-pressed="${x.name === P.pub[S.book.id]}">${esc(x.name)}</button>`).join('');
+  const pb = curPub();
+  if (!pb) { $('#unit').hidden = true; $('#unitgame').textContent = ''; $('#lessons').innerHTML = '<p class="note">↑ 우리 학교 교과서(출판사)를 고르면 그 교과서 단원 · 차시가 나와요.</p>'; $('#pubmap').classList.remove('on'); return; }
+  $('#unit').innerHTML = pb.units.map((u, i) => `<option value="p${i}">${esc(u.name)}</option>`).join('');
+  const i = pb.units.findIndex(u => u.lessons.some(l => l.ours.includes(S.rooms[0])));
+  pubUnit(i < 0 ? 0 : i);
+}
+function pubUnit(i) {
+  const pb = curPub(); P.ui = i; $('#unit').value = 'p' + i; $('#unitgame').textContent = `${pb.name} 교과서 차례 순서 · 문제는 모두 모두의 던전이 만든 것`;
+  const u = pb.units[i];
+  // 출판사 소단원 하나 = 머리줄, 그 아래 같은 내용의 모두의 던전 차시(수업 한 시간씩)
+  $('#lessons').innerHTML = u.lessons.map((l, j) => {
+    const mine = l.ours.filter(id => roomById(id));
+    const rows = mine.map((id, k) => `<button class="les sub" data-r="${esc(id)}" aria-pressed="${S.rooms.includes(id)}"><b>${mine.length > 1 ? (k + 1) + '/' + mine.length : '▸'}</b><span>${esc(roomById(id).lesson)}<small>모두의 던전 ${lessonNo(id)}차시 · 게임 ${esc(id.split('-')[2])}방</small></span></button>`).join('');
+    return `<div class="pl"><div class="plh"><b>${j + 1}</b><span>${esc(l.name)}</span><span class="pg">${l.page ? 'p.' + l.page : ''}</span></div>${rows || '<p class="note" style="margin:2px 0 6px 2.6em">다른 학년 내용이에요</p>'}</div>`;
+  }).join('');
+  pubMap();
+}
+function pubMap() {
+  const pb = pubOn() && curPub(); const el = $('#pubmap');
+  if (!pb) { el.classList.remove('on'); return; }
+  const hit = pb.units.flatMap(u => u.lessons.map(l => [u, l])).find(([, l]) => l.ours.includes(S.rooms[0]));
+  if (!hit) { el.classList.remove('on'); return; }
+  el.innerHTML = `📘 <b>${esc(pb.name)}</b> ${esc(hit[0].name)} · ${esc(hit[1].name)}${hit[1].page ? ` (p.${hit[1].page})` : ''} <span style="color:var(--mute)">↔ 모두의 던전 ${esc(S.rooms.map(id => roomById(id)?.lesson || id).join(' + '))}</span>`;
+  el.classList.add('on');
+}
 /* 둘째 방문: 지난번 받은 차시의 다음 차시 */
 function nextLesson(bid, rid) {
   const b = S.books.find(x => x.id === bid); const ls = b.floors.flatMap(f => f.rooms.filter(r => !r.castle)).map(r => r.id);
@@ -301,6 +362,7 @@ function pickBook(id, room) {
   $('#unit').innerHTML = S.book.floors.map((f, i) => `<option value="${esc(f.id)}">${i + 1}. ${esc(f.unit)}</option>`).join('');
   const r = room ? roomById(room) : lessonsOf(S.book.floors[0])[0];
   pickUnit(r.id.split('-').slice(0, 2).join('-'), r.id);
+  renderPub();
 }
 function pickUnit(fid, room) {
   S.unit = S.book.floors.find(f => f.id === fid); $('#unit').value = fid;
@@ -310,7 +372,8 @@ function pickUnit(fid, room) {
 }
 function setRooms(rs) {
   S.fx = 'lesson';
-  S.rooms = rs; S.uncheck.clear(); S.keys.clear(); S.wpick.clear(); S.info = null; S.cmdEdited = false; S.okWarn = false;
+  S.rooms = rs; S.uncheck.clear();
+  if (pubOn() && curPub()) setTimeout(pubMap); S.keys.clear(); S.wpick.clear(); S.info = null; S.cmdEdited = false; S.okWarn = false;
   document.querySelectorAll('#lessons .les').forEach(b => b.setAttribute('aria-pressed', S.rooms.includes(b.dataset.r)));
   drawMons(); drawKeys(); drawWave(); changed(true);
 }
@@ -535,6 +598,7 @@ function guide() {
   else if (G.got) { now = '받았어요 ✔'; next = '받은 파일을 열고 인쇄(Ctrl+P) → 「PDF 로 저장」. 다음: 📱 앱 팩도 받아 앱에서 수업해 보세요.'; target = S.gotApp ? null : '#dlapp'; }
   else if (S.res.status === 'blocked' || S.res.status === 'failed') { now = '⛔ 고칠 곳이 있어요'; next = '⑥ 자동 검사에서 무엇이 걸렸는지 보고, 문제를 빼거나 다른 차시를 골라 보세요.'; target = '#st6'; }
   else if (S.res.status === 'need_ok' && !S.okWarn) { now = '⚠ 살펴볼 곳이 있어요'; next = '⑥ 자동 검사를 읽고 「살펴봤어요」를 누르면 받을 수 있어요.'; target = '#st6'; }
+  else if (pubOn() && !curPub()) { now = '우리 학교 교과서를 골라 주세요'; next = '① 아래 출판사 단추를 누르면 그 교과서 차례대로 차시가 나와요.'; target = '#publist'; }
   else if (G.back && !G.moved) { now = '지난번 다음 차시를 열어 두었어요'; next = '맞으면 그대로 ⑦ 「학습지 받기」, 아니면 ② 차시를 눌러 바꾸세요.'; target = '#dlws'; }
   else if (!G.picked) { now = '지금은 예시 학습지예요'; next = '① 학년 · 단원 → ② 차시를 내 수업에 맞게 누르세요.'; target = '#books'; }
   else { now = '학습지가 나왔어요 ✔ 검사 통과'; next = '그대로 ⑦ 「학습지 받기」를 누르거나, ③에서 문제를 빼고 넣어 보세요.'; target = '#dlws'; }
@@ -698,8 +762,10 @@ document.addEventListener('click', async e => {
   if (t.id === 'helpbtn') return welcome(true);
   if (t.id === 'wgo') { welcome(false); $('#books').scrollIntoView({behavior: RM() ? 'auto' : 'smooth', block: 'center'}); $('#books button[aria-pressed=true]')?.focus(); return; }
   if (t.id === 'wlook') { welcome(false); if (matchMedia('(max-width:900px)').matches) $('#out').scrollIntoView({behavior: 'smooth'}); return; }
+  if (t.dataset.mode) { P.mode = t.dataset.mode; try { localStorage.setItem('chasipack-mode', P.mode); } catch (e) {} pickBook(S.book.id, S.rooms[0]); guide(); return; }
+  if (t.dataset.pub != null) { P.pub[S.book.id] = t.dataset.pub; try { localStorage.setItem('chasipack-pub', JSON.stringify(P.pub)); } catch (e) {} renderPub(); guide(); return; }
   if (t.dataset.b) { G.picked = G.moved = true; pickBook(t.dataset.b); }
-  else if (t.dataset.r) { G.picked = G.moved = true; toggleRoom(t.dataset.r); }
+  else if (t.dataset.r) { G.picked = G.moved = true; if (pubOn()) S.unit = S.book.floors.find(f => t.dataset.r.startsWith(f.id + '-')); toggleRoom(t.dataset.r); }
   else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; changed(); }
   else if (t.id === 'reroll') { S.seed++; S.cmdEdited = false; changed(); }
   else if (t.id === 'dockgo') $('#out').scrollIntoView({behavior: 'smooth'});
@@ -711,7 +777,8 @@ document.addEventListener('click', async e => {
 const grab = (t, wave) => { const row = t.closest('label') || t; S.src = {id: t.dataset.it || t.dataset.w, rect: row.getBoundingClientRect(), text: (wave ? '🌊 ' : '') + row.textContent.trim().slice(0, 80), wave}; };
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'unit') { G.picked = G.moved = true; pickUnit(t.value); }
+  if (t.id === 'unit' && t.value[0] === 'p') { pubUnit(+t.value.slice(1)); }
+  else if (t.id === 'unit') { G.picked = G.moved = true; pickUnit(t.value); }
   else if (t.id === 'okwarn') { S.okWarn = t.checked; updDl(); guide(); }
   else if (t.id === 'dun') { S.dun = t.value; S.cmdEdited = false; changed(); }
   else if (t.name === 'wave') { S.wave = t.value; if (S.wave === 'pick' && !S.wpick.size && S.info) S.info.rec.forEach(id => S.wpick.set(id, '')); S.cmdEdited = false; drawWave(); changed(); }

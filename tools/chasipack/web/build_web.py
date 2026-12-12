@@ -59,3 +59,22 @@ for f in ("pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip
         shutil.copy(os.path.join(PYO, f), os.path.join(out, "pyodide", f))
 tot = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
 print("파일", sum(len(fs) for _, _, fs in os.walk(out)), "개 ·", round(tot / 1e6, 1), "MB")
+
+# 우리 학교 교과서(출판사) 순서 연결표: 단원 이름 · 차시 이름 · 쪽수 · 우리 차시 id 만 (본문 없음)
+PUBDIR = os.environ.get("PUBDIR", "/mnt/project-files/차시팩/출판사연결표")
+pubs = {}
+for b in ("M1", "M2", "M3", "C1", "C2"):
+    f = os.path.join(PUBDIR, b + ".json")
+    if not os.path.exists(f):
+        continue
+    for pb in json.load(open(f, encoding="utf-8")).get("publishers", []):
+        units = []
+        for u in pb.get("units", []):
+            for sb in u.get("subs", []) or [{"name": "", "lessons": u.get("lessons", [])}]:
+                ls = [{"name": l["name"], "page": l.get("page"), "ours": [x for x in l.get("ours", []) if isinstance(x, str)]} for l in sb.get("lessons", [])]
+                if ls:
+                    units.append({"name": u["name"] + (" · " + sb["name"] if sb.get("name") else ""), "lessons": ls})
+        if units:
+            pubs.setdefault(b, []).append({"name": pb["name"], "units": units})
+json.dump(pubs, open(os.path.join(out, "data", "pubs.json"), "w", encoding="utf-8"), ensure_ascii=False)
+print("출판사 연결표:", {k: [p["name"] for p in v] for k, v in pubs.items()})
