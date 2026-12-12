@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>차시팩 만들기</title>
-<meta name="claude:search" content="모두의 던전 차시팩 만들기 화면. 선생님이 권 · 층 · 방을 고르고 몬스터 문항과 입장 열쇠 · OX · 형성평가 보스 같은 기능을 켜고 끈 뒤 만들기를 누르면 학습지 · 정답 · 교사용 한 장 · 앱 팩을 조립하고 검사 결과와 함께 A4 미리보기로 보여 준다. 수업 학습지 생성기, 문제지 조립기, 워크시트 메이커와 비슷하다.">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<meta name="claude:search" content="모두의 던전 차시팩 만들기 화면. 선생님이 학년 · 단원 · 차시를 고르면 학습지가 바로 미리보기로 나오고, 문제를 넣고 빼거나 지난 단원의 어려운 문제(파도)를 끼우고 입장 열쇠 · OX · 형성평가 보스 같은 기능을 켜고 끌 때마다 학습지가 곧바로 바뀐다. 학습지 · 정답 · 교사용 한 장 · 앱 팩을 받는다. 수업 학습지 생성기, 문제지 조립기, 워크시트 메이커와 비슷하다.">
+<style>@font-face{font-family:Pretendard;src:url(fonts/Pretendard-Regular.woff2) format("woff2");font-weight:400}@font-face{font-family:Pretendard;src:url(fonts/Pretendard-Bold.woff2) format("woff2");font-weight:700}@font-face{font-family:Pretendard;src:url(fonts/Pretendard-ExtraBold.woff2) format("woff2");font-weight:800}</style>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#16141b);--panel:light-dark(#fbfaf7,#211e28);--ink:light-dark(#1d1b22,#ece8f2);--mute:light-dark(#6b6673,#a29cad);--line:light-dark(#d6d1c7,#3a3545);--deep:#123c48;--deep2:#0b2a33;--acc:#ff6b2c;--ok:#1d7a33;--warn:#a66b00;--bad:#c0262d;--chip:light-dark(#efece5,#2b2733)}
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#16141b);--panel:light-dark(#fbfaf7,#211e28);--ink:light-dark(#1d1b22,#ece8f2);--mute:light-dark(#6b6673,#a29cad);--line:light-dark(#d6d1c7,#3a3545);--deep:#123c48;--acc:#ff6b2c;--wave:#1f6fb2;--ok:#1d7a33;--warn:#a66b00;--bad:#c0262d;--chip:light-dark(#efece5,#2b2733)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -15,121 +15,159 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,'Pretendard
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-header{background:var(--deep);color:#f4efe6;padding:18px max(16px,3vw) 16px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
-header h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
-header p{margin:4px 0 0;color:#bcd3d8;font-size:15px}
+header{background:var(--deep);color:#f4efe6;padding:14px max(16px,3vw);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.1;font-weight:800}
+header p{margin:2px 0 0;color:#bcd3d8;font-size:14px}
 #eng{font-size:14px;color:#d9e8ea;display:flex;gap:10px;align-items:center}
-#eng .bar{width:140px;height:8px;background:#0b2a33;border-radius:4px;overflow:hidden}
+#eng .bar{width:120px;height:8px;background:#0b2a33;border-radius:4px;overflow:hidden}
 #eng .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:0;min-height:calc(100vh - 100px)}
+main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);min-height:calc(100vh - 80px)}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#side{background:var(--panel);border-right:1px solid var(--line);padding:16px max(16px,2vw) 120px}
-section.s{padding:14px 0;border-bottom:1px solid var(--line)}
-section.s:last-child{border:0}
-.s h2{font-size:15px;margin:0 0 8px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.s h2 small{font-weight:400;color:var(--mute);font-size:13px}
+#side{background:var(--panel);border-right:1px solid var(--line);padding:8px max(14px,1.6vw) 40px}
+.step{padding:14px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border:0}
+.step>h2{font-size:16px;margin:0 0 8px;font-weight:800;display:flex;align-items:center;gap:8px}
+.step>h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--deep);color:#fff;font-size:14px;flex:none}
+.step>h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:auto}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip)}
+.seg button{min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip);line-height:1.2}
+.seg button small{display:block;font-size:12px;opacity:.75}
 .seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
 select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:0 10px}
-.rooms{display:grid;gap:4px;max-height:280px;overflow:auto;padding-right:4px}
-.room{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:var(--chip);min-height:44px;text-align:left;width:100%}
-.room[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
-.room b{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);flex:none;width:3.6em}
-.room span{font-size:15px;line-height:1.3}
+.lessons{display:grid;gap:4px;max-height:300px;overflow:auto;padding-right:4px;margin-top:8px}
+.les{display:flex;gap:10px;align-items:center;padding:8px 10px;border:2px solid transparent;border-radius:10px;background:var(--chip);min-height:48px;text-align:left;width:100%}
+.les[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+.les b{font-variant-numeric:tabular-nums;font-size:15px;flex:none;width:2.2em;text-align:center;color:var(--deep)}
+.les span{font-size:15px;line-height:1.3}
+.les small{display:block;color:var(--mute);font-size:12px}
+.game{color:var(--mute);font-size:12px}
 .mon{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .mon>label{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--chip);font-weight:600;font-size:15px;min-height:44px}
 .mon ul{list-style:none;margin:0;padding:4px 10px 8px}
 .mon li label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0;line-height:1.35}
-.mon li .lv{flex:none;width:1.5em}
-.mon li .q{color:var(--mute)}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--deep);flex:none;margin:1px 0 0}
+.lv{flex:none;width:1.5em}
+.q{color:var(--mute)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--deep);flex:none;margin:1px 0 0}
 .tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .tg label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);min-height:44px;font-size:15px}
-#keybox{margin-top:8px;display:none}
-#keybox.on{display:block}
+.wmode{display:grid;gap:6px;margin-bottom:8px}
+.wmode label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);min-height:44px;font-size:15px}
+.wc{display:grid;gap:6px}
+.wc .it{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.wc .it.on{border-color:var(--wave);background:light-dark(#eaf3fb,#1b2733)}
+.wc .it label{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}
+.wc .it select{min-height:38px;font-size:14px}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--wave);border-radius:6px;padding:0 6px;margin-left:4px}
+.wh{font-size:13px;font-weight:700;color:var(--wave);margin:8px 0 2px}
+#keybox{margin-top:8px;display:none}#keybox.on{display:block}
 #keylist{max-height:180px;overflow:auto;font-size:14px}
 #keylist label{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
-textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:8px 10px;font-size:16px;resize:vertical}
-.go{position:sticky;bottom:0;background:var(--panel);padding:12px 0 6px;display:flex;gap:8px}
-.go button{flex:1;min-height:52px;border:0;border-radius:12px;font-weight:800;font-size:18px}
-#make{background:var(--acc);color:#fff}
-#make:disabled{opacity:.55;cursor:progress}
-#reroll{flex:0 0 auto;background:var(--chip);border:1px solid var(--line)!important;font-size:15px!important;font-weight:600!important;padding:0 14px}
-#out{padding:16px max(16px,2vw) 40px;display:flex;flex-direction:column;gap:12px}
-#status{border-radius:14px;padding:14px 16px;background:var(--panel);border:1px solid var(--line)}
-#status h3{margin:0 0 4px;font-size:20px;line-height:1.25}
+#checks{font-size:14px;display:grid;gap:4px}
+#checks .row{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;background:var(--chip)}
+#checks .row b{flex:none}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.dl button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700}
+.dl button.pri{grid-column:1/-1;background:var(--acc);color:#fff;border:0;font-size:17px;min-height:54px}
+.dl button:disabled{opacity:.5;cursor:not-allowed}
+details.adv summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:8px 10px;font-size:15px;resize:vertical}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+#out{padding:12px max(14px,2vw) 90px;display:flex;flex-direction:column;gap:10px;position:relative}
+@media(min-width:901px){#out{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}}
+#status{border-radius:14px;padding:12px 14px;background:var(--panel);border:2px solid var(--line)}
+#status h3{margin:0 0 2px;font-size:18px;line-height:1.3}
 #status.done{border-color:var(--ok)}#status.done h3{color:var(--ok)}
 #status.need_ok{border-color:var(--warn)}#status.need_ok h3{color:var(--warn)}
 #status.blocked,#status.failed{border-color:var(--bad)}#status.blocked h3,#status.failed h3{color:var(--bad)}
-.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
-.time{margin:10px 0 2px;height:14px;border-radius:7px;background:var(--chip);position:relative;overflow:hidden}
-.time i{position:absolute;inset:0 auto 0 0;background:var(--deep)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+.time{margin:8px 0 2px;height:12px;border-radius:6px;background:var(--chip);position:relative;overflow:hidden}
+.time i{position:absolute;inset:0 auto 0 0;background:var(--deep);transition:width .25s}
 .time i.over{background:var(--warn)}
 .time u{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.acts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-weight:600}
-.acts button.pri{background:var(--deep);color:#fff;border-color:var(--deep)}
+#busy{position:absolute;right:max(14px,2vw);top:14px;font-size:13px;background:var(--deep);color:#fff;border-radius:999px;padding:3px 10px;opacity:0;transition:opacity .15s;pointer-events:none}
+#busy.on{opacity:1}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs button{min-height:42px;padding:0 14px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--chip)}
 .tabs button[aria-selected=true]{background:#fff;color:#1d1b22;font-weight:700}
-#view{background:light-dark(#cfcac0,#0f0d13);border-radius:0 12px 12px 12px;padding:14px;overflow:auto;min-height:60vh}
+#view{background:light-dark(#cfcac0,#0f0d13);border-radius:0 12px 12px 12px;padding:12px;overflow:auto;min-height:60vh;transition:opacity .15s}
+#view.stale{opacity:.55}
 #paperhost{margin:0 auto}
-#find{background:var(--panel);border-radius:12px;padding:0;color:var(--ink);font-size:14px}
+#find{background:var(--panel);border-radius:12px;color:var(--ink);font-size:14px}
 #find table{width:100%;border-collapse:collapse}
 #find td,#find th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 #apptxt{white-space:pre;font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--panel);color:var(--ink);padding:12px;border-radius:12px;overflow:auto;max-height:70vh;margin:0}
 .empty{display:grid;place-items:center;text-align:center;color:#3d3a44;min-height:50vh;gap:10px;padding:20px}
 .empty img{width:128px;height:128px;image-rendering:pixelated}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+#dock{display:none}
+@media(max-width:900px){
+  #dock{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:5;gap:8px;align-items:center;background:var(--deep);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+  #dock span{flex:1;font-size:14px;line-height:1.3}
+  #dock button{min-height:44px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;padding:0 14px}
+  #side{padding-bottom:20px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>차시팩 만들기</h1><p>방을 고르고 기능을 켜고 끈 뒤 「만들기」 — 학습지 · 정답 · 교사용 한 장 · 앱 팩</p></div>
+  <div><h1>차시팩 만들기</h1><p>고르는 대로 오른쪽(폰은 아래) 학습지가 바로 바뀝니다</p></div>
   <div id="eng" aria-live="polite"><span id="engt">조립기 준비 중…</span><span class="bar"><i id="engb"></i></span></div>
 </header>
 <main>
 <aside id="side">
-  <section class="s"><h2>권</h2><div class="seg" id="books" role="group" aria-label="권"></div></section>
-  <section class="s"><h2>층 · 방 <label style="font-weight:400;font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pair">다음 방과 묶기</label></h2>
-    <select id="floor" aria-label="층"></select>
-    <div class="rooms" id="rooms" style="margin-top:8px"></div></section>
-  <section class="s"><h2>몬스터 · 문항 <small id="pickn"></small></h2><div id="mons"></div></section>
-  <section class="s"><h2>수준</h2><div class="seg" id="level" role="group" aria-label="수준">
-    <button data-v="mix" aria-pressed="true">🌱⚔🔥 섞음</button><button data-v="basic" aria-pressed="false">🌱 중심</button><button data-v="plus" aria-pressed="false">🔥 도전 더하기</button></div></section>
-  <section class="s"><h2>추가 기능</h2>
+  <section class="step"><h2><span class="n">1</span>학년 · 단원</h2>
+    <div class="seg" id="books" role="group" aria-label="학년"></div>
+    <select id="unit" aria-label="단원" style="margin-top:8px"></select>
+    <p class="note" id="unitgame"></p></section>
+  <section class="step"><h2><span class="n">2</span>차시 <small><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pair">두 차시 묶기</label></small></h2>
+    <div class="lessons" id="lessons"></div></section>
+  <section class="step"><h2><span class="n">3</span>문제 넣고 빼기 <small id="pickn"></small></h2><div id="mons"></div></section>
+  <section class="step"><h2><span class="n">4</span>🌊 파도 문제 <small>지난 단원 어려운 문제를 중간에</small></h2>
+    <div class="wmode" role="radiogroup" aria-label="파도">
+      <label><input type="radio" name="wave" value="auto" checked>추천대로 넣기 <span class="game">(추천 문제 · 추천 자리)</span></label>
+      <label><input type="radio" name="wave" value="pick">직접 고르기 <span class="game">(문제 · 자리 정하기)</span></label>
+      <label><input type="radio" name="wave" value="off">넣지 않기</label>
+    </div>
+    <div class="wc" id="wavelist"></div></section>
+  <section class="step"><h2><span class="n">5</span>추가 기능</h2>
+    <div class="seg" id="level" role="group" aria-label="수준" style="margin-bottom:8px">
+      <button data-v="mix" aria-pressed="true">🌱⚔🔥 섞음</button><button data-v="basic" aria-pressed="false">🌱 기초 중심</button><button data-v="plus" aria-pressed="false">🔥 도전 더하기</button></div>
     <div class="tg" id="boxes"></div>
-    <div id="keybox"><p class="note">🔑 입장 열쇠로 쓸 앞 방 문항 (앞 3방)</p><div id="keylist"></div></div>
+    <div id="keybox"><p class="note">🔑 입장 열쇠로 쓸 앞 차시 문제 (2~3개 권장)</p><div id="keylist"></div></div>
+    <label class="note" style="display:block;margin-top:10px">몬스터 그림(던전)<select id="dun" aria-label="던전"></select></label></section>
+  <section class="step"><h2><span class="n">6</span>자동 검사</h2><div id="checks"><p class="note">차시를 고르면 검사 결과가 여기에 나옵니다.</p></div></section>
+  <section class="step"><h2><span class="n">7</span>받기</h2>
+    <div class="dl"><button class="pri" id="dlws" disabled>📄 학습지 받기</button><button id="dlan" disabled>정답</button><button id="dlte" disabled>교사용 한 장</button><button id="dlapp" disabled style="grid-column:1/-1">📱 앱 팩 (앱 「팩 올리기」에)</button></div>
+    <p class="note">받은 학습지를 열고 인쇄(Ctrl+P · 폰은 공유 → 인쇄) → 「PDF 로 저장」. A4 · 머리글/바닥글 끄기. 앱 팩은 학년 · 단원 · 차시 순서 정보가 들어 있습니다.</p>
+    <details class="adv"><summary>고급 · 명령 한 줄로 고치기</summary><textarea id="cmd" aria-label="명령" spellcheck="false"></textarea>
+      <p class="note">채팅 명령 버전과 같은 문법. 고친 뒤 잠시 기다리면 미리보기가 바뀝니다. <button id="reroll" type="button">🎲 OX · 그림 다시 뽑기</button></p></details>
   </section>
-  <section class="s"><h2>던전 <small>몬스터 그림 · 보스</small></h2><select id="dun" aria-label="던전"></select></section>
-  <section class="s"><h2>명령 <small>고친 대로 만듦</small></h2><textarea id="cmd" aria-label="명령" spellcheck="false"></textarea>
-    <p class="note">채팅 명령 버전과 같은 문법입니다. 예) M1-1-02 몬스터 1,3 🌱 중심 +열쇠 던전 d05</p></section>
-  <div class="go"><button id="make" disabled>만들기</button><button id="reroll" title="같은 선택으로 OX · 던전 다시 뽑기">🎲 다시 뽑기</button></div>
 </aside>
 <div id="out">
-  <div id="status" class="idle"><h3>방을 고르고 「만들기」를 누르세요</h3><div class="meta" id="smeta">조립 · 검사 규칙은 채팅 명령 버전과 같은 코드(파이썬)를 이 화면에서 그대로 돌립니다.</div></div>
+  <div id="busy">바꾸는 중…</div>
+  <div id="status" class="idle"><h3>차시를 고르면 학습지가 바로 나옵니다</h3><div class="meta" id="smeta">처음 한 번은 조립기를 내려받느라 10~30초 걸립니다.</div></div>
   <div class="tabs" role="tablist" id="tabs"></div>
-  <div id="view"><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기가 여기에 나옵니다</div></div><div id="paperhost"></div></div>
+  <div id="view"><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기</div></div><div id="paperhost"></div></div>
 </div>
 </main>
+<div id="dock"><span id="docktxt">차시를 고르세요</span><button id="dockgo" type="button">학습지 보기 ↓</button></div>
 <script src="pyodide/pyodide.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BOXES = [['recall','🔁 전시 확인',true],['key','🔑 입장 열쇠',false],['ox_today','⭕ OX 오늘',true],['ox_past','⭕ OX 지난 방',false],['check','✔ 개념 체크',false],['boss','👑 형성평가 보스',true],['challenge','🔥 도전 문제',false],['memo','✏ 풀이 · 메모',true]];
-const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',challenge:'도전',memo:'메모'};
-const DUNS = [['auto','🎲 가장 덜 쓴 던전 (자동)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
-const S = {books:[], book:null, floor:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1, cmdEdited:false, res:null, tab:'worksheet', loaded:new Set()};
+const BOXES = [['recall','🔁 지난 차시 확인',true],['key','🔑 입장 열쇠',false],['ox_today','⭕ OX 쉼터',true],['ox_past','⭕ 지난 차시 OX',false],['check','✔ 개념 체크',false],['boss','👑 형성평가 보스',true],['memo','✏ 풀이 · 메모',true]];
+const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',memo:'메모'};
+const DUNS = [['auto','🎲 자동 (덜 쓴 것)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
+const S = {books:[], book:null, unit:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1,
+  wave:'auto', wpick:new Map(), info:null, cmdEdited:false, res:null, tab:'worksheet', loaded:new Set(), okWarn:false};
 BOXES.forEach(([k,,v]) => S.boxes[k] = v);
-let py = null, engReady = null;
-let hist = {};
+let py = null, engReady = null, hist = {};
 try { hist = JSON.parse(localStorage.getItem('chasipack-history') || '{}'); } catch (e) { hist = {}; }
-
+const lessonsOf = u => u.rooms.filter(r => !r.castle);
 const allRooms = () => S.book ? S.book.floors.flatMap(f => f.rooms) : [];
 const roomById = id => allRooms().find(r => r.id === id);
+const lessonNo = id => { const u = S.book.floors.find(f => id.startsWith(f.id + '-')); return lessonsOf(u).findIndex(r => r.id === id) + 1; };
 function setEng(t, p) { $('#engt').textContent = t; if (p != null) $('#engb').style.width = Math.round(p * 100) + '%'; }
 
 async function fetchBytes(url, onp) {
@@ -140,21 +178,19 @@ async function fetchBytes(url, onp) {
 }
 
 async function boot() {
-  const books = await (await fetch('data/books.json')).json();
-  S.books = books.books;
-  $('#books').innerHTML = S.books.map(b => `<button data-b="${esc(b.id)}" aria-pressed="false">${esc(b.name)}</button>`).join('');
-  $('#boxes').innerHTML = BOXES.map(([k,t]) => `<label><input type="checkbox" id="bx-${k}" data-k="${k}" ${S.boxes[k]?'checked':''}>${esc(t)}</label>`).join('');
+  S.books = (await (await fetch('data/books.json')).json()).books;
+  $('#books').innerHTML = S.books.map(b => `<button data-b="${esc(b.id)}" aria-pressed="false">${esc(b.grade)}<small>${esc(b.subject)}</small></button>`).join('');
+  $('#boxes').innerHTML = BOXES.map(([k,t]) => `<label><input type="checkbox" data-k="${k}" ${S.boxes[k]?'checked':''}>${esc(t)}</label>`).join('');
   $('#dun').innerHTML = DUNS.map(([v,t]) => `<option value="${v}">${esc(t)}</option>`).join('');
   $('#emptyimg').src = 'sprites/d01-v1-0.webp';
-  pickBook('M1', 'M1-1-02');
   engReady = startEngine();
+  pickBook('M1', 'M1-1-02');
 }
 
 async function startEngine() {
   try {
-    setEng('파이썬 조립기 내려받는 중…', .05);
+    setEng('조립기 내려받는 중…', .05);
     const base = new URL('pyodide/', location.href).href;
-    // 아티팩트는 zip 파일을 받지 않아 표준 라이브러리를 base64 글로 싣고, 여기서 풀어 blob 주소로 넘김
     const b64 = await (await fetch(base + 'python_stdlib.b64.txt')).text();
     const bin = Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));
     py = await loadPyodide({indexURL: base, stdLibURL: URL.createObjectURL(new Blob([bin], {type: 'application/zip'}))});
@@ -165,7 +201,7 @@ async function startEngine() {
     for (const f of files) py.FS.writeFile('/eng/chasipack/' + f, await get('py/chasipack/' + f.replace(/\.py$/, '.txt')));
     py.FS.writeFile('/eng/chasipack/data/dungeons.json', await (await fetch('py/chasipack/data/dungeons.json')).text());
     await py.runPythonAsync(`import sys\nsys.path.insert(0,'/eng')\nfrom chasipack import webapi, render\nrender.SPRITE_URL = lambda i: 'sprites/' + i['src'].rsplit('/',1)[-1].rsplit('.',1)[0] + '-' + str(i['row']) + '.webp'`);
-    setEng('조립기 준비됨', 1); $('#make').disabled = false;
+    setEng('조립기 준비됨', 1);
   } catch (e) { setEng('조립기를 못 불러옴: ' + e.message, 0); throw e; }
 }
 
@@ -173,8 +209,8 @@ async function loadBookData(b) {
   if (S.loaded.has(b.id)) return;
   const total = b.files.reduce((a, f) => a + f.size, 0); let got = 0;
   for (const f of b.files) {
-    let base = got;
-    const bytes = await fetchBytes('data/' + f.folder + '.json', n => setEng(`문항 JSON 받는 중 ${((base + n) / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`, (base + n) / total));
+    const base = got;
+    const bytes = await fetchBytes('data/' + f.folder + '.json', n => setEng(`문제 자료 받는 중 ${((base + n) / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`, (base + n) / total));
     got += bytes.length;
     py.FS.mkdirTree('/src/' + f.folder);
     py.FS.writeFile('/src/' + f.folder + '/' + f.folder.replace(/-v[\d.]+$/, '') + '-all.json', bytes);
@@ -182,143 +218,190 @@ async function loadBookData(b) {
   S.loaded.add(b.id); setEng('조립기 준비됨', 1);
 }
 
+/* ── 1 · 2 학년 · 단원 · 차시 ── */
 function pickBook(id, room) {
   S.book = S.books.find(b => b.id === id);
   document.querySelectorAll('#books button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === id));
-  $('#floor').innerHTML = S.book.floors.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
-  const r = room ? roomById(room) : S.book.floors[0].rooms.find(x => !x.castle);
-  pickFloor(r.id.split('-').slice(0, 2).join('-'), r.id);
+  $('#unit').innerHTML = S.book.floors.map((f, i) => `<option value="${esc(f.id)}">${i + 1}. ${esc(f.unit)}</option>`).join('');
+  const r = room ? roomById(room) : lessonsOf(S.book.floors[0])[0];
+  pickUnit(r.id.split('-').slice(0, 2).join('-'), r.id);
 }
-function pickFloor(fid, room) {
-  S.floor = S.book.floors.find(f => f.id === fid); $('#floor').value = fid;
-  $('#rooms').innerHTML = S.floor.rooms.filter(r => !r.castle).map(r => `<button class="room" data-r="${esc(r.id)}" aria-pressed="false"><b>${esc(r.id.split('-')[2])}방</b><span>${esc(r.title.replace(/^\S+방 · /, ''))}</span></button>`).join('');
-  S.rooms = [room || S.floor.rooms.find(r => !r.castle).id]; S.uncheck.clear(); S.keys.clear(); S.cmdEdited = false;
-  drawRooms();
+function pickUnit(fid, room) {
+  S.unit = S.book.floors.find(f => f.id === fid); $('#unit').value = fid;
+  $('#unitgame').textContent = `게임 속 이름: ${S.book.name} · ${S.unit.name}`;
+  $('#lessons').innerHTML = lessonsOf(S.unit).map((r, i) => `<button class="les" data-r="${esc(r.id)}" aria-pressed="false"><b>${i + 1}</b><span>${esc(r.lesson)}<small>게임: ${esc(r.id.split('-')[2])}방</small></span></button>`).join('');
+  setRooms([room || lessonsOf(S.unit)[0].id]);
+}
+function setRooms(rs) {
+  S.rooms = rs; S.uncheck.clear(); S.keys.clear(); S.wpick.clear(); S.info = null; S.cmdEdited = false; S.okWarn = false;
+  document.querySelectorAll('#lessons .les').forEach(b => b.setAttribute('aria-pressed', S.rooms.includes(b.dataset.r)));
+  drawMons(); drawKeys(); drawWave(); changed(true);
 }
 function toggleRoom(id) {
-  const ids = S.floor.rooms.filter(r => !r.castle).map(r => r.id);
-  if (S.rooms.includes(id)) { if (S.rooms.length > 1) S.rooms = S.rooms.filter(x => x !== id); }
-  else if ($('#pair').checked && S.rooms.length === 1 && Math.abs(ids.indexOf(S.rooms[0]) - ids.indexOf(id)) === 1) S.rooms = [S.rooms[0], id].sort();
-  else S.rooms = [id];
-  S.uncheck.clear(); S.cmdEdited = false; drawRooms();
+  const ids = lessonsOf(S.unit).map(r => r.id);
+  if (S.rooms.includes(id)) { if (S.rooms.length > 1) setRooms(S.rooms.filter(x => x !== id)); return; }
+  if ($('#pair').checked && S.rooms.length === 1 && Math.abs(ids.indexOf(S.rooms[0]) - ids.indexOf(id)) === 1) setRooms([S.rooms[0], id].sort());
+  else setRooms([id]);
+  if (matchMedia('(max-width:900px)').matches) $('#mons').closest('.step').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
-function drawRooms() {
-  document.querySelectorAll('#rooms .room').forEach(b => b.setAttribute('aria-pressed', S.rooms.includes(b.dataset.r)));
-  const SEC = {soraid:'⛰ 소레이드', m1:'몬스터', m2:'몬스터', m3:'몬스터', m4:'몬스터', m5:'몬스터'};
+
+/* ── 3 문제 ── */
+function drawMons() {
   $('#mons').innerHTML = S.rooms.map(rid => {
     const r = roomById(rid);
     const ms = [...r.mons.filter(m => m.sec !== 'soraid'), ...r.mons.filter(m => m.sec === 'soraid')];
-    return (S.rooms.length > 1 ? `<p class="note"><b>${esc(r.title)}</b></p>` : '') + ms.map(m => {
+    let k = 0;
+    return (S.rooms.length > 1 ? `<p class="note"><b>${lessonNo(rid)}차시 · ${esc(r.lesson)}</b></p>` : '') + ms.map(m => {
       const all = m.items.every(i => !S.uncheck.has(i.id));
-      const nm = m.sec === 'soraid' ? SEC.soraid : `몬스터 ${m.no}`;
+      const nm = m.sec === 'soraid' ? '⛰ 서술 단계 문제 (소레이드)' : `문제 묶음 ${++k}`;
       return `<div class="mon"><label><input type="checkbox" data-mon="${esc(rid)}|${m.no}" ${all ? 'checked' : ''}>${esc(nm)} · ${esc(m.form.replace(/^소레이드\s*·\s*/, ''))}</label><ul>` +
-        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span><b>${esc(i.id.split('-').pop())}</b> <span class="q">${esc(i.q.replace(/\*\*/g, ''))}</span></span></label></li>`).join('') + '</ul></div>';
+        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span class="q">${esc(i.q.replace(/\*\*/g, ''))}</span></label></li>`).join('') + '</ul></div>';
     }).join('');
   }).join('');
-  drawKeys(); updCmd();
+  const n = S.rooms.map(roomById).reduce((a, r) => a + r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).length, 0);
+  $('#pickn').textContent = `${n}문제`;
 }
+
+/* ── 4 파도 ── */
+function drawWave() {
+  document.querySelectorAll('input[name=wave]').forEach(x => x.checked = x.value === S.wave);
+  const box = $('#wavelist');
+  if (S.wave === 'off') { box.innerHTML = '<p class="note">개념 → 문제 차례대로만 나옵니다.</p>'; return; }
+  if (!S.info) { box.innerHTML = '<p class="note">후보를 찾는 중…</p>'; return; }
+  const c = S.info.cands;
+  if (!c.length) { box.innerHTML = '<p class="note">이 차시 앞에서 배운 단원 문제가 아직 없습니다(학년의 첫 단원 앞부분). 파도 없이 만듭니다.</p>'; return; }
+  const rec = new Set(S.info.rec);
+  const base = (S.info.groups || []).filter(g => !g.wave).length;
+  const posOpts = v => `<option value="">자리: 추천</option>` + Array.from({length: base + 1}, (_, k) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${k === 0 ? '맨 앞' : `문제 칸 ${k} 뒤`}</option>`).join('');
+  const sel = S.wave === 'auto' ? new Map([...rec].map(id => [id, ''])) : S.wpick;
+  const item = x => { const on = sel.has(x.id);
+    return `<div class="it ${on ? 'on' : ''}"><label><input type="checkbox" data-w="${esc(x.id)}" ${on ? 'checked' : ''}><span class="lv">${esc(x.lv)}</span><span>${esc(x.q.replace(/\*\*/g, ''))}${rec.has(x.id) ? '<span class="rec">추천</span>' : ''}<br><span class="game">🔓 ${esc(x.open || '')} 배우면 열림 · ${esc(x.unit)} 단원평가 · 약 ${x.min}분</span></span></label>` +
+      (on && S.wave === 'pick' ? `<select data-wpos="${esc(x.id)}" aria-label="자리">${posOpts(sel.get(x.id))}</select>` : '') + '</div>'; };
+  const mid = c.filter(x => x.scope === '중단원'), big = c.filter(x => x.scope === '대단원');
+  box.innerHTML = (S.wave === 'auto' ? `<p class="note">추천 ${rec.size}문제를 문제 칸 사이 고른 자리에 끼웁니다. 바꾸려면 「직접 고르기」.</p>` : '') +
+    `<p class="note">🔓 풀 개념을 다 배운 단원평가 문제만 후보로 보여요 (앞 차시를 배우면 저절로 열림).</p>` + (mid.length ? `<div class="wh">이번 단원 (앞 차시에서 배운 것)</div>` + mid.map(item).join('') : '') +
+    (big.length ? `<div class="wh">앞 단원</div>` + big.map(item).join('') : '');
+}
+async function loadInfo() {
+  if (!py) return;
+  py.globals.set('CMDI', S.rooms.join(','));
+  try { S.info = JSON.parse(await py.runPythonAsync('webapi.lesson_info(CMDI, "/src")')); } catch (e) { S.info = {cands: [], rec: []}; }
+  if (S.wave === 'pick' && !S.wpick.size) S.info.rec.forEach(id => S.wpick.set(id, ''));
+  drawWave();
+}
+
+/* ── 5 열쇠 ── */
 function drawKeys() {
   $('#keybox').classList.toggle('on', S.boxes.key);
   if (!S.boxes.key) return;
   const ids = allRooms().filter(r => !r.castle).map(r => r.id); const i0 = ids.indexOf(S.rooms[0]);
   const prev = ids.slice(Math.max(0, i0 - 3), i0).reverse();
   $('#keylist').innerHTML = prev.length ? prev.map(rid => { const r = roomById(rid);
-    return `<p class="note"><b>${esc(r.title)}</b></p>` + r.mons.filter(m => m.sec !== 'soraid').flatMap(m => m.items).map(i => `<label><input type="checkbox" data-key="${esc(i.id)}" ${S.keys.has(i.id) ? 'checked' : ''}><span>${esc(i.lv)} <b>${esc(i.id.split('-').slice(2).join('-'))}</b> ${esc(i.q.replace(/\*\*/g, '').slice(0, 60))}</span></label>`).join(''); }).join('')
-    : '<p class="note">이 권의 첫 방이라 앞 방이 없습니다.</p>';
+    return `<p class="note"><b>${esc(r.lesson)}</b></p>` + r.mons.filter(m => m.sec !== 'soraid').flatMap(m => m.items).map(i => `<label><input type="checkbox" data-key="${esc(i.id)}" ${S.keys.has(i.id) ? 'checked' : ''}><span>${esc(i.lv)} ${esc(i.q.replace(/\*\*/g, '').slice(0, 70))}</span></label>`).join(''); }).join('')
+    : '<p class="note">학년의 첫 차시라 앞 차시가 없습니다.</p>';
 }
+
+/* ── 명령 만들기 (채팅 명령 버전과 같은 문법) ── */
 function buildCmd() {
   const w = [];
   const rs = S.rooms.slice().sort();
   w.push(rs.length > 1 ? `${rs[0]}~${rs[rs.length - 1].split('-')[2]}` : rs[0]);
   const rooms = rs.map(roomById);
-  const anyUn = rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id))));
-  if (anyUn) {
-    const monFull = rooms.every(r => r.mons.every(m => m.items.every(i => S.uncheck.has(i.id)) || m.items.every(i => !S.uncheck.has(i.id))));
-    if (monFull && rooms.length === 1) {
-      const r = rooms[0];
-      const on = r.mons.filter(m => m.sec !== 'soraid' && m.items.every(i => !S.uncheck.has(i.id))).map(m => m.no);
-      const nmon = r.mons.filter(m => m.sec !== 'soraid').length;
-      if (on.length < nmon) w.push('몬스터 ' + (on.length ? on.join(',') : '0'));
-      if (r.mons.some(m => m.sec === 'soraid' && m.items.every(i => S.uncheck.has(i.id)))) w.push('소레이드 빼고');
-    } else {
-      const ids = rooms.flatMap(r => r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).map(i => i.id));
-      if (S.level === 'plus' || S.boxes.challenge) ids.push(...rooms.flatMap(r => r.extra));
-      w.push(ids.join(','));
-    }
+  if (rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id))))) {
+    const ids = rooms.flatMap(r => r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).map(i => i.id));
+    if (S.level === 'plus') ids.push(...rooms.flatMap(r => r.extra));
+    w.push(ids.length ? ids.join(',') : '몬스터 0');
   }
   if (S.level === 'basic') w.push('🌱 중심');
   if (S.level === 'plus') w.push('도전 더하기');
-  for (const [k,, def] of BOXES) {
-    if (k === 'key') continue;
-    if (k === 'challenge' && S.level === 'plus') continue;
-    if (S.boxes[k] !== def) w.push((S.boxes[k] ? '+' : '-') + BOXWORD[k]);
-  }
+  if (S.wave === 'auto') w.push('파도');
+  else if (S.wave === 'pick' && S.wpick.size) w.push('파도 ' + [...S.wpick].map(([id, at]) => id + (at !== '' ? '@' + at : '')).join(','));
+  for (const [k,, def] of BOXES) { if (k !== 'key' && S.boxes[k] !== def) w.push((S.boxes[k] ? '+' : '-') + BOXWORD[k]); }
   if (S.boxes.key) w.push(S.keys.size ? '열쇠 ' + [...S.keys].join(',') : '+열쇠');
   if (S.dun !== 'auto') w.push('던전 ' + S.dun);
   if (S.seed !== 1) w.push('씨앗 ' + S.seed);
   return w.join(' ');
 }
-function updCmd() { if (!S.cmdEdited) $('#cmd').value = buildCmd(); const n = S.rooms.map(roomById).reduce((a, r) => a + r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).length, 0); $('#pickn').textContent = `${n}문항 고름`; }
 
-async function make(goOn) {
-  const btn = $('#make'); btn.disabled = true; btn.textContent = '만드는 중…';
+/* ── 바뀔 때마다 바로 다시 조립 ── */
+let tmr = null, running = false, again = false;
+function changed(roomsChanged) {
+  if (!S.cmdEdited) $('#cmd').value = buildCmd();
+  S.okWarn = false;
+  if (roomsChanged) S.needInfo = true;
+  $('#view').classList.add('stale'); $('#busy').classList.add('on');
+  clearTimeout(tmr); tmr = setTimeout(runNow, 250);
+}
+async function runNow() {
+  if (running) { again = true; return; }
+  running = true;
   try {
     await engReady; await loadBookData(S.book);
-    let cmd = $('#cmd').value.trim(); if (goOn && !/계속/.test(cmd)) cmd += ' 계속';
+    if (S.needInfo) { S.needInfo = false; await loadInfo(); if (!S.cmdEdited) $('#cmd').value = buildCmd(); }
+    const cmd = $('#cmd').value.trim();
     py.globals.set('CMD', cmd); py.globals.set('HIST', JSON.stringify(hist));
     const out = await py.runPythonAsync('webapi.run(CMD, "/src", HIST)');
     S.res = JSON.parse(out); S.res.cmd = cmd;
-    if (S.res.status === 'done') { for (const r of S.res.rooms) hist[r] = {dungeon: S.res.dungeon_id, seed: S.res.seed, counts: S.res.rooms.length === 1 ? S.res.counts : null}; try { localStorage.setItem('chasipack-history', JSON.stringify(hist)); } catch (e) {} }
-    drawResult();
-    if (matchMedia('(max-width:900px)').matches) $('#out').scrollIntoView({behavior: 'smooth'});
-  } catch (e) { S.res = {status: 'failed', findings: [{level: '⛔', code: 'ERR', msg: String(e.message || e).slice(-600)}], report: ''}; drawResult(); }
-  btn.disabled = false; btn.textContent = '만들기';
+  } catch (e) { S.res = {status: 'failed', findings: [{level: '⛔', code: 'ERR', msg: String(e.message || e).slice(-600)}], report: ''}; }
+  running = false;
+  if (again) { again = false; return runNow(); }
+  $('#busy').classList.remove('on'); $('#view').classList.remove('stale');
+  drawResult();
 }
 
-const HEAD = {done:'✅ 완성 — 조립 전 검사 V · 앱 팩 검사 통과', need_ok:'⚠ 경고가 있어 멈춤 — 확인하고 「계속」을 누르면 만듦', blocked:'⛔ 만들지 않음 — 원본이나 선택에 막는 문제가 있음', failed:'⛔ 만든 뒤 검사에서 걸림'};
+const HEAD = {done:'✅ 완성 · 검사 통과', need_ok:'⚠ 살펴볼 곳이 있어요', blocked:'⛔ 고칠 곳이 있어 받을 수 없어요', failed:'⛔ 검사에서 걸렸어요'};
 function drawResult() {
   const r = S.res, st = $('#status'); st.className = r.status;
   const cnt = l => r.findings.filter(f => f.level === l).length;
   let h = `<h3>${esc(HEAD[r.status] || r.status)}</h3>`;
   if (r.summary) {
     const s = r.summary, pct = Math.min(100, s.est / s.minutes * 100);
-    h += `<div class="meta"><span><b>${esc(s.title)}</b></span><span>${esc(s.dungeon)} · ${esc(s.how)}</span><span>보스 ${esc(s.boss.join(' '))}</span><span>⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')} · ℹ ${cnt('ℹ')}</span></div>` +
+    h += `<div class="meta"><span><b>${esc(S.rooms.map(x => lessonNo(x) + '차시').join(' + '))} · ${esc(S.rooms.map(x => roomById(x).lesson).join(' + '))}</b></span><span>⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</span></div>` +
       `<div class="time" aria-label="예상 시간"><i class="${s.est > s.target ? 'over' : ''}" style="width:${pct}%"></i><u style="left:${s.target / s.minutes * 100}%"></u></div>` +
-      `<div class="meta"><span>예상 ${s.est}분 · 권장 ${s.target}분(주황 선) · 수업 ${s.minutes}분</span><span>${esc(s.formula)}</span></div>`;
+      `<div class="meta"><span>예상 ${s.est}분 · 권장 ${s.target}분(주황 선) · 수업 ${s.minutes}분</span></div>`;
+    $('#docktxt').textContent = `${HEAD[r.status] ? HEAD[r.status].split(' ')[0] : ''} 예상 ${s.est}분 · ⛔${cnt('⛔')} ⚠${cnt('⚠')}`;
   } else h += `<div class="meta">⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</div>`;
-  h += '<div class="acts">';
-  if (r.status === 'need_ok') h += '<button class="pri" data-act="goon">경고 확인 · 계속 만들기</button>';
-  if (r.worksheet && r.status === 'done') h += '<button class="pri" data-act="dl-ws">학습지 HTML 받기</button><button data-act="dl-an">정답 HTML</button><button data-act="dl-te">교사용 HTML</button><button data-act="dl-app">앱 팩 JSON</button>';
-  h += '</div>';
-  if (r.status === 'done') h += '<p class="note">받은 HTML 을 브라우저로 열고 인쇄(Ctrl+P) → PDF 로 저장하세요. A4 · 여백 기본 · 「머리글/바닥글」 끄기.</p>';
   st.innerHTML = h;
-  const tabs = [['worksheet','학습지'],['answers','정답'],['teacher','교사용 한 장'],['find',`검사 ${r.findings.length}`],['app','앱 팩']].filter(([k]) => k === 'find' || r[k]);
+  // 6 자동 검사
+  const imp = r.findings.filter(f => f.level !== 'ℹ');
+  $('#checks').innerHTML = imp.length ? imp.map(f => `<div class="row"><b>${esc(f.level)}</b><span>${esc(f.msg)}</span></div>`).join('') +
+      (r.status === 'need_ok' ? `<label class="row" style="cursor:pointer"><input type="checkbox" id="okwarn" ${S.okWarn ? 'checked' : ''}><span>살펴봤어요 · 이대로 받을게요</span></label>` : '')
+    : '<div class="row"><b>✅</b><span>막는 문제 · 살펴볼 곳 없음</span></div>';
+  updDl();
+  const tabs = [['worksheet','학습지'],['answers','정답'],['teacher','교사용'],['find',`검사 ${r.findings.length}`],['app','앱 팩']].filter(([k]) => k === 'find' || r[k]);
   if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
   $('#tabs').innerHTML = tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === S.tab}">${esc(t)}</button>`).join('');
   drawView();
+}
+function updDl() {
+  const r = S.res; const ok = r && r.worksheet && (r.status === 'done' || (r.status === 'need_ok' && S.okWarn));
+  ['#dlws','#dlan','#dlte','#dlapp'].forEach(s => $(s).disabled = !ok);
 }
 function drawView() {
   const r = S.res; if (!r) return;
   $('#empty').style.display = 'none';
   const host = $('#paperhost');
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+  const y = $('#view').scrollTop;
   if (S.tab === 'find') {
     const rows = ['⛔','⚠','ℹ'].flatMap(l => r.findings.filter(f => f.level === l));
-    host.style.width = ''; host.innerHTML = `<div id="find"><table><thead><tr><th></th><th>검사</th><th>곳</th><th>내용</th></tr></thead><tbody>` + rows.map(f => `<tr><td>${esc(f.level)}</td><td>${esc(f.code)}</td><td>${esc(f.where || '')}</td><td>${esc(f.msg)}</td></tr>`).join('') + '</tbody></table></div>';
+    host.innerHTML = `<div id="find"><table><thead><tr><th></th><th>내용</th></tr></thead><tbody>` + rows.map(f => `<tr><td>${esc(f.level)}</td><td>${esc(f.msg)}</td></tr>`).join('') + '</tbody></table></div>';
     return;
   }
-  if (S.tab === 'app') { host.style.width = ''; host.innerHTML = '<pre id="apptxt"></pre>'; $('#apptxt').textContent = r.app; return; }
+  if (S.tab === 'app') { host.innerHTML = '<pre id="apptxt"></pre>'; $('#apptxt').textContent = r.app; return; }
   const doc = new DOMParser().parseFromString(r[S.tab], 'text/html');
   const css = [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n').replace(/@page\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '').replace(/\bbody\s*\{/g, '.paper{');
-  host.innerHTML = ''; host.style.width = '';
-  const sh = host.attachShadow ? (host.shadowRoot || host.attachShadow({mode: 'open'})) : host;
-  sh.innerHTML = `<style>${css}\n.paper{background:#fff;color:#1c1c1e;width:210mm;padding:11mm 12mm 13mm;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.25)}</style><div class="paper"></div>`;
+  host.innerHTML = '';
+  const sh = host.shadowRoot || host.attachShadow({mode: 'open'});
+  sh.innerHTML = `<style>${css}\n.paper{font-family:Pretendard,'Noto Color Emoji','Segoe UI Emoji',sans-serif;background:#fff;color:#1c1c1e;width:210mm;padding:11mm 12mm 13mm;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.25)}</style><div class="paper"></div>`;
   const paper = sh.querySelector('.paper');
   for (const n of [...doc.body.childNodes]) paper.appendChild(document.importNode(n, true));
-  const fit = () => { const w = $('#view').clientWidth - 28; const pw = paper.offsetWidth || 794; paper.style.zoom = Math.min(1, w / pw); };
+  const fit = () => { const w = $('#view').clientWidth - 24; const pw = paper.offsetWidth || 794; paper.style.zoom = Math.min(1, w / pw); };
   fit(); window.removeEventListener('resize', S.fit || fit); S.fit = fit; window.addEventListener('resize', fit);
+  $('#view').scrollTop = y;
 }
 
+/* ── 7 받기 ── */
 async function inlineSprites(html) {
   const urls = [...new Set([...html.matchAll(/src="(sprites\/[^"]+)"/g)].map(m => m[1]))];
   for (const u of urls) {
@@ -330,39 +413,46 @@ async function inlineSprites(html) {
 }
 let dlns = null;
 (async () => { try { dlns = await window.claude?.use?.('downloads'); } catch (e) { dlns = null; } })();
+function note(t) { let n = $('#dlnote'); if (!n) { n = document.createElement('p'); n.id = 'dlnote'; n.className = 'note'; $('.dl').after(n); } n.textContent = t; }
 async function save(name, text, type) {
-  const st = $('#status .note') || $('#status');
-  if (dlns) { try { await dlns.save({filename: name, data: new Blob([text], {type})}); return; } catch (e) { /* 아래로 */ } }
-  try { await navigator.clipboard.writeText(text); st.insertAdjacentHTML('afterend', ''); alertNote(`받기를 쓸 수 없어 ${name} 내용을 클립보드에 복사했습니다. 메모장에 붙여 .html 로 저장하세요.`); }
-  catch (e) { alertNote('이 화면에서는 파일 받기를 쓸 수 없습니다.'); }
+  const r = S.res;
+  for (const x of r.rooms) hist[x] = {dungeon: r.dungeon_id, seed: r.seed, counts: r.rooms.length === 1 ? r.counts : null};
+  try { localStorage.setItem('chasipack-history', JSON.stringify(hist)); } catch (e) {}
+  if (dlns) { try { await dlns.save({filename: name, data: new Blob([text], {type})}); note(`${name} 받음`); return; } catch (e) { /* 아래로 */ } }
+  try { await navigator.clipboard.writeText(text); note(`받기를 쓸 수 없어 ${name} 내용을 클립보드에 복사했습니다. 메모장에 붙여 저장하세요.`); }
+  catch (e) { note('이 화면에서는 파일 받기를 쓸 수 없습니다.'); }
 }
-function alertNote(t) { let n = $('#dlnote'); if (!n) { n = document.createElement('p'); n.id = 'dlnote'; n.className = 'note'; $('#status').appendChild(n); } n.textContent = t; }
 
+/* ── 이벤트 ── */
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.b) pickBook(t.dataset.b);
   else if (t.dataset.r) toggleRoom(t.dataset.r);
-  else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; updCmd(); }
-  else if (t.id === 'make') make(false);
-  else if (t.id === 'reroll') { S.seed++; S.cmdEdited = false; updCmd(); make(false); }
+  else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; changed(); }
+  else if (t.id === 'reroll') { S.seed++; S.cmdEdited = false; changed(); }
+  else if (t.id === 'dockgo') $('#out').scrollIntoView({behavior: 'smooth'});
   else if (t.dataset.tab) { S.tab = t.dataset.tab; drawView(); }
-  else if (t.dataset.act === 'goon') make(true);
-  else if (t.dataset.act) {
-    const r = S.res, id = r.id || 'pack';
-    if (t.dataset.act === 'dl-app') save(`${id}.json`, r.app, 'application/json');
-    else { const k = {'dl-ws':'worksheet','dl-an':'answers','dl-te':'teacher'}[t.dataset.act]; save(`${id}-${k}.html`, await inlineSprites(r[k]), 'text/html'); }
-  }
+  else if (t.id === 'dlapp') save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json');
+  else if (['dlws','dlan','dlte'].includes(t.id)) { const k = {dlws:'worksheet', dlan:'answers', dlte:'teacher'}[t.id]; save(`${S.res.id}-${k}.html`, await inlineSprites(S.res[k]), 'text/html'); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'floor') pickFloor(t.value);
-  else if (t.id === 'dun') { S.dun = t.value; S.cmdEdited = false; updCmd(); }
-  else if (t.dataset.k) { S.boxes[t.dataset.k] = t.checked; S.cmdEdited = false; drawKeys(); updCmd(); }
-  else if (t.dataset.key) { t.checked ? S.keys.add(t.dataset.key) : S.keys.delete(t.dataset.key); S.cmdEdited = false; updCmd(); }
-  else if (t.dataset.it) { t.checked ? S.uncheck.delete(t.dataset.it) : S.uncheck.add(t.dataset.it); S.cmdEdited = false; drawRooms(); }
-  else if (t.dataset.mon) { const [rid, no] = t.dataset.mon.split('|'); const m = roomById(rid).mons.find(x => String(x.no) === no); m.items.forEach(i => t.checked ? S.uncheck.delete(i.id) : S.uncheck.add(i.id)); S.cmdEdited = false; drawRooms(); }
+  if (t.id === 'unit') pickUnit(t.value);
+  else if (t.id === 'okwarn') { S.okWarn = t.checked; updDl(); }
+  else if (t.id === 'dun') { S.dun = t.value; S.cmdEdited = false; changed(); }
+  else if (t.name === 'wave') { S.wave = t.value; if (S.wave === 'pick' && !S.wpick.size && S.info) S.info.rec.forEach(id => S.wpick.set(id, '')); S.cmdEdited = false; drawWave(); changed(); }
+  else if (t.dataset.w) {
+    if (S.wave === 'auto') { S.wave = 'pick'; S.wpick = new Map((S.info?.rec || []).map(id => [id, ''])); }
+    t.checked ? S.wpick.set(t.dataset.w, '') : S.wpick.delete(t.dataset.w);
+    S.cmdEdited = false; drawWave(); changed();
+  }
+  else if (t.dataset.wpos) { S.wpick.set(t.dataset.wpos, t.value); S.cmdEdited = false; changed(); }
+  else if (t.dataset.k) { S.boxes[t.dataset.k] = t.checked; S.cmdEdited = false; drawKeys(); changed(); }
+  else if (t.dataset.key) { t.checked ? S.keys.add(t.dataset.key) : S.keys.delete(t.dataset.key); S.cmdEdited = false; changed(); }
+  else if (t.dataset.it) { t.checked ? S.uncheck.delete(t.dataset.it) : S.uncheck.add(t.dataset.it); S.cmdEdited = false; drawMons(); changed(); }
+  else if (t.dataset.mon) { const [rid, no] = t.dataset.mon.split('|'); const m = roomById(rid).mons.find(x => String(x.no) === no); m.items.forEach(i => t.checked ? S.uncheck.delete(i.id) : S.uncheck.add(i.id)); S.cmdEdited = false; drawMons(); changed(); }
 });
-$('#cmd').addEventListener('input', () => { S.cmdEdited = true; });
+$('#cmd').addEventListener('input', () => { S.cmdEdited = true; clearTimeout(tmr); $('#busy').classList.add('on'); tmr = setTimeout(runNow, 900); });
 boot().catch(e => setEng('불러오기 실패: ' + e.message, 0));
 }
 </script>

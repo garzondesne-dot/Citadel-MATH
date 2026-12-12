@@ -11,7 +11,7 @@ from chasipack import source, webapi, dungeon  # noqa: E402
 src, out = sys.argv[1], sys.argv[2]
 REPO = os.path.abspath(os.path.join(PKG, "..", ".."))
 shutil.rmtree(out, ignore_errors=True)
-os.makedirs(os.path.join(out, "data")); os.makedirs(os.path.join(out, "sprites")); os.makedirs(os.path.join(out, "py", "chasipack", "data"))
+os.makedirs(os.path.join(out, "data")); shutil.copytree(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts"), os.path.join(out, "fonts")); os.makedirs(os.path.join(out, "sprites")); os.makedirs(os.path.join(out, "py", "chasipack", "data"))
 shutil.copy(os.path.join(HERE, "index.html"), out)
 for f in os.listdir(os.path.join(PKG, "chasipack")):
     if f.endswith(".py"):
@@ -29,10 +29,12 @@ for fl, fs in st.floors.items():
         if isinstance(r.get("src"), dict):
             r["src"].pop("drive_id", None)
     json.dump(data, open(os.path.join(out, "data", fs.folder + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    bk = books.setdefault(b, {"id": b, "name": NAMES[b], "files": [], "floors": []})
+    from chasipack.units import GRADE, SUBJECT, UNIT, lesson_name
+    bk = books.setdefault(b, {"id": b, "name": NAMES[b], "grade": GRADE[b], "subject": SUBJECT[b], "files": [], "floors": []})
     bk["files"].append({"folder": fs.folder, "file": fs.file, "size": os.path.getsize(os.path.join(out, "data", fs.folder + ".json"))})
     any_room = st.rooms[[r for r in st.order if r.startswith(fl + "-")][0]]
-    bk["floors"].append({"id": fl, "name": any_room.get("floor", fl), "rooms": [x for x in idx if x["id"].startswith(fl + "-")]})
+    rs = [dict(x, lesson=lesson_name(x["title"])) for x in idx if x["id"].startswith(fl + "-")]
+    bk["floors"].append({"id": fl, "name": any_room.get("floor", fl), "unit": UNIT.get(fl, fl), "rooms": rs})
 pyfiles = sorted(f[:-4] + ".py" for f in os.listdir(os.path.join(out, "py", "chasipack")) if f.endswith(".txt"))
 json.dump(pyfiles, open(os.path.join(out, "data", "py.json"), "w"))
 json.dump({"books": [books[k] for k in ("M1", "M2", "M3", "C1", "C2") if k in books]},

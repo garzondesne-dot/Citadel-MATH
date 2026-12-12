@@ -189,14 +189,23 @@ def _bk(pack: dict) -> str:
 def _level(pack: dict) -> dict:
     """학교급 · 학년 · 권. 앱(b254)은 아직 이 칸을 읽지 않고 버림(지침 참고) — 앱이 읽게 되면 바로 씀."""
     b = BOOKS.get(_bk(pack))
-    return {"book": _bk(pack), "school": b[0], "grade": b[1], "subject": b[2]} if b else {}
+    if not b:
+        return {}
+    _, fl, rm = pack["rooms"][0].split("-")
+    # order = 교과서 주소 정렬 열쇠: 학교급(1 중 · 2 고)-권-층-방. 글자 순 정렬 = 교과서 순서.
+    order = f"{1 if b[0] == '중' else 2}-{_bk(pack)}-{int(fl):02d}-{int(rm):02d}" if rm.isdigit() else ""
+    return {"book": _bk(pack), "school": b[0], "grade": b[1], "subject": b[2],
+            "order": order, "floorName": pack["floor"], "bookName": pack.get("book", ""),
+            "lesson": __import__("chasipack.units", fromlist=["x"]).lesson_name(pack["title"]) if len(pack["rooms"]) == 1 else pack["title"]}
 
 
 def _unit(pack: dict) -> str:
-    # 앱이 지금 보여 주는 칸은 unit 뿐 → 권 · 학년을 앞에 붙여 목록에서 구분되게
+    # 앱이 지금 보여 주는 칸은 unit 뿐 → 학년 · 과목 · 교과서 단원(게임 층 이름 아님)
+    from .units import UNIT
     b = BOOKS.get(_bk(pack))
-    head = f"{_bk(pack)} {b[0]}{b[1]} {b[2]}" if b else _bk(pack)
-    return f"{head} · {pack['floor']}"
+    fl = "-".join(pack["rooms"][0].split("-")[:2])
+    head = f"{b[0]}{b[1]} {b[2]}" if b else _bk(pack)
+    return f"{head} · {UNIT.get(fl, pack['floor'])}"
 
 
 def build(pack: dict, store) -> dict:

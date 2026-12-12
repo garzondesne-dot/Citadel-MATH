@@ -53,6 +53,8 @@ class Selection:
     seed: int = 1
     outputs: list[str] = field(default_factory=lambda: ["worksheet", "answers", "pack", "teacher"])
     go_on: bool = False                                  # ⚠ 있어도 계속(3-A)
+    wave: str = "off"                                    # 🌊 파도: off · auto(추천 배치) · pick(고른 문항)
+    wave_items: list[str] = field(default_factory=list)  # 파도로 끼울 성채 문항 id
     text: str = ""
     unknown: list[str] = field(default_factory=list)
 
@@ -62,6 +64,7 @@ class Selection:
 
 ROOM_TOK = re.compile(r"^([MC]\d-\d+-(?:\d{2}|[A-Z]))(?:~(?:([MC]\d-\d+-)?(\d{2})))?$")
 FLOOR_TOK = re.compile(r"^([MC]\d-\d+)(?:층)?$")
+WAVE_TOK = re.compile(r"^[MC]\d-\d+-[A-Z]-[A-Z]\d{2}(?:@\d+)?$")   # @n = 몬스터 n 뒤에
 ITEM_TOK = re.compile(r"^(?:([MC]\d-\d+-\d{2})-)?([PF]\d{2})$")
 DUN_NAMES = {"이끼": "d01", "화산": "d02", "얼음": "d03", "사막": "d04", "난파선": "d05", "버섯": "d06",
              "태엽": "d07", "도서관": "d08", "천문대": "d09", "그림자": "d10", "구름": "d11", "장난감": "d12"}
@@ -119,6 +122,13 @@ def parse(text: str, store=None) -> Selection:
             sel.problems += w.upper().split(",")
             i += 1
             continue
+        # 🌊 파도: 「파도」「+파도」= 추천 배치 · 「파도 M1-1-A-A05,M1-1-B-B02」= 고른 문항 · 「-파도」「파도 끔」= 없음
+        if lw.lstrip("+-") in ("파도", "🌊", "🌊파도", "파도식"):
+            if lw.startswith("-") or nxt in ("끔", "끄고", "빼고", "없이", "꺼"):
+                sel.wave = "off"; i += 1 if lw.startswith("-") else 2; continue
+            if nxt and all(WAVE_TOK.match(x) for x in nxt.upper().split(",")):
+                sel.wave = "pick"; sel.wave_items += nxt.upper().split(","); i += 2; continue
+            sel.wave = "auto"; i += 2 if nxt in ("켜", "켜고", "추천", "넣고") else 1; continue
         if lw in ("몬스터", "문제") and re.fullmatch(r"[\d,]+", nxt):
             sel.monsters += [int(x) for x in nxt.split(",") if x]
             i += 2
