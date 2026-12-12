@@ -1,0 +1,15 @@
+# 차시팩 만들기 정식 웹페이지 (Cloudflare Workers + 정적 파일)
+# 올리기: python ../web/build_web.py /mnt/project-files/문항JSON public && npx wrangler deploy
+# 비밀번호: npx wrangler secret put SITE_PASSWORD  (선생님 공통 비밀번호)
+name = "chasipack"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+# 도메인을 사서 클라우드플레어에 넣은 뒤 아래 줄의 # 을 지우고 다시 deploy 하면 make.도메인 으로 열림 (workers.dev 주소도 그대로 둠)
+# routes = [{ pattern = "make.예시도메인.kr", custom_domain = true }]
