@@ -15,7 +15,7 @@ os.makedirs(os.path.join(out, "data")); os.makedirs(os.path.join(out, "sprites")
 shutil.copy(os.path.join(HERE, "index.html"), out)
 for f in os.listdir(os.path.join(PKG, "chasipack")):
     if f.endswith(".py"):
-        shutil.copy(os.path.join(PKG, "chasipack", f), os.path.join(out, "py", "chasipack", f))
+        shutil.copy(os.path.join(PKG, "chasipack", f), os.path.join(out, "py", "chasipack", f[:-3] + ".txt"))   # 아티팩트는 .py 를 받지 않음
 shutil.copy(os.path.join(PKG, "chasipack", "data", "dungeons.json"), os.path.join(out, "py", "chasipack", "data"))
 
 st = source.load(src)
@@ -33,7 +33,7 @@ for fl, fs in st.floors.items():
     bk["files"].append({"folder": fs.folder, "file": fs.file, "size": os.path.getsize(os.path.join(out, "data", fs.folder + ".json"))})
     any_room = st.rooms[[r for r in st.order if r.startswith(fl + "-")][0]]
     bk["floors"].append({"id": fl, "name": any_room.get("floor", fl), "rooms": [x for x in idx if x["id"].startswith(fl + "-")]})
-pyfiles = sorted(f for f in os.listdir(os.path.join(out, "py", "chasipack")) if f.endswith(".py"))
+pyfiles = sorted(f[:-4] + ".py" for f in os.listdir(os.path.join(out, "py", "chasipack")) if f.endswith(".txt"))
 json.dump(pyfiles, open(os.path.join(out, "data", "py.json"), "w"))
 json.dump({"books": [books[k] for k in ("M1", "M2", "M3", "C1", "C2") if k in books]},
           open(os.path.join(out, "data", "books.json"), "w", encoding="utf-8"), ensure_ascii=False)
@@ -47,5 +47,13 @@ for path, c, rows in sheets:
     for r in range(rows):
         cell = im.crop((0, r * c, c, r * c + c))
         cell.save(os.path.join(out, "sprites", f"{base}-{r}.webp"), "WEBP", lossless=True)
+PYO = os.environ.get("PYODIDE_DIR", "/tmp/claude-0/pyo/package")   # npm pack pyodide@0.26.4
+os.makedirs(os.path.join(out, "pyodide"))
+for f in ("pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"):
+    if f.endswith(".zip"):   # 아티팩트는 zip 파일을 받지 않음 → base64 글로 싣고 index.html 이 풀어 씀
+        import base64
+        open(os.path.join(out, "pyodide", "python_stdlib.b64.txt"), "w").write(base64.b64encode(open(os.path.join(PYO, f), "rb").read()).decode())
+    else:
+        shutil.copy(os.path.join(PYO, f), os.path.join(out, "pyodide", f))
 tot = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
 print("파일", sum(len(fs) for _, _, fs in os.walk(out)), "개 ·", round(tot / 1e6, 1), "MB")
