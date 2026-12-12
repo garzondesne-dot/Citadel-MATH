@@ -175,8 +175,7 @@ def chain_vers(p: dict) -> list[list[dict]]:
                     it["parts"] = parts
                 else:
                     it["a"] = "|".join(_uniq([st.get("a", "")] + list(st.get("acc") or [])))
-            if st.get("why"):
-                it["why"] = st["why"]
+            # 근거(why) 글은 sol 에 이미 있음 — 옛 앱은 단계 why 를 객체로만 받아 글이면 막으므로 넣지 않음
             if v.get("ctx"):
                 it["ctx"] = v["ctx"]
             it["say"] = step_say(st.get("q", ""), st)
