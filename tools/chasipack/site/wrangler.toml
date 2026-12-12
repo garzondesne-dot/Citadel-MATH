@@ -4,7 +4,9 @@
 name = "chasipack"
 main = "worker.js"
 compatibility_date = "2025-09-01"
-workers_dev = true
+# workers.dev 주소에는 계정 이름이 들어가 블라인드 심사 동안 끔. 주소는 make.modudungeon.com 하나.
+workers_dev = false
+preview_urls = false
 
 # 파일은 KV 에 둠(upload_kv.py). wrangler 의 [assets] 올리기는 이 작업 환경에서 막힘.
 kv_namespaces = [{ binding = "FILES", id = "aa3a51d23c9c4e54ba899d6f53f4ce56" }]

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- TODO(2027-01-29 미래교육상 발표 뒤 공개할 때): robots noindex 빼기 · 제작자 이름 · 수상 문구 · 소개 영상 넣기. 그 전까지는 이름 · 학교 · 지역 · 연락처 · 응모 자료를 넣지 않는다(블라인드 심사). -->
 <title>차시팩 만들기</title>
 <meta name="claude:search" content="모두의 던전 차시팩 만들기 화면. 선생님이 학년 · 단원 · 차시를 고르면 학습지가 바로 미리보기로 나오고, 문제를 넣고 빼거나 지난 단원의 어려운 문제(파도)를 끼우고 입장 열쇠 · OX · 형성평가 보스 같은 기능을 켜고 끌 때마다 학습지가 곧바로 바뀐다. 학습지 · 정답 · 교사용 한 장 · 앱 팩을 받는다. 수업 학습지 생성기, 문제지 조립기, 워크시트 메이커와 비슷하다.">
 <style>@font-face{font-family:Pretendard;src:url(fonts/Pretendard-Regular.woff2) format("woff2");font-weight:400}@font-face{font-family:Pretendard;src:url(fonts/Pretendard-Bold.woff2) format("woff2");font-weight:700}@font-face{font-family:Pretendard;src:url(fonts/Pretendard-ExtraBold.woff2) format("woff2");font-weight:800}</style>
@@ -150,6 +152,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
   <div id="view"><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기</div></div><div id="paperhost"></div></div>
 </div>
 </main>
+<footer style="text-align:center;font-size:13px;color:var(--mute);padding:14px 0 90px">제작: 모두의 던전 팀</footer>
 <div id="dock"><span id="docktxt">차시를 고르세요</span><button id="dockgo" type="button">학습지 보기 ↓</button></div>
 <script src="pyodide/pyodide.js"></script>
 <script>
