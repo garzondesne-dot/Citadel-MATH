@@ -128,7 +128,9 @@ def html(t: str) -> str:
 def _h(nodes):
     o = []
     for n in nodes:
-        if isinstance(n, str): o.append(n); continue
+        if isinstance(n, str):
+            # √9 · √0.04 · √x 도 지붕을 씌워 근호 모양을 한 문제 안에서 같게
+            o.append(re.sub(r"√(\d+(?:\.\d+)?|[a-zA-Z])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)); continue
         f = f'<span class="fr"><span class="nu">{_h(n[1])}</span><span class="sl">/</span><span class="de">{_h(n[2])}</span></span>'
         if o and o[-1].endswith("√"):   # √(1/4): 근호 지붕이 분수 전체를 덮게 (교과서처럼)
             o[-1] = o[-1][:-1]; f = f'<span class="sq">√<span class="sqb">{f}</span></span>'
@@ -161,7 +163,9 @@ def tex(t: str) -> str:
     o = []
     for n in nodes:
         if isinstance(n, str):
-            o.append(re.sub(r"(\d+(?:\.\d*)?(?:\d" + DOT + r")+\d*)", lambda m: "$" + _texesc(m.group(1)) + "$", n))
+            n = re.sub(r"(\d+(?:\.\d*)?(?:\d" + DOT + r")+\d*)", lambda m: "$" + _texesc(m.group(1)) + "$", n)
+            n = "".join(x if x.startswith("$") else re.sub(r"√(\d+(?:\.\d+)?|[a-zA-Z])", r"$\\sqrt{\1}$", x) for x in re.split(r"(\$[^$]*\$)", n))
+            o.append(n)
         elif o and o[-1].endswith("√"):
             o[-1] = o[-1][:-1]; o.append("$\\sqrt{" + _t([n]) + "}$")
         else:
@@ -170,7 +174,7 @@ def tex(t: str) -> str:
 
 
 def has_math(t: str) -> bool:
-    return any(not isinstance(n, str) for n in parse(t or "")) or DOT in (t or "")
+    return any(not isinstance(n, str) for n in parse(t or "")) or DOT in (t or "") or "√" in (t or "")
 
 
 def plain(t: str) -> str:
