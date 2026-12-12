@@ -208,7 +208,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
     <label class="note" style="display:block;margin-top:10px">몬스터 그림(던전)<select id="dun" aria-label="던전"></select></label></div></section>
   <section class="step fold closed" id="st6"><h2><button type="button" class="fh" aria-expanded="false"><span class="n">6</span>자동 검사 <small id="sum6"></small></button></h2><div class="fb"><div id="checks"><p class="note">차시를 고르면 검사 결과가 여기에 나옵니다.</p></div></div></section>
   <section class="step"><h2><span class="n">7</span>받기</h2>
-    <div class="dl"><button class="pri" id="dlws" disabled>📄 학습지 받기</button><button id="dlan" disabled>정답</button><button id="dlte" disabled>교사용 한 장</button><button id="dlapp" disabled style="grid-column:1/-1">📱 앱 팩 (앱 「팩 올리기」에)</button><button id="dlpdf" disabled hidden style="grid-column:1/-1">🖨 지금 보는 탭 PDF 로 저장 · 인쇄</button></div>
+    <div class="dl"><button class="pri" id="dlws" disabled>📄 학습지 받기</button><button id="dlan" disabled>정답</button><button id="dlte" disabled>교사용 한 장</button><button id="toapp" class="pri" disabled hidden style="grid-column:1/-1">📱 앱 「차시 관리」에 바로 넣기</button><button id="dlapp" disabled style="grid-column:1/-1">📱 앱 팩 파일로 받기 (앱 「팩 올리기」에)</button><button id="dlpdf" disabled hidden style="grid-column:1/-1">🖨 지금 보는 탭 PDF 로 저장 · 인쇄</button></div>
     <p class="note">받은 학습지를 열고 인쇄(Ctrl+P · 폰은 공유 → 인쇄) → 「PDF 로 저장」. A4 · 머리글/바닥글 끄기. 앱 팩은 학년 · 단원 · 차시 순서 정보가 들어 있습니다.</p>
     <details class="adv"><summary>고급 · 명령 한 줄로 고치기</summary><textarea id="cmd" aria-label="명령" spellcheck="false"></textarea>
       <p class="note">채팅 명령 버전과 같은 문법. 고친 뒤 잠시 기다리면 미리보기가 바뀝니다. <button id="reroll" type="button">🎲 OX · 그림 다시 뽑기</button></p></details>
@@ -676,7 +676,7 @@ function drawResult() {
 }
 function updDl() {
   const r = S.res; const ok = r && r.worksheet && (r.status === 'done' || (r.status === 'need_ok' && S.okWarn));
-  ['#dlws','#dlan','#dlte','#dlapp','#dlpdf'].forEach(s => $(s).disabled = !ok);
+  ['#dlws','#dlan','#dlte','#dlapp','#dlpdf','#toapp'].forEach(s => $(s).disabled = !ok);
 }
 function drawView() {
   const r = S.res; if (!r) return;
@@ -717,6 +717,35 @@ async function inlineSprites(html) {
 }
 const SITE = !window.claude && window.top === window;   // 정식 웹페이지(아티팩트 밖)
 if (SITE) $('#dlpdf').hidden = false;
+/* 앱 「차시 관리」로 바로 넣기: 앱에 로그인돼 있으면 파일 없이 서버로 보냄, 아니면 파일 받기(예비).
+   API 는 앱 쪽과 맞춘 꼴(GET /api/me · POST /api/lesson-packs). 응답이 없으면 단추를 숨긴 채 둠. */
+const APP = '__APP_ORIGIN__';   // build_web.py 가 저장소 밖 설정(차시팩/사이트설정/site.json)에서 채움
+const AU = {user: null};
+async function appFetch(path, opt = {}) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
+  try { return await fetch(APP + path, {credentials: 'include', signal: c.signal, ...opt}); } finally { clearTimeout(t); }
+}
+async function appCheck() {
+  if (!SITE || !/^https:/.test(APP)) return;
+  try { const r = await appFetch('/api/me'); if (r.ok) { const j = await r.json(); AU.user = j && j.teacher ? j : null; } } catch (e) { AU.user = null; }
+  $('#toapp').hidden = !AU.user;
+  if (AU.user) { $('#dlapp').classList.remove('pri'); $('#dlapp').textContent = '앱 팩 파일로 받기 (예비)'; }
+}
+async function toApp(btn) {
+  const body = JSON.stringify({pack: JSON.parse(S.res.app), source: 'make', rooms: S.rooms});
+  try {
+    const r = await appFetch('/api/lesson-packs', {method: 'POST', headers: {'content-type': 'application/json'}, body});
+    if (r.status === 400) { const j = await r.json().catch(() => ({})); throw new Error('앱 검사: ' + (j.issues || []).filter(x => x.lvl === '⛔').map(x => x.msg).slice(0, 2).join(' / ')); }
+    if (r.status === 401) { AU.user = null; $('#toapp').hidden = true; throw new Error('앱 로그인이 풀렸어요'); }
+    if (r.status === 413) throw new Error('팩이 2MB 를 넘어요');
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json().catch(() => ({}));
+    G.got = true; S.gotApp = true; saveHist();
+    let n = $('#dlnote'); if (!n) { n = document.createElement('p'); n.id = 'dlnote'; n.className = 'note'; $('.dl').after(n); }
+    n.innerHTML = '✔ 앱 「차시 관리」에 들어갔어요' + (j.version ? ` (판 ${esc(j.version)})` : '') + (j.url ? ` · <a href="${esc(j.url)}" target="_blank" rel="noopener">앱에서 열기</a>` : '');
+  } catch (e) { note('앱에 넣지 못했어요(' + e.message + '). 아래 「파일로 받기」로 받아 앱 「팩 올리기」에 넣어 주세요.'); }
+}
+appCheck();
 const FONTCSS = ['Regular',400,'Bold',700,'ExtraBold',800].reduce((a, x, i, l) => i % 2 ? a : a + `@font-face{font-family:'PretendardCP';src:url(${new URL('fonts/Pretendard-' + x + '.woff2', location.href)}) format('woff2');font-weight:${l[i + 1]}}`, '') +
   ['CPMath', 'CPMathK'].map(f => `@font-face{font-family:'${f}';src:url(${new URL('fonts/' + f + '.woff2', location.href)}) format('woff2')}`).join('');
 async function printTab() {
@@ -771,6 +800,7 @@ document.addEventListener('click', async e => {
   else if (t.id === 'dockgo') $('#out').scrollIntoView({behavior: 'smooth'});
   else if (t.dataset.tab) { S.tab = t.dataset.tab; drawView(); }
   else if (t.id === 'dlpdf') { await printFx('PDF', t); printTab(); }
+  else if (t.id === 'toapp') { await printFx('📱 앱으로', t); await toApp(t); }
   else if (t.id === 'dlapp') { await printFx('📱 앱 팩', t); S.gotApp = true; save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); }
   else if (['dlws','dlan','dlte'].includes(t.id)) { const k = {dlws:'worksheet', dlan:'answers', dlte:'teacher'}[t.id]; await printFx({dlws:'학습지', dlan:'정답', dlte:'교사용'}[t.id], t); save(`${S.res.id}-${k}.html`, await inlineSprites(S.res[k]), 'text/html'); }
 });

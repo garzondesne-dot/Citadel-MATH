@@ -12,7 +12,10 @@ src, out = sys.argv[1], sys.argv[2]
 REPO = os.path.abspath(os.path.join(PKG, "..", ".."))
 shutil.rmtree(out, ignore_errors=True)
 os.makedirs(os.path.join(out, "data")); shutil.copytree(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts"), os.path.join(out, "fonts")); os.makedirs(os.path.join(out, "sprites")); os.makedirs(os.path.join(out, "py", "chasipack", "data"))
-shutil.copy(os.path.join(HERE, "index.html"), out)
+_cfg = os.environ.get("SITE_CFG", "/mnt/project-files/차시팩/사이트설정/site.json")
+_app = json.load(open(_cfg, encoding="utf-8")).get("APP_ORIGIN", "") if os.path.exists(_cfg) else ""
+with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(f.read().replace("__APP_ORIGIN__", _app))
 for f in os.listdir(os.path.join(PKG, "chasipack")):
     if f.endswith(".py"):
         shutil.copy(os.path.join(PKG, "chasipack", f), os.path.join(out, "py", "chasipack", f[:-3] + ".txt"))   # 아티팩트는 .py 를 받지 않음
