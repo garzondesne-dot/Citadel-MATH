@@ -146,6 +146,17 @@ table.sr td{border:1px solid #555;vertical-align:top;padding:1.4mm 2mm}
 table.sr td.q{width:40%}
 table.sr td.a{width:60%;height:15mm}
 table.sr td.ctx{background:#f4f4f4}
+.cb{font-size:9.2pt;margin:.2mm 0;line-height:1.45}
+.cx{font-size:8.8pt;margin:.6mm 0;color:#222;background:#f6f6f6;padding:.4mm 1.4mm;line-height:1.35}
+.ctr{font-size:8.6pt;color:#8a1f1f;margin-top:.4mm;line-height:1.35}
+.cc .e{line-height:1.35}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:7mm}
+.cgrid>.cc:nth-child(2){border-left:1px solid #9a9a9a;padding-left:3.5mm;margin-left:-3.5mm}
+.space.ra{display:flex;align-items:flex-end;justify-content:flex-end}
+.fol{font-size:9.6pt;margin:0 0 1.6mm;padding:.8mm 1.4mm;border-left:2.4px solid #888}
+.scn{font-size:9.4pt;color:#333}
+.scn .st{margin-bottom:.6mm}
+.scn .sd{font-size:9pt;color:#555;padding-left:3mm}
 .memo{border:1.3px dashed #888;min-height:34mm;padding:1.5mm 2mm;font-size:9pt;color:#777;break-inside:avoid}
 .spr{position:relative;display:inline-block;flex:none}
 .spr img{width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
@@ -216,6 +227,8 @@ def _items_html(rows: list[dict], two: bool) -> str:
         space = ""
         if not two and r["tag"] in ("계산", "서술"):
             space = '<div class="space"></div>'
+            if r.get("ra"):     # 수업용: 풀이 칸 아래 오른쪽에 답 칸
+                space = '<div class="space ra"><span class="ans">답 (　　　　　　　　)</span></div>'
         did = f' data-id="{esc(r["id"])}"' if r.get("id") else ""
         out.append(f'<div class="it"{did}>{pre}<span class="n">{esc(r["num"])}</span>{lv}{fmt(t)}{ans if two or r["tag"] not in ("계산", "서술") else ""}{post}{fig}{space}</div>')
     return f'<div class="{"two" if two else "one"}">' + "".join(out) + "</div>"
@@ -248,6 +261,10 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                 printed.append({"id": kk["id"], "text": p["vers"][0].get("q", ""), "block": bno})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             h = f'<div class="bh">🔑 입장 열쇠 <span class="sub">앞에서 배운 것 꺼내기</span></div>' + _items_html(rows, two)
+        elif k == "scene":
+            sc = bk["scene"]
+            said = "".join(f'<div class="sd">{fmt(x)}</div>' for x in sc.get("said", []))
+            h = f'<div class="scn"><div class="st">🎬 {fmt(sc["t"])}</div>{said}</div>'
         elif k == "recall":
             lines = "".join(f'<div class="it">{fmt(l["q"])}</div>' for l in bk["lines"])
             for l in bk["lines"]:
@@ -267,15 +284,24 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                 if bk.get("show_check") and c.get("check"):
                     ck = f'<div class="ck">✔ 개념 체크 · {fmt(c["check"]["t"])} <span class="ans">( ○ / ✕ )</span></div>'
                     printed.append({"id": c["check"]["id"], "text": c["check"]["t"], "block": bno})
+                md = c.get("md")
+                if md:
+                    body = "".join(f'<div class="cb">• {fmt(b)}</div>' for b in md["body"])
+                    ex = f'<div class="cx"><b>예</b> {fmt(md["ex"])}</div>' if md.get("ex") else ""
+                    ez = "".join(f'<div class="e">💬 {fmt(e)}</div>' for e in md.get("easy", []))
+                    tr = f'<div class="ctr">⚠ {fmt(md["trap"])}</div>' if md.get("trap") else ""
+                    cs.append(f'<div class="cc"><div class="t">📘 {fmt(c["title"])}</div>{body}{ex}{ez}{tr}{ck}</div>')
+                    continue
                 cs.append(f'<div class="cc"><div class="t">📘 {fmt(c["title"])}</div>'
                           f'<div class="e">💬 {fmt(c.get("easy", ""))}</div>{ck}</div>')
-            h = '<div class="bh">📘 오늘의 개념</div><div class="two">' + "".join(cs) + "</div>"
+            h = (f'<div class="bh">📘 오늘의 개념{" (이어서)" if bk.get("cont") else ""}</div>'
+                 f'<div class="{"cgrid" if any(c.get("md") for c in bk["concepts"]) else "two"}">' + "".join(cs) + "</div>")
         elif k in ("monster", "extra"):
             g = bk["g"]
             rows = []
             for s in g["subs"]:
                 t = _sub_text(g, s)
-                rows.append({"id": s["p"]["id"], "num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("tag"),
+                rows.append({"id": s["p"]["id"], "num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("ws_tag") or s["p"].get("tag"), "ra": bool(s["p"].get("ws_tag")),
                              "fig": s["p"]["vers"][0].get("fig")})
                 printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
@@ -290,6 +316,9 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                             shared = shared or figsvg.render(r["fig"])
                             r["fig"] = None
             instr = f'<div class="instr">{fmt(g["instr"])}</div>' if g.get("instr") else ""
+            if g.get("follow"):
+                instr = (f'<div class="fol"><b>따라 하기</b> {fmt(g["follow"]["q"])} '
+                         f'<span class="ans">→ (　　　　　　　)</span></div>') + instr
             instr += shared
             kn = f' <span class="sub">{fmt(g["kind_name"])}</span>' if g.get("kind_name") else ""
             h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}</div>' + instr + _items_html(rows, two))
@@ -318,7 +347,7 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                     lk = re.sub(r"몬스터 (\d+)((?:\(\d+\))*)", lambda m: f"{m.group(1)}번 몬스터 {m.group(2)}".strip(), b["link_txt"])
                     link = f' <span class="link">↩ {esc(lk)}</span>'
 
-                rows.append({"num": f"{i}.", "text": t, "tag": bb.get("tag"), "pre": star, "post": link,
+                rows.append({"num": f"{i}.", "text": t, "tag": bb.get("ws_tag") or bb.get("tag"), "ra": bool(bb.get("ws_tag")), "pre": star, "post": link,
                              "fig": bb["vers"][0].get("fig")})
                 printed.append({"id": b["id"], "text": t, "block": bno, "label": "형성평가"})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
@@ -346,17 +375,25 @@ def answers(pack: dict, font_dir=None) -> str:
                 out.append(row(f"🔑{i}", _show_a(kk["p"], v), v.get("sol", ""), f"<span class='sub'>({kk['id']})</span>"))
         elif k == "recall":
             for l in bk["lines"]:
-                out.append(row("🔁", "원고 참고", l["q"], f"<span class='sub'>({esc(l['tag'])})</span>"))
+                out.append(row("🔁", l.get("a") or "원고 참고", l["q"], f"<span class='sub'>({esc(l['tag'])})</span>"))
         elif k in ("ox_past", "shelter"):
             nm = "⭕ 지난" if k == "ox_past" else "⭕ 쉼터"
             for i, o in enumerate(bk["items"], 1):
                 out.append(row(f"{nm} {i}.", "○" if o["a"] else "✕", o.get("why", "")))
+        elif k == "concept" and any(c.get("md") for c in bk["concepts"]):
+            for c in bk["concepts"]:
+                if c.get("md") and c["md"]["ans"]:
+                    out.append(row(f"📘 {c['title']}", " · ".join(c["md"]["ans"]), ""))
+                if bk.get("show_check") and c.get("check"):
+                    out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
         elif k == "concept" and bk.get("show_check"):
             for c in bk["concepts"]:
                 if c.get("check"):
                     out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
         elif k in ("monster", "extra"):
             g = bk["g"]
+            if g.get("follow"):
+                out.append(row(f"{g['label']} 따라 하기", g["follow"]["a"], g["follow"]["q"]))
             for s in g["subs"]:
                 v = s["p"]["vers"][0]
                 out.append(row(f"{g['label']} {s['label']}", _show_a(s["p"], v), v.get("sol", ""),
@@ -393,7 +430,7 @@ def teacher(pack: dict, findings: list[dict], record: dict, font_dir=None) -> st
     for bk in pack["blocks"]:
         k = bk["kind"]
         name = {"head": "머리", "key": "🔑 입장 열쇠", "recall": "🔁 지난 방 확인", "ox_past": "⭕ 지난 방 OX",
-                "concept": "📘 개념", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "memo": "✏ 메모"}.get(k)
+                "concept": "📘 개념", "scene": "🎬 장면", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "memo": "✏ 메모"}.get(k)
         if k in ("monster", "extra", "soraid"):
             g = bk["g"]
             name = g["title"]

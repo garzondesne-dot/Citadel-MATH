@@ -34,6 +34,19 @@ def _left(t, i):
     j = i - 1
     if j < 0:
         return None
+    e = j
+    while e >= 0 and t[e] in SUP:
+        e -= 1
+    if e < j and e >= 0 and t[e] in CLOSE:   # (x + 1)²/x³ : 거듭제곱 붙은 괄호 묶음 = 괄호째 분자
+        depth, k = 0, e
+        while k >= 0:
+            if t[k] in CLOSE: depth += 1
+            elif t[k] in OPEN: depth -= 1
+            if depth == 0: break
+            k -= 1
+        if k < 0:
+            return None
+        return k, t[k:j + 1], False
     if t[j] in CLOSE:
         depth, k = 0, j
         while k >= 0:
@@ -67,6 +80,11 @@ def _right(t, i):
             k += 1
         if k >= len(t):
             return None
+        e = k + 1
+        while e < len(t) and t[e] in SUP:
+            e += 1
+        if e > k + 1:                          # 1/(x + 1)² : 거듭제곱 붙은 괄호 = 괄호째 분모
+            return e, t[j:e], False
         return k + 1, t[j + 1:k], True
     k = j
     if t[k] == "√":

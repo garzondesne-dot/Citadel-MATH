@@ -25,6 +25,7 @@ BOX_DEFAULT = {
     "check": False,     # ✔ 개념 체크
     "challenge": False, # 🔥 도전(여유) 문제
     "memo": True,       # 풀이 · 메모 공간
+    "class": False,     # 📚 수업용: 원고 md 로 개념 빈칸 · 따라 하기 · 장면 · 풀이 칸 채움(mdextra)
 }
 BOX_WORDS = {
     "열쇠": "key", "입장열쇠": "key", "🔑": "key",
@@ -35,6 +36,7 @@ BOX_WORDS = {
     "개념체크": "check", "체크": "check", "✔": "check",
     "도전": "challenge", "여유": "challenge", "도전문제": "challenge",
     "메모": "memo",
+    "수업용": "class", "수업": "class", "📚": "class",
 }
 ON_WORDS = ("켜", "넣", "더", "+", "포함", "추가")
 OFF_WORDS = ("끄", "꺼", "빼", "-", "없이", "제외")

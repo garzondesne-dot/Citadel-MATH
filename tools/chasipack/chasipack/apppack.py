@@ -220,7 +220,7 @@ def build(pack: dict, store) -> dict:
         steps.append({"kind": "intro", "id": "intro", "title": "전시 확인", "img": "review",
                       "say": " / ".join(l["q"] for l in pack["recall"])})
     for c in pack["concepts"]:
-        st = {"kind": "concept", "id": c["cid"], "title": c["title"], "say": c.get("easy", "")}
+        st = {"kind": "concept", "id": c["cid"], "title": c["title"], "say": c.get("easy", "") or " ".join((c.get("md") or {}).get("easy", []))}
         ck = c.get("check")
         if ck:
             st["check"] = {"type": "ox", "q": ck["t"], "ch": [], "a": "O" if ck["a"] else "X", "why": ck.get("why", "")}

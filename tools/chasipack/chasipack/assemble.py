@@ -420,15 +420,66 @@ def build(store: Store, sel: Selection) -> dict:
     formula = (f"입구 3 + 지난 확인 {2 if recall else 0} + 개념 3×{len(concepts)} + 따라 하기 {follow:g} + "
                f"문항 {t_items:g}" + (f" + 🌊 파도 {t_wave:g}" if waves else "") + f" + 보스 {5 if boss_items else 0}")
 
+    # ── 수업용 보충(원고 md) ──
+    scene = None
+    if sel.boxes.get("class"):
+        from . import mdextra
+        mds = {rid: mdextra.read(rid) for rid in rooms}
+        for rid, md in mds.items():
+            if md is None:
+                note("⛔", "C9", f"{rid}: 수업용인데 원고 md 를 못 찾음(CHASIPACK_MD={mdextra.MD_DIR or '없음'})")
+        n = 1
+        for c in concepts:
+            md = mds.get(c["room"]) or {}
+            mc = (md.get("concepts") or {}).get(c["id"])
+            if not mc or not mc["body"]:
+                note("⛔", "C9", f"{c['id']}: 원고 md 에 개념 글 없음")
+                continue
+            body, ans, n = mdextra.blanks(mc["body"], n)
+            c["md"] = {"body": body, "ans": ans, "ex": mdextra.plain(mc["ex"]), "easy": mc["easy"], "trap": mdextra.plain(mc["trap"])}
+        for g in groups:
+            if g["kind"] == "monster":
+                md = mds.get(g["room"]) or {}
+                mt = (md.get("mon_title") or {}).get(g["items"][0].get("mon") or g["no"])
+                if mt and mt != g.get("form"):      # 문항 JSON form 이 괄호에서 잘린 것(예: 「y = k/(x − p」) 바로잡기
+                    note("ℹ", "C9", f"{g['label']} 이름 「{g.get('form')}」 → 원고 「{mt}」")
+                    g["form"] = mt
+                f = (md.get("follow") or {}).get(g["items"][0].get("mon") or g["no"])
+                if f:
+                    g["follow"] = f
+        md0 = mds.get(first) or {}
+        if recall and md0.get("recall"):
+            ra = md0.get("recall_a") or []
+            recall = [{"q": q, "tag": recall[0]["tag"], "a": (ra[i] if i < len(ra) else "")} for i, q in enumerate(md0["recall"][:3])]
+            notes[:] = [x for x in notes if "전시 확인 정답이 원본" not in x["msg"]]
+        if md0.get("scene"):
+            scene = {"t": md0["scene"], "said": md0.get("said", [])[:2]}
+        # 풀이 칸: 「답만 쓰면 되나?」(판형 규칙 §2) — 아니면 [계산]. 원본 꼬리표는 그대로 두고 학습지에서만 씀.
+        CALC = re.compile(r"하시오")       # 기초 학생 기준(검수 #1 ④): 지시문이 있는 [단답] 은 모두 풀이 칸
+        for c in chosen:
+            p = c["p"]
+            if p.get("tag") == "단답" and CALC.search(p.get("ws") or p["vers"][0].get("q", "")):
+                p["ws_tag"] = "계산"
+        for b in boss_items:
+            bb = b["b"]
+            if bb.get("tag") == "단답" and CALC.search(bb.get("ws") or bb["vers"][0].get("q", "")):
+                bb["ws_tag"] = "계산"
+
     # ── 4 · 배치 ──
     blocks = [{"kind": "head"}]
+    if scene:
+        blocks.append({"kind": "scene", "scene": scene})
     if keys:
         blocks.append({"kind": "key", "items": keys})
     if recall:
         blocks.append({"kind": "recall", "lines": recall})
     if ox_past:
         blocks.append({"kind": "ox_past", "items": ox_past, "room": prev})
-    if concepts:
+    if concepts and sel.boxes.get("class") and any(c.get("md") for c in concepts):
+        # 수업용 개념 글은 길어서 한 블록이면 쪽을 통째로 넘김 → 2개씩(한 단에 하나) 나눔
+        for i in range(0, len(concepts), 2):
+            blocks.append({"kind": "concept", "concepts": concepts[i:i + 2], "show_check": bool(sel.boxes.get("check")), "cont": i > 0})
+    elif concepts:
         blocks.append({"kind": "concept", "concepts": concepts, "show_check": bool(sel.boxes.get("check"))})
     mons = [g for g in groups if g["kind"] == "monster"]
     shelter_after = None
@@ -441,7 +492,7 @@ def build(store: Store, sel: Selection) -> dict:
             blocks.append({"kind": "shelter", "items": ox_today})
     if boss_items:
         blocks.append({"kind": "boss", "items": boss_items})
-    if sel.boxes.get("memo", True):
+    if sel.boxes.get("memo", True) and not sel.boxes.get("class"):   # 수업용은 문항마다 풀이 칸이 있어 메모 상자 뺌
         blocks.append({"kind": "memo"})
 
     r0 = store.rooms[first]
