@@ -121,6 +121,8 @@ def item(p: dict, v: dict, cid: str, atype: str) -> dict:
         out["lv"] = p["lv"]
     if p.get("input"):
         out["input"] = p["input"]
+        if p["input"].get("mode") == "photo":
+            out["photo"] = True     # 사진 제출 · 자동 채점 없음(rubric 은 grade 에)
     if v.get("think_hint"):
         out["think"] = v["think_hint"]
     if v.get("wrong"):
@@ -158,6 +160,8 @@ def chain_vers(p: dict) -> list[list[dict]]:
             q = st.get("q", "")
             if si == 0 and v.get("ctx"):
                 q = f"{v['ctx']} {q}"
+            if t == "choice" and st.get("ch") and "①" in q:
+                q = q[:q.index("①")].rstrip()   # 보기는 ch 로만(앱에서 두 번 보이지 않게)
             it = {"type": t, "q": q, "ch": list(st.get("ch") or []) if t == "choice" else [],
                   "sol": st.get("sol") or v.get("sol") or "", "label": st.get("label", ""), "id": p["id"], "v": v.get("v")}
             if t == "choice":
@@ -171,6 +175,8 @@ def chain_vers(p: dict) -> list[list[dict]]:
                     it["parts"] = parts
                 else:
                     it["a"] = "|".join(_uniq([st.get("a", "")] + list(st.get("acc") or [])))
+            if st.get("why"):
+                it["why"] = st["why"]
             if v.get("ctx"):
                 it["ctx"] = v["ctx"]
             it["say"] = step_say(st.get("q", ""), st)
