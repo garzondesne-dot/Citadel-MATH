@@ -18,22 +18,22 @@ p{margin:0;color:#c0262d;font-size:14px}small{color:#6b6673}</style></head><body
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    // 블라인드 심사(2027-01-29 발표)까지 검색 차단. TODO(발표 뒤 공개할 때): 이 줄과 noindex 를 빼기.
-    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', {headers: {'content-type': 'text/plain'}});
-    if (!env.SITE_PASSWORD) return new Response('비밀번호가 아직 설정되지 않았어요', {status: 503});
+    // 검색 차단. TODO(2027-01-29 이후 공개 전환): 이 줄과 noindex 를 빼기.
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', {headers: {'content-type': 'text/plain', 'x-robots-tag': 'noindex, nofollow'}});
+    if (!env.SITE_PASSWORD) return new Response('비밀번호가 아직 설정되지 않았어요', {status: 503, headers: {'x-robots-tag': 'noindex, nofollow'}});
     const good = await token(env.SITE_PASSWORD);
     if (url.pathname === '/__login' && req.method === 'POST') {
       const pw = String((await req.formData()).get('pw') || '');
       if (!same(await token(pw), good)) { await new Promise(r => setTimeout(r, 800)); return page('비밀번호가 달라요'); }
       return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': `${COOKIE}=${good}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`}});
     }
-    if (url.pathname === '/__logout') return new Response(null, {status: 303, headers: {location: '/', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0`}});
+    if (url.pathname === '/__logout') return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0`}});
     const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(COOKIE + '='));
     if (!c || !same(c.slice(COOKIE.length + 1), good)) return page();
     let key = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
     if (key.endsWith('/')) key += 'index.html';
     const {value, metadata} = await env.FILES.getWithMetadata(key, {type: 'stream', cacheTtl: 300});
-    if (!value) return new Response('없는 파일이에요', {status: 404});
+    if (!value) return new Response('없는 파일이에요', {status: 404, headers: {'x-robots-tag': 'noindex, nofollow'}});
     return new Response(value, {headers: {'content-type': metadata?.ct || 'application/octet-stream',
       'cache-control': key === 'index.html' ? 'no-cache' : 'private, max-age=3600', 'x-robots-tag': 'noindex, nofollow'}});
   }
