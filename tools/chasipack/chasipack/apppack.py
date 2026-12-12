@@ -68,6 +68,18 @@ def _norm_minus(s: str) -> str:
     return str(s).replace("−", "-").strip()
 
 
+def _elems_acc(o: dict, setlike: bool) -> list[str]:
+    """원소 목록(elems) 답: 순서 무관(set)이면 모든 순서, 아니면(seq) 그 순서만 · 「, 」「,」 두 꼴.
+    옛 앱은 글 답을 「|」로 이은 것 중 하나와 같으면 정답이라 이렇게 펼침(4개 넘으면 쓴 순서만)."""
+    el = [str(x).strip() for x in (o.get("elems") or []) if str(x).strip()]
+    if not el:
+        return []
+    import itertools
+    orders = list(itertools.permutations(el)) if setlike and len(el) <= 4 else [tuple(el)]
+    return [sep.join(_norm_minus(x) for x in od) for od in orders for sep in (", ", ",")] + \
+           [sep.join(od) for od in orders for sep in (", ", ",")]
+
+
 def _uniq(xs):
     out = []
     for x in xs:
@@ -109,7 +121,8 @@ def item(p: dict, v: dict, cid: str, atype: str) -> dict:
     elif atype == "blanks":
         out["a"] = ",".join(_norm_minus(x.get("a", "")) for x in v["parts"])
     else:
-        out["a"] = "|".join(_uniq([v.get("a", "")] + list(v.get("acc") or []) + list(v.get("acc_alt") or [])))
+        setlike = (p.get("input") or {}).get("mode") == "set" or v.get("mode") == "set"
+        out["a"] = "|".join(_uniq([v.get("a", "")] + list(v.get("acc") or []) + list(v.get("acc_alt") or []) + _elems_acc(v, setlike)))
     # 덧칸 · 원본 꼬리 (앱이 모르면 무시)
     out["id"] = p["id"]
     out["v"] = v.get("v")
@@ -174,7 +187,7 @@ def chain_vers(p: dict) -> list[list[dict]]:
                     it["a"] = " · ".join(_norm_minus(x.get("a", "")) for x in parts)
                     it["parts"] = parts
                 else:
-                    it["a"] = "|".join(_uniq([st.get("a", "")] + list(st.get("acc") or [])))
+                    it["a"] = "|".join(_uniq([st.get("a", "")] + list(st.get("acc") or []) + _elems_acc(st, st.get("mode") == "set")))
             # 근거(why) 글은 sol 에 이미 있음 — 옛 앱은 단계 why 를 객체로만 받아 글이면 막으므로 넣지 않음
             if v.get("ctx"):
                 it["ctx"] = v["ctx"]
