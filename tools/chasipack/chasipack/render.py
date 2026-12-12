@@ -112,7 +112,7 @@ body{font-family:'PretendardCP','Pretendard','CPMath','CPMathK','Noto Color Emoj
 .fr>.de{padding:.04em .18em 0}
 .fr>.sl{position:absolute;left:0;top:50%;width:1px;height:1px;overflow:hidden;color:transparent;font-size:1px}
 .fr .fr{font-size:.86em}
-.sq{white-space:nowrap}.sq>.sqb{display:inline-block;border-top:.07em solid currentColor;padding:.06em .05em 0;margin-left:-.05em}
+.sq{white-space:nowrap}.sq>.sqb{display:inline-block;border-top:.07em solid currentColor;padding:.02em .05em 0;margin-left:-.04em;line-height:1.1}
 .blk{break-inside:avoid;page-break-inside:avoid;border-top:1.3px solid #222;padding:1.6mm 0 1.4mm;margin:0 0 3.2mm}
 .bh{display:flex;align-items:center;gap:2.4mm;font-weight:800;font-size:11.2pt;margin-bottom:1.4mm}
 .bh .sub{font-weight:400;font-size:8.6pt;color:#666}
