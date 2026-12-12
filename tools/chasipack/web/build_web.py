@@ -1,0 +1,51 @@
+"""웹 화면(아티팩트) 묶음 만들기: python web/build_web.py <문항JSON 폴더> <out 폴더>
+
+out/ index.html · py/chasipack/*.py(엔진 그대로) · data/books.json(방 목록) · data/<판 폴더>.json · sprites/*.png
+"""
+import json, os, shutil, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+PKG = os.path.join(HERE, "..")
+sys.path.insert(0, PKG)
+from chasipack import source, webapi, dungeon  # noqa: E402
+
+src, out = sys.argv[1], sys.argv[2]
+REPO = os.path.abspath(os.path.join(PKG, "..", ".."))
+shutil.rmtree(out, ignore_errors=True)
+os.makedirs(os.path.join(out, "data")); os.makedirs(os.path.join(out, "sprites")); os.makedirs(os.path.join(out, "py", "chasipack", "data"))
+shutil.copy(os.path.join(HERE, "index.html"), out)
+for f in os.listdir(os.path.join(PKG, "chasipack")):
+    if f.endswith(".py"):
+        shutil.copy(os.path.join(PKG, "chasipack", f), os.path.join(out, "py", "chasipack", f))
+shutil.copy(os.path.join(PKG, "chasipack", "data", "dungeons.json"), os.path.join(out, "py", "chasipack", "data"))
+
+st = source.load(src)
+idx = json.loads(webapi.rooms_index(src))
+NAMES = {"M1": "중학교 수학 1", "M2": "중학교 수학 2", "M3": "중학교 수학 3", "C1": "공통수학 1", "C2": "공통수학 2"}
+books = {}
+for fl, fs in st.floors.items():
+    b = fl[:2]
+    data = json.load(open(os.path.join(src, fs.folder, fs.file), encoding="utf-8"))
+    for r in data.get("rooms", []):          # 드라이브 파일 id 는 웹에 싣지 않음
+        if isinstance(r.get("src"), dict):
+            r["src"].pop("drive_id", None)
+    json.dump(data, open(os.path.join(out, "data", fs.folder + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    bk = books.setdefault(b, {"id": b, "name": NAMES[b], "files": [], "floors": []})
+    bk["files"].append({"folder": fs.folder, "file": fs.file, "size": os.path.getsize(os.path.join(out, "data", fs.folder + ".json"))})
+    any_room = st.rooms[[r for r in st.order if r.startswith(fl + "-")][0]]
+    bk["floors"].append({"id": fl, "name": any_room.get("floor", fl), "rooms": [x for x in idx if x["id"].startswith(fl + "-")]})
+pyfiles = sorted(f for f in os.listdir(os.path.join(out, "py", "chasipack")) if f.endswith(".py"))
+json.dump(pyfiles, open(os.path.join(out, "data", "py.json"), "w"))
+json.dump({"books": [books[k] for k in ("M1", "M2", "M3", "C1", "C2") if k in books]},
+          open(os.path.join(out, "data", "books.json"), "w", encoding="utf-8"), ensure_ascii=False)
+
+from PIL import Image  # noqa: E402
+T = dungeon.table()
+sheets = [(d["src"], d["cell"], d["rows"]) for d in T["dungeons"].values()] + [(b["src"], b["cell"], b["rows"]) for b in T["bossSheets"].values()]
+for path, c, rows in sheets:
+    im = Image.open(os.path.join(REPO, path)).convert("RGBA")
+    base = os.path.splitext(os.path.basename(path))[0]
+    for r in range(rows):
+        cell = im.crop((0, r * c, c, r * c + c))
+        cell.save(os.path.join(out, "sprites", f"{base}-{r}.webp"), "WEBP", lossless=True)
+tot = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
+print("파일", sum(len(fs) for _, _, fs in os.walk(out)), "개 ·", round(tot / 1e6, 1), "MB")
