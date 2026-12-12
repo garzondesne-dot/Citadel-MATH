@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+from . import mathfmt
 import re
 
 SCHEMA = "moduui-dungeon.pack/1.0"
@@ -281,4 +282,26 @@ def build(pack: dict, store) -> dict:
         "src": pack["src"],
         "rooms": pack["rooms"],
     }
+    add_tex(out)
+    out["math"] = "tex-katex-v1"
     return out
+
+
+# 수식 칸: 보이는 글에 분수 · 순환소수가 있으면 같은 이름 + "Tex" 칸을 더함(원래 칸은 그대로 → 옛 앱도 깨지지 않음).
+# 앱은 xxxTex 가 있으면 그것을 KaTeX 로 그림($…$ 안만 수식). 정답 칸(a)은 학생 입력과 맞춰야 하므로 손대지 않음.
+TEX_KEYS = {"q", "sol", "say", "ctx", "title", "why", "think", "goal", "text", "label", "hint", "pre", "post"}
+
+
+def add_tex(o):
+    if isinstance(o, dict):
+        for k in list(o):
+            v = o[k]
+            if k in TEX_KEYS and isinstance(v, str) and mathfmt.has_math(v):
+                o[k + "Tex"] = mathfmt.tex(v)
+            elif k == "ch" and isinstance(v, list) and any(isinstance(x, str) and mathfmt.has_math(x) for x in v):
+                o["chTex"] = [mathfmt.tex(x) if isinstance(x, str) else x for x in v]
+            else:
+                add_tex(v)
+    elif isinstance(o, list):
+        for x in o:
+            add_tex(x)

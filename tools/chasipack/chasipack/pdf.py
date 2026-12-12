@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import zipfile
 
+from . import mathfmt
 from .render import plain
 
 
@@ -42,7 +43,7 @@ def _f(level, code, msg, where=""):
 
 
 def _squash(s: str) -> str:
-    return re.sub(r"\s+", "", plain(s))
+    return re.sub(r"\s+", "", mathfmt.plain(plain(s)))
 
 
 def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[list[dict], dict]:
@@ -84,6 +85,16 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
         want = _squash(re.sub(r"\d\u0307", "", str(p["text"] or "")))  # 점 찍은 숫자는 PDF 글 순서에서 따로 빠짐
         want = re.sub(r"\[\[(.*?)\]\]", lambda m: re.sub(r"[,;]", "", m.group(1)), want)   # 행렬은 표로 그림
         want = want.replace("**", "")
+        if want and want not in full and "/" in want:
+            # 쌓은 분수: PDF 글 순서에서 분자 · 분모가 따로 빠짐 → 분수 밖 글 조각과 분자 · 분모가 모두 있으면 통과
+            def pieces(nodes):
+                for n in nodes:
+                    if isinstance(n, str): yield n
+                    else: yield from pieces(n[1]); yield from pieces(n[2])
+            raw = plain(re.sub(r"\d\u0307", "", str(p["text"] or "")))
+            ps = [re.sub(r"\s+", "", x).strip("(){}") for x in pieces(mathfmt.parse(raw))]
+            if all(x in full for x in ps if x):
+                continue
         if want and want not in full:
             # 그림 · 행렬 · 위첨자 줄바꿈 등으로 이어지지 않을 때: 70% 앞부분이라도
             head = want[: max(8, int(len(want) * .7))]
