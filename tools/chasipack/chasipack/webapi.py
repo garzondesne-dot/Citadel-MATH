@@ -38,7 +38,7 @@ def rooms_index(root: str) -> str:
             k = p.get("mon") or 0
             m = mons.setdefault(k, {"no": k, "sec": p.get("sec"), "form": p.get("form", ""), "items": []})
             m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""),
-                               "q": checks.print_text(p)[:90]})
+                               "q": checks.print_text(p)[:90], "qh": _qh(checks.print_text(p))})
         out.append({"id": rid, "title": r.get("title", ""), "castle": st.is_castle(rid),
                     "mons": [mons[k] for k in sorted(mons)],
                     "extra": [p["id"] for p in r["problems"] if p.get("sec") == "extra"],
@@ -107,6 +107,16 @@ def run(text: str, root: str, history_json: str = "{}") -> str:
     return json.dumps(res, ensure_ascii=False)
 
 
+def _qh(t: str, n: int = 90) -> str:
+    """목록용 한 줄: 분수를 위아래로 쌓은 HTML (길면 자름, 굵게 표시 뺌)."""
+    from .render import fmt
+    t = (t or "").replace("**", "")
+    if len(t) > n:
+        cut = t.rfind(" ", 0, n)
+        t = t[:cut if cut > 40 else n] + "…"
+    return fmt(t)
+
+
 def lesson_info(text: str, root: str) -> str:
     """고른 차시의 🌊 파도 후보와 추천(화면 4단계)."""
     st = store(root)
@@ -127,7 +137,7 @@ def lesson_info(text: str, root: str) -> str:
         cands.append({"id": c["id"], "scope": c["scope"], "lv": c["lv"], "min": c["min"],
                       "open": f"{UNIT.get(lfl, lfl).split(' · ')[0]} {lno}차시 「{lesson_name(st.rooms[lr].get('title', ''))}」",
                       "unit": UNIT.get(fl, fl), "castle": c["room"].split("-")[-1],
-                      "q": checks.print_text(p)[:100]})
+                      "q": checks.print_text(p)[:100], "qh": _qh(checks.print_text(p))})
     return json.dumps({"cands": cands, "rec": pack.get("wave", []),
                        "groups": [{"label": g["label"], "wave": bool(g.get("wave"))} for g in pack.get("groups", [])]},
                       ensure_ascii=False)

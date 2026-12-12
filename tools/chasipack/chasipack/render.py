@@ -16,7 +16,7 @@ import os
 import json
 import re
 
-from . import figsvg
+from . import figsvg, mathfmt
 from .checks import ANSWER_ONLY, print_text
 
 HERE = os.path.dirname(__file__)
@@ -31,7 +31,7 @@ def esc(s) -> str:
 
 def fmt(s: str) -> str:
     """원본 글 → HTML: **굵게** · 순환소수 점(U+0307) · 행렬 [[a, b; c, d]]."""
-    t = esc(s)
+    t = mathfmt.html(esc(s))
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"(\d)̇", r'<span class="rd">\1</span>', t)
 
@@ -101,10 +101,18 @@ CSS = """
 @font-face{font-family:'PretendardCP';src:{fontreg}local('Pretendard'),local('Pretendard Regular');font-weight:400}
 @font-face{font-family:'PretendardCP';src:{fontbold}local('Pretendard Bold'),local('Pretendard-Bold');font-weight:700}
 @font-face{font-family:'PretendardCP';src:{fontxbold}local('Pretendard ExtraBold'),local('Pretendard-ExtraBold');font-weight:800}
+@font-face{font-family:'CPMath';src:{fontmath}local('DejaVu Sans');unicode-range:U+2200-22FF,U+2190-21FF,U+2150-215F,U+1D00-1DBF,U+2715,U+2016,U+27C2,U+2032-2033}
+@font-face{font-family:'CPMathK';src:{fontmathk}local('WenQuanYi Zen Hei');unicode-range:U+3200-32FF,U+2460-24FF,U+6642}
 @page{size:A4;margin:11mm 12mm 13mm 12mm;@bottom-center{content:counter(page) " / " counter(pages);font:8pt 'PretendardCP';color:#888}}
 *{box-sizing:border-box}
-body{font-family:'PretendardCP','Pretendard','Noto Color Emoji','Segoe UI Emoji',sans-serif;font-size:10.3pt;line-height:1.55;color:#1c1c1e;margin:0}
+body{font-family:'PretendardCP','Pretendard','CPMath','CPMathK','Noto Color Emoji','Segoe UI Emoji',sans-serif;font-size:10.3pt;line-height:1.55;color:#1c1c1e;margin:0}
 .mk{color:#fff;font-size:1px;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;margin:0 .1em;font-size:.94em;position:relative}
+.fr>.nu{border-bottom:.08em solid currentColor;padding:0 .18em .04em}
+.fr>.de{padding:.04em .18em 0}
+.fr>.sl{position:absolute;left:0;top:50%;width:1px;height:1px;overflow:hidden;color:transparent;font-size:1px}
+.fr .fr{font-size:.86em}
+.sq{white-space:nowrap}.sq>.sqb{display:inline-block;border-top:.07em solid currentColor;padding:.06em .05em 0;margin-left:-.05em}
 .blk{break-inside:avoid;page-break-inside:avoid;border-top:1.3px solid #222;padding:1.6mm 0 1.4mm;margin:0 0 3.2mm}
 .bh{display:flex;align-items:center;gap:2.4mm;font-weight:800;font-size:11.2pt;margin-bottom:1.4mm}
 .bh .sub{font-weight:400;font-size:8.6pt;color:#666}
@@ -172,8 +180,10 @@ def _font_css(font_dir: str | None) -> str:
                 if os.path.exists(p):
                     return "url('file:///" + os.path.abspath(p).replace("\\", "/").lstrip("/") + "'),"
         return ""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+    m = lambda n: "" if not font_dir else "url('file:///" + os.path.join(here, n + ".ttf").replace("\\", "/").lstrip("/") + "'),"
     return (CSS.replace("{fontreg}", u("Pretendard-Regular")).replace("{fontbold}", u("Pretendard-Bold"))
-            .replace("{fontxbold}", u("Pretendard-ExtraBold")))
+            .replace("{fontxbold}", u("Pretendard-ExtraBold")).replace("{fontmath}", m("CPMath")).replace("{fontmathk}", m("CPMathK")))
 
 
 def _page(title: str, body: str, font_dir) -> str:
@@ -206,7 +216,8 @@ def _items_html(rows: list[dict], two: bool) -> str:
         space = ""
         if not two and r["tag"] in ("계산", "서술"):
             space = '<div class="space"></div>'
-        out.append(f'<div class="it">{pre}<span class="n">{esc(r["num"])}</span>{lv}{fmt(t)}{ans if two or r["tag"] not in ("계산", "서술") else ""}{post}{fig}{space}</div>')
+        did = f' data-id="{esc(r["id"])}"' if r.get("id") else ""
+        out.append(f'<div class="it"{did}>{pre}<span class="n">{esc(r["num"])}</span>{lv}{fmt(t)}{ans if two or r["tag"] not in ("계산", "서술") else ""}{post}{fig}{space}</div>')
     return f'<div class="{"two" if two else "one"}">' + "".join(out) + "</div>"
 
 
@@ -256,7 +267,7 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                 if bk.get("show_check") and c.get("check"):
                     ck = f'<div class="ck">✔ 개념 체크 · {fmt(c["check"]["t"])} <span class="ans">( ○ / ✕ )</span></div>'
                     printed.append({"id": c["check"]["id"], "text": c["check"]["t"], "block": bno})
-                cs.append(f'<div class="cc"><div class="t">📘 {esc(c["title"])}</div>'
+                cs.append(f'<div class="cc"><div class="t">📘 {fmt(c["title"])}</div>'
                           f'<div class="e">💬 {fmt(c.get("easy", ""))}</div>{ck}</div>')
             h = '<div class="bh">📘 오늘의 개념</div><div class="two">' + "".join(cs) + "</div>"
         elif k in ("monster", "extra"):
@@ -264,7 +275,7 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
             rows = []
             for s in g["subs"]:
                 t = _sub_text(g, s)
-                rows.append({"num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("tag"),
+                rows.append({"id": s["p"]["id"], "num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("tag"),
                              "fig": s["p"]["vers"][0].get("fig")})
                 printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
@@ -280,8 +291,8 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                             r["fig"] = None
             instr = f'<div class="instr">{fmt(g["instr"])}</div>' if g.get("instr") else ""
             instr += shared
-            kn = f' <span class="sub">{esc(g["kind_name"])}</span>' if g.get("kind_name") else ""
-            h = (f'<div class="bh">{sprite(g.get("print"))}{esc(g["title"])}{kn}</div>' + instr + _items_html(rows, two))
+            kn = f' <span class="sub">{fmt(g["kind_name"])}</span>' if g.get("kind_name") else ""
+            h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}</div>' + instr + _items_html(rows, two))
         elif k == "soraid":
             g = bk["g"]
             p = g["subs"][0]["p"]
@@ -293,7 +304,7 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                 trs.append(f'<tr><td class="q"><b>{esc(st.get("label", ""))}</b> {fmt(st.get("q", ""))}{ch}</td><td class="a"></td></tr>')
                 printed.append({"id": p["id"], "text": st.get("q", ""), "block": bno})
             fig = figsvg.render(v0.get("fig"))
-            h = (f'<div class="bh">{sprite(g.get("print"))}{esc(g["title"])} <span class="sub">⛰ 산 · 단계마다 나의 풀이</span>'
+            h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">⛰ 산 · 단계마다 나의 풀이</span>'
                  f'<span class="hp">{p.get("lv", "")}</span></div>{fig}<table class="sr">' + "".join(trs) + "</table>")
         elif k == "boss":
             dn = pack["dungeon"]
@@ -318,7 +329,8 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
                  + _items_html(rows, two))
         elif k == "memo":
             h = '<div class="memo">✏ 풀이 · 메모</div>'
-        blocks_html.append(f'<div class="blk">{mk(bno)}{h}{mk(bno, True)}</div>')
+        dk = k + ("-wave" if isinstance(bk.get("g"), dict) and bk["g"].get("wave") else "")
+        blocks_html.append(f'<div class="blk" data-k="{dk}">{mk(bno)}{h}{mk(bno, True)}</div>')
     return _page(f"{pack['id']} 학습지", "".join(blocks_html), font_dir), printed
 
 
