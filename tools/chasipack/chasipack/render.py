@@ -366,9 +366,9 @@ def answers(pack: dict, font_dir=None) -> str:
             v = g["subs"][0]["p"]["vers"][0]
             for st in v.get("steps", []):
                 a = st.get("a", "")
-                if st.get("mode") == "choice" and str(a).isdigit() and st.get("ch"):
-                    a = st["ch"][int(a)]
-                out.append(row(f"{g['label']} {st.get('label', '')}", str(a), ""))
+                if st.get("mode") == "choice" and str(a).isdigit() and st.get("ch") and int(a) < len(st["ch"]):
+                    a = "①②③④⑤⑥"[int(a)] + " " + st["ch"][int(a)]
+                out.append(row(f"{g['label']} {st.get('label', '')}", str(a), ("💡 " + st["why"]) if st.get("why") else ""))
         elif k == "boss":
             for i, b in enumerate(bk["items"], 1):
                 v = b["b"]["vers"][0]
