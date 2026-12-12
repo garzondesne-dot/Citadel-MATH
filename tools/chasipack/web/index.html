@@ -114,7 +114,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
   <div id="view"><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기가 여기에 나옵니다</div></div><div id="paperhost"></div></div>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="pyodide/pyodide.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -153,11 +153,16 @@ async function boot() {
 async function startEngine() {
   try {
     setEng('파이썬 조립기 내려받는 중…', .05);
-    py = await loadPyodide();
+    const base = new URL('pyodide/', location.href).href;
+    // 아티팩트는 zip 파일을 받지 않아 표준 라이브러리를 base64 글로 싣고, 여기서 풀어 blob 주소로 넘김
+    const b64 = await (await fetch(base + 'python_stdlib.b64.txt')).text();
+    const bin = Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));
+    py = await loadPyodide({indexURL: base, stdLibURL: URL.createObjectURL(new Blob([bin], {type: 'application/zip'}))});
     setEng('조립기 코드 올리는 중…', .5);
     const files = await (await fetch('data/py.json')).json();
     py.FS.mkdirTree('/eng/chasipack/data'); py.FS.mkdirTree('/src');
-    for (const f of files) py.FS.writeFile('/eng/chasipack/' + f, await (await fetch('py/chasipack/' + f)).text());
+    const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); };
+    for (const f of files) py.FS.writeFile('/eng/chasipack/' + f, await get('py/chasipack/' + f.replace(/\.py$/, '.txt')));
     py.FS.writeFile('/eng/chasipack/data/dungeons.json', await (await fetch('py/chasipack/data/dungeons.json')).text());
     await py.runPythonAsync(`import sys\nsys.path.insert(0,'/eng')\nfrom chasipack import webapi, render\nrender.SPRITE_URL = lambda i: 'sprites/' + i['src'].rsplit('/',1)[-1].rsplit('.',1)[0] + '-' + str(i['row']) + '.webp'`);
     setEng('조립기 준비됨', 1); $('#make').disabled = false;
@@ -265,6 +270,7 @@ async function make(goOn) {
     S.res = JSON.parse(out); S.res.cmd = cmd;
     if (S.res.status === 'done') { for (const r of S.res.rooms) hist[r] = {dungeon: S.res.dungeon_id, seed: S.res.seed, counts: S.res.rooms.length === 1 ? S.res.counts : null}; try { localStorage.setItem('chasipack-history', JSON.stringify(hist)); } catch (e) {} }
     drawResult();
+    if (matchMedia('(max-width:900px)').matches) $('#out').scrollIntoView({behavior: 'smooth'});
   } catch (e) { S.res = {status: 'failed', findings: [{level: '⛔', code: 'ERR', msg: String(e.message || e).slice(-600)}], report: ''}; drawResult(); }
   btn.disabled = false; btn.textContent = '만들기';
 }
