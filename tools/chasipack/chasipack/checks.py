@@ -295,8 +295,15 @@ def run(store, pack: dict, history: dict) -> list[dict]:
 def print_text(p: dict) -> str:
     """학습지에 찍을 글. 원고 글(ws)이 다른 칸(개념 n · 몬스터 n · 위의 표 …)을 가리키면
     혼자 풀리게 다듬은 판 0 글(q)을 쓰고, 보기(①…)만 원고 글에서 붙임."""
-    q = (p.get("vers") or [{}])[0].get("q", "")
+    v0 = (p.get("vers") or [{}])[0]
+    q = v0.get("q", "")
     ws = p.get("ws") or q
+    # 문항 JSON 변환 때 ws 끝에 붙은 「[① … ④ …]」: 선택형이 아닌 문항엔 다음 문항 보기가 잘못 붙은 것,
+    # 선택형인데 본문에 이미 ①…이 있으면 중복 → 지움. 선택형인데 본문에 보기가 없을 때만 괄호 없이 살림.
+    m = re.search(r"\s*\[(①[^\]]*)\]\s*$", ws)
+    if m:
+        body = ws[:m.start()].rstrip()
+        ws = body + " " + m.group(1) if v0.get("ch") and "①" not in body else body
     if not q or ws == q:
         return ws
     pats = BAN_ALONE + [r"몬스터\s*\d"]
