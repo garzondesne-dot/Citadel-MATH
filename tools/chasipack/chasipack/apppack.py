@@ -13,6 +13,55 @@ import re
 SCHEMA = "moduui-dungeon.pack/1.0"
 INT_RE = re.compile(r"^-?\d+$")
 
+# 앱 「팩 올리기」 검사(TeacherApp: theme = 빈칸 또는 themes.dungeons 의 열쇠)가 받는 배경 id.
+# 앱 v1.1 b254 까지는 rd-d01~d12 가 화면(Ix)에는 있지만 팩 검사 표(themes.dungeons)에는 없음
+# → 「던전 배경 rd-dNN 이 도감에 없어요」 ⛔. 앱이 지침(tools/chasipack/docs-app-theme-guide.md)대로 고쳐지면
+# APP_RD_THEMES = True 로 바꾸면 rd-dNN 을 그대로 씀.
+APP_RD_THEMES = False
+APP_THEMES = {"01-burrow", "02-deep-forest", "04-mine", "05-ruins", "06-frost", "07-volcano",
+              "11-keyvault", "12-skygarden", "14-chainmine", "15-ridge", "16-twinworks", "17-mirror"}
+# rd 던전 → 지금 앱 배경 중 그림이 가장 닮은 것 (눈으로 맞춤)
+RD_FALLBACK = {"rd-d01": "02-deep-forest", "rd-d02": "07-volcano", "rd-d03": "06-frost",
+               "rd-d04": "05-ruins", "rd-d05": "04-mine", "rd-d06": "02-deep-forest",
+               "rd-d07": "16-twinworks", "rd-d08": "11-keyvault", "rd-d09": "17-mirror",
+               "rd-d10": "11-keyvault", "rd-d11": "12-skygarden", "rd-d12": "01-burrow"}
+
+
+def app_theme(bg: str) -> str:
+    if APP_RD_THEMES or bg in APP_THEMES:
+        return bg
+    return RD_FALLBACK.get(bg, "01-burrow")
+
+
+BLANK_RE = re.compile(r"\(\s*[\u3000 ]*\s*\)|□")
+
+
+def step_say(q: str, st: dict) -> str:
+    """소레이드 단계의 「나의 풀이(say)」 한 줄 — 맞힌 뒤 학생 화면 풀이 기록에 쌓임.
+    빈칸 ( ) 이 있으면 그 단계 정답으로 채운 문장, 없으면 「물음 → 답」."""
+    parts = st.get("parts")
+    ans = [str(x.get("a", "")) for x in parts] if parts else [str(st.get("a", ""))]
+    ans = [a.replace("−", "-").strip() for a in ans]
+    if st.get("mode") == "choice" and st.get("ch"):
+        try:
+            ans = [str(st["ch"][int(st.get("a"))])]
+        except (ValueError, IndexError, TypeError):
+            pass
+    holes = BLANK_RE.findall(q)
+    if holes and len(holes) == len(ans):
+        it = iter(ans)
+        return BLANK_RE.sub(lambda m: next(it), q).strip()
+    q = q.strip()
+    if len(q) > 70:   # 긴 물음은 끝 문장부터 25자 넘을 때까지만 (괄호로 시작하는 꼬리는 앞 문장에 붙임)
+        sents = [x for x in re.split(r"(?<=[.?!])\s+(?!\()", q) if x]
+        keep = []
+        for x in reversed(sents):
+            keep.insert(0, x)
+            if len(" ".join(keep)) >= 25:
+                break
+        q = " ".join(keep)
+    return f"{q} → {' · '.join(ans)}"
+
 
 def _norm_minus(s: str) -> str:
     return str(s).replace("−", "-").strip()
@@ -123,6 +172,7 @@ def chain_vers(p: dict) -> list[list[dict]]:
                     it["a"] = "|".join(_uniq([st.get("a", "")] + list(st.get("acc") or [])))
             if v.get("ctx"):
                 it["ctx"] = v["ctx"]
+            it["say"] = step_say(st.get("q", ""), st)
             row.append(it)
         out.append(row)
     return out
@@ -190,7 +240,7 @@ def build(pack: dict, store) -> dict:
         "schema": SCHEMA,
         "id": pack["id"], "no": no, "title": pack["title"], "unit": pack["floor"],
         "goal": " / ".join(pack["goal"]) if pack["goal"] else "",
-        "theme": pack["dungeon"]["theme"],
+        "theme": app_theme(pack["dungeon"]["theme"]),
         "steps": steps, "mons": mons, "boss": boss,
         "img": [], "video": [], "pct": 100,
         "keys": keys, "ox": ox,

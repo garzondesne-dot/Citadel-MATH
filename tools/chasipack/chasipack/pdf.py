@@ -177,7 +177,14 @@ def check_app(app: dict, pack: dict) -> list[dict]:
                 out.append(_f("⚠", "W4", f"{where} {it.get('id')} 판 {it.get('v')} sol 없음"))
             if len(str(it.get("sol", ""))) > 90:
                 out.append(_f("ℹ", "W4", f"{where} {it.get('id')} 판 {it.get('v')} sol {len(it['sol'])}자(90자 권장)"))
+    from .apppack import APP_RD_THEMES, APP_THEMES
+    th = app.get("theme", "")
+    if th and th not in APP_THEMES and not (APP_RD_THEMES and re.fullmatch(r"rd-d(0[1-9]|1[0-2])", th)):
+        out.append(_f("⛔", "W4", f"배경 theme 「{th}」 를 앱 팩 검사가 모름(도감에 없음)"))
     for mid, m in mons.items():
+        if m.get("chain"):
+            if not any(it.get("say") or it.get("why") for row in m["vers"] for it in row):
+                out.append(_f("⚠", "W4", f"{mid} 소레이드인데 나의 풀이(say) · 근거 줄(why) 없음"))
         types0 = [it["type"] for it in m["vers"][0]]
         for vi, row in enumerate(m["vers"]):
             scan(row, mid)
