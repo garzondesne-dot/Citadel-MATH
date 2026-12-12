@@ -57,14 +57,19 @@ def mk(n, end=False) -> str:
 _sprite_cache: dict = {}
 
 
+SPRITE_URL = None   # 웹 화면이 넣는 함수: info → 그림 주소
+
+
 def sprite(info: dict | None, size_mm=15) -> str:
     """몬스터 대기A 칸 한 장(정수 배 · nearest) + 룬 구슬 기호 (DG7)."""
     if not info:
         return ""
     path = os.path.join(REPO, info["src"])
-    if not os.path.exists(path):
-        return ""
     key = (path, info["row"])
+    if SPRITE_URL is not None:          # 웹 화면: 미리 잘라 둔 그림 파일을 씀
+        _sprite_cache[key] = SPRITE_URL(info)
+    elif not os.path.exists(path):
+        return ""
     if key not in _sprite_cache:
         try:
             from PIL import Image

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>차시팩 만들기</title>
+<meta name="claude:search" content="모두의 던전 차시팩 만들기 화면. 선생님이 권 · 층 · 방을 고르고 몬스터 문항과 입장 열쇠 · OX · 형성평가 보스 같은 기능을 켜고 끈 뒤 만들기를 누르면 학습지 · 정답 · 교사용 한 장 · 앱 팩을 조립하고 검사 결과와 함께 A4 미리보기로 보여 준다. 수업 학습지 생성기, 문제지 조립기, 워크시트 메이커와 비슷하다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#16141b);--panel:light-dark(#fbfaf7,#211e28);--ink:light-dark(#1d1b22,#ece8f2);--mute:light-dark(#6b6673,#a29cad);--line:light-dark(#d6d1c7,#3a3545);--deep:#123c48;--deep2:#0b2a33;--acc:#ff6b2c;--ok:#1d7a33;--warn:#a66b00;--bad:#c0262d;--chip:light-dark(#efece5,#2b2733)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,'Pretendard Variable',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--deep);color:#f4efe6;padding:18px max(16px,3vw) 16px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:#bcd3d8;font-size:15px}
+#eng{font-size:14px;color:#d9e8ea;display:flex;gap:10px;align-items:center}
+#eng .bar{width:140px;height:8px;background:#0b2a33;border-radius:4px;overflow:hidden}
+#eng .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:0;min-height:calc(100vh - 100px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#side{background:var(--panel);border-right:1px solid var(--line);padding:16px max(16px,2vw) 120px}
+section.s{padding:14px 0;border-bottom:1px solid var(--line)}
+section.s:last-child{border:0}
+.s h2{font-size:15px;margin:0 0 8px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.s h2 small{font-weight:400;color:var(--mute);font-size:13px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip)}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:0 10px}
+.rooms{display:grid;gap:4px;max-height:280px;overflow:auto;padding-right:4px}
+.room{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:var(--chip);min-height:44px;text-align:left;width:100%}
+.room[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+.room b{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);flex:none;width:3.6em}
+.room span{font-size:15px;line-height:1.3}
+.mon{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.mon>label{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--chip);font-weight:600;font-size:15px;min-height:44px}
+.mon ul{list-style:none;margin:0;padding:4px 10px 8px}
+.mon li label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0;line-height:1.35}
+.mon li .lv{flex:none;width:1.5em}
+.mon li .q{color:var(--mute)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--deep);flex:none;margin:1px 0 0}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.tg label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);min-height:44px;font-size:15px}
+#keybox{margin-top:8px;display:none}
+#keybox.on{display:block}
+#keylist{max-height:180px;overflow:auto;font-size:14px}
+#keylist label{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:8px 10px;font-size:16px;resize:vertical}
+.go{position:sticky;bottom:0;background:var(--panel);padding:12px 0 6px;display:flex;gap:8px}
+.go button{flex:1;min-height:52px;border:0;border-radius:12px;font-weight:800;font-size:18px}
+#make{background:var(--acc);color:#fff}
+#make:disabled{opacity:.55;cursor:progress}
+#reroll{flex:0 0 auto;background:var(--chip);border:1px solid var(--line)!important;font-size:15px!important;font-weight:600!important;padding:0 14px}
+#out{padding:16px max(16px,2vw) 40px;display:flex;flex-direction:column;gap:12px}
+#status{border-radius:14px;padding:14px 16px;background:var(--panel);border:1px solid var(--line)}
+#status h3{margin:0 0 4px;font-size:20px;line-height:1.25}
+#status.done{border-color:var(--ok)}#status.done h3{color:var(--ok)}
+#status.need_ok{border-color:var(--warn)}#status.need_ok h3{color:var(--warn)}
+#status.blocked,#status.failed{border-color:var(--bad)}#status.blocked h3,#status.failed h3{color:var(--bad)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.time{margin:10px 0 2px;height:14px;border-radius:7px;background:var(--chip);position:relative;overflow:hidden}
+.time i{position:absolute;inset:0 auto 0 0;background:var(--deep)}
+.time i.over{background:var(--warn)}
+.time u{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-weight:600}
+.acts button.pri{background:var(--deep);color:#fff;border-color:var(--deep)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{min-height:42px;padding:0 14px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--chip)}
+.tabs button[aria-selected=true]{background:#fff;color:#1d1b22;font-weight:700}
+#view{background:light-dark(#cfcac0,#0f0d13);border-radius:0 12px 12px 12px;padding:14px;overflow:auto;min-height:60vh}
+#paperhost{margin:0 auto}
+#find{background:var(--panel);border-radius:12px;padding:0;color:var(--ink);font-size:14px}
+#find table{width:100%;border-collapse:collapse}
+#find td,#find th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+#apptxt{white-space:pre;font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--panel);color:var(--ink);padding:12px;border-radius:12px;overflow:auto;max-height:70vh;margin:0}
+.empty{display:grid;place-items:center;text-align:center;color:#3d3a44;min-height:50vh;gap:10px;padding:20px}
+.empty img{width:128px;height:128px;image-rendering:pixelated}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>차시팩 만들기</h1><p>방을 고르고 기능을 켜고 끈 뒤 「만들기」 — 학습지 · 정답 · 교사용 한 장 · 앱 팩</p></div>
+  <div id="eng" aria-live="polite"><span id="engt">조립기 준비 중…</span><span class="bar"><i id="engb"></i></span></div>
+</header>
+<main>
+<aside id="side">
+  <section class="s"><h2>권</h2><div class="seg" id="books" role="group" aria-label="권"></div></section>
+  <section class="s"><h2>층 · 방 <label style="font-weight:400;font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pair">다음 방과 묶기</label></h2>
+    <select id="floor" aria-label="층"></select>
+    <div class="rooms" id="rooms" style="margin-top:8px"></div></section>
+  <section class="s"><h2>몬스터 · 문항 <small id="pickn"></small></h2><div id="mons"></div></section>
+  <section class="s"><h2>수준</h2><div class="seg" id="level" role="group" aria-label="수준">
+    <button data-v="mix" aria-pressed="true">🌱⚔🔥 섞음</button><button data-v="basic" aria-pressed="false">🌱 중심</button><button data-v="plus" aria-pressed="false">🔥 도전 더하기</button></div></section>
+  <section class="s"><h2>추가 기능</h2>
+    <div class="tg" id="boxes"></div>
+    <div id="keybox"><p class="note">🔑 입장 열쇠로 쓸 앞 방 문항 (앞 3방)</p><div id="keylist"></div></div>
+  </section>
+  <section class="s"><h2>던전 <small>몬스터 그림 · 보스</small></h2><select id="dun" aria-label="던전"></select></section>
+  <section class="s"><h2>명령 <small>고친 대로 만듦</small></h2><textarea id="cmd" aria-label="명령" spellcheck="false"></textarea>
+    <p class="note">채팅 명령 버전과 같은 문법입니다. 예) M1-1-02 몬스터 1,3 🌱 중심 +열쇠 던전 d05</p></section>
+  <div class="go"><button id="make" disabled>만들기</button><button id="reroll" title="같은 선택으로 OX · 던전 다시 뽑기">🎲 다시 뽑기</button></div>
+</aside>
+<div id="out">
+  <div id="status" class="idle"><h3>방을 고르고 「만들기」를 누르세요</h3><div class="meta" id="smeta">조립 · 검사 규칙은 채팅 명령 버전과 같은 코드(파이썬)를 이 화면에서 그대로 돌립니다.</div></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view"><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기가 여기에 나옵니다</div></div><div id="paperhost"></div></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BOXES = [['recall','🔁 전시 확인',true],['key','🔑 입장 열쇠',false],['ox_today','⭕ OX 오늘',true],['ox_past','⭕ OX 지난 방',false],['check','✔ 개념 체크',false],['boss','👑 형성평가 보스',true],['challenge','🔥 도전 문제',false],['memo','✏ 풀이 · 메모',true]];
+const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',challenge:'도전',memo:'메모'};
+const DUNS = [['auto','🎲 가장 덜 쓴 던전 (자동)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
+const S = {books:[], book:null, floor:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1, cmdEdited:false, res:null, tab:'worksheet', loaded:new Set()};
+BOXES.forEach(([k,,v]) => S.boxes[k] = v);
+let py = null, engReady = null;
+let hist = {};
+try { hist = JSON.parse(localStorage.getItem('chasipack-history') || '{}'); } catch (e) { hist = {}; }
+
+const allRooms = () => S.book ? S.book.floors.flatMap(f => f.rooms) : [];
+const roomById = id => allRooms().find(r => r.id === id);
+function setEng(t, p) { $('#engt').textContent = t; if (p != null) $('#engb').style.width = Math.round(p * 100) + '%'; }
+
+async function fetchBytes(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const rd = r.body.getReader(); const parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; onp && onp(n); }
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+
+async function boot() {
+  const books = await (await fetch('data/books.json')).json();
+  S.books = books.books;
+  $('#books').innerHTML = S.books.map(b => `<button data-b="${esc(b.id)}" aria-pressed="false">${esc(b.name)}</button>`).join('');
+  $('#boxes').innerHTML = BOXES.map(([k,t]) => `<label><input type="checkbox" id="bx-${k}" data-k="${k}" ${S.boxes[k]?'checked':''}>${esc(t)}</label>`).join('');
+  $('#dun').innerHTML = DUNS.map(([v,t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+  $('#emptyimg').src = 'sprites/d01-v1-0.webp';
+  pickBook('M1', 'M1-1-02');
+  engReady = startEngine();
+}
+
+async function startEngine() {
+  try {
+    setEng('파이썬 조립기 내려받는 중…', .05);
+    py = await loadPyodide();
+    setEng('조립기 코드 올리는 중…', .5);
+    const files = await (await fetch('data/py.json')).json();
+    py.FS.mkdirTree('/eng/chasipack/data'); py.FS.mkdirTree('/src');
+    for (const f of files) py.FS.writeFile('/eng/chasipack/' + f, await (await fetch('py/chasipack/' + f)).text());
+    py.FS.writeFile('/eng/chasipack/data/dungeons.json', await (await fetch('py/chasipack/data/dungeons.json')).text());
+    await py.runPythonAsync(`import sys\nsys.path.insert(0,'/eng')\nfrom chasipack import webapi, render\nrender.SPRITE_URL = lambda i: 'sprites/' + i['src'].rsplit('/',1)[-1].rsplit('.',1)[0] + '-' + str(i['row']) + '.webp'`);
+    setEng('조립기 준비됨', 1); $('#make').disabled = false;
+  } catch (e) { setEng('조립기를 못 불러옴: ' + e.message, 0); throw e; }
+}
+
+async function loadBookData(b) {
+  if (S.loaded.has(b.id)) return;
+  const total = b.files.reduce((a, f) => a + f.size, 0); let got = 0;
+  for (const f of b.files) {
+    let base = got;
+    const bytes = await fetchBytes('data/' + f.folder + '.json', n => setEng(`문항 JSON 받는 중 ${((base + n) / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`, (base + n) / total));
+    got += bytes.length;
+    py.FS.mkdirTree('/src/' + f.folder);
+    py.FS.writeFile('/src/' + f.folder + '/' + f.folder.replace(/-v[\d.]+$/, '') + '-all.json', bytes);
+  }
+  S.loaded.add(b.id); setEng('조립기 준비됨', 1);
+}
+
+function pickBook(id, room) {
+  S.book = S.books.find(b => b.id === id);
+  document.querySelectorAll('#books button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === id));
+  $('#floor').innerHTML = S.book.floors.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
+  const r = room ? roomById(room) : S.book.floors[0].rooms.find(x => !x.castle);
+  pickFloor(r.id.split('-').slice(0, 2).join('-'), r.id);
+}
+function pickFloor(fid, room) {
+  S.floor = S.book.floors.find(f => f.id === fid); $('#floor').value = fid;
+  $('#rooms').innerHTML = S.floor.rooms.filter(r => !r.castle).map(r => `<button class="room" data-r="${esc(r.id)}" aria-pressed="false"><b>${esc(r.id.split('-')[2])}방</b><span>${esc(r.title.replace(/^\S+방 · /, ''))}</span></button>`).join('');
+  S.rooms = [room || S.floor.rooms.find(r => !r.castle).id]; S.uncheck.clear(); S.keys.clear(); S.cmdEdited = false;
+  drawRooms();
+}
+function toggleRoom(id) {
+  const ids = S.floor.rooms.filter(r => !r.castle).map(r => r.id);
+  if (S.rooms.includes(id)) { if (S.rooms.length > 1) S.rooms = S.rooms.filter(x => x !== id); }
+  else if ($('#pair').checked && S.rooms.length === 1 && Math.abs(ids.indexOf(S.rooms[0]) - ids.indexOf(id)) === 1) S.rooms = [S.rooms[0], id].sort();
+  else S.rooms = [id];
+  S.uncheck.clear(); S.cmdEdited = false; drawRooms();
+}
+function drawRooms() {
+  document.querySelectorAll('#rooms .room').forEach(b => b.setAttribute('aria-pressed', S.rooms.includes(b.dataset.r)));
+  const SEC = {soraid:'⛰ 소레이드', m1:'몬스터', m2:'몬스터', m3:'몬스터', m4:'몬스터', m5:'몬스터'};
+  $('#mons').innerHTML = S.rooms.map(rid => {
+    const r = roomById(rid);
+    const ms = [...r.mons.filter(m => m.sec !== 'soraid'), ...r.mons.filter(m => m.sec === 'soraid')];
+    return (S.rooms.length > 1 ? `<p class="note"><b>${esc(r.title)}</b></p>` : '') + ms.map(m => {
+      const all = m.items.every(i => !S.uncheck.has(i.id));
+      const nm = m.sec === 'soraid' ? SEC.soraid : `몬스터 ${m.no}`;
+      return `<div class="mon"><label><input type="checkbox" data-mon="${esc(rid)}|${m.no}" ${all ? 'checked' : ''}>${esc(nm)} · ${esc(m.form.replace(/^소레이드\s*·\s*/, ''))}</label><ul>` +
+        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span><b>${esc(i.id.split('-').pop())}</b> <span class="q">${esc(i.q.replace(/\*\*/g, ''))}</span></span></label></li>`).join('') + '</ul></div>';
+    }).join('');
+  }).join('');
+  drawKeys(); updCmd();
+}
+function drawKeys() {
+  $('#keybox').classList.toggle('on', S.boxes.key);
+  if (!S.boxes.key) return;
+  const ids = allRooms().filter(r => !r.castle).map(r => r.id); const i0 = ids.indexOf(S.rooms[0]);
+  const prev = ids.slice(Math.max(0, i0 - 3), i0).reverse();
+  $('#keylist').innerHTML = prev.length ? prev.map(rid => { const r = roomById(rid);
+    return `<p class="note"><b>${esc(r.title)}</b></p>` + r.mons.filter(m => m.sec !== 'soraid').flatMap(m => m.items).map(i => `<label><input type="checkbox" data-key="${esc(i.id)}" ${S.keys.has(i.id) ? 'checked' : ''}><span>${esc(i.lv)} <b>${esc(i.id.split('-').slice(2).join('-'))}</b> ${esc(i.q.replace(/\*\*/g, '').slice(0, 60))}</span></label>`).join(''); }).join('')
+    : '<p class="note">이 권의 첫 방이라 앞 방이 없습니다.</p>';
+}
+function buildCmd() {
+  const w = [];
+  const rs = S.rooms.slice().sort();
+  w.push(rs.length > 1 ? `${rs[0]}~${rs[rs.length - 1].split('-')[2]}` : rs[0]);
+  const rooms = rs.map(roomById);
+  const anyUn = rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id))));
+  if (anyUn) {
+    const monFull = rooms.every(r => r.mons.every(m => m.items.every(i => S.uncheck.has(i.id)) || m.items.every(i => !S.uncheck.has(i.id))));
+    if (monFull && rooms.length === 1) {
+      const r = rooms[0];
+      const on = r.mons.filter(m => m.sec !== 'soraid' && m.items.every(i => !S.uncheck.has(i.id))).map(m => m.no);
+      const nmon = r.mons.filter(m => m.sec !== 'soraid').length;
+      if (on.length < nmon) w.push('몬스터 ' + (on.length ? on.join(',') : '0'));
+      if (r.mons.some(m => m.sec === 'soraid' && m.items.every(i => S.uncheck.has(i.id)))) w.push('소레이드 빼고');
+    } else {
+      const ids = rooms.flatMap(r => r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).map(i => i.id));
+      if (S.level === 'plus' || S.boxes.challenge) ids.push(...rooms.flatMap(r => r.extra));
+      w.push(ids.join(','));
+    }
+  }
+  if (S.level === 'basic') w.push('🌱 중심');
+  if (S.level === 'plus') w.push('도전 더하기');
+  for (const [k,, def] of BOXES) {
+    if (k === 'key') continue;
+    if (k === 'challenge' && S.level === 'plus') continue;
+    if (S.boxes[k] !== def) w.push((S.boxes[k] ? '+' : '-') + BOXWORD[k]);
+  }
+  if (S.boxes.key) w.push(S.keys.size ? '열쇠 ' + [...S.keys].join(',') : '+열쇠');
+  if (S.dun !== 'auto') w.push('던전 ' + S.dun);
+  if (S.seed !== 1) w.push('씨앗 ' + S.seed);
+  return w.join(' ');
+}
+function updCmd() { if (!S.cmdEdited) $('#cmd').value = buildCmd(); const n = S.rooms.map(roomById).reduce((a, r) => a + r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).length, 0); $('#pickn').textContent = `${n}문항 고름`; }
+
+async function make(goOn) {
+  const btn = $('#make'); btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    await engReady; await loadBookData(S.book);
+    let cmd = $('#cmd').value.trim(); if (goOn && !/계속/.test(cmd)) cmd += ' 계속';
+    py.globals.set('CMD', cmd); py.globals.set('HIST', JSON.stringify(hist));
+    const out = await py.runPythonAsync('webapi.run(CMD, "/src", HIST)');
+    S.res = JSON.parse(out); S.res.cmd = cmd;
+    if (S.res.status === 'done') { for (const r of S.res.rooms) hist[r] = {dungeon: S.res.dungeon_id, seed: S.res.seed, counts: S.res.rooms.length === 1 ? S.res.counts : null}; try { localStorage.setItem('chasipack-history', JSON.stringify(hist)); } catch (e) {} }
+    drawResult();
+  } catch (e) { S.res = {status: 'failed', findings: [{level: '⛔', code: 'ERR', msg: String(e.message || e).slice(-600)}], report: ''}; drawResult(); }
+  btn.disabled = false; btn.textContent = '만들기';
+}
+
+const HEAD = {done:'✅ 완성 — 조립 전 검사 V · 앱 팩 검사 통과', need_ok:'⚠ 경고가 있어 멈춤 — 확인하고 「계속」을 누르면 만듦', blocked:'⛔ 만들지 않음 — 원본이나 선택에 막는 문제가 있음', failed:'⛔ 만든 뒤 검사에서 걸림'};
+function drawResult() {
+  const r = S.res, st = $('#status'); st.className = r.status;
+  const cnt = l => r.findings.filter(f => f.level === l).length;
+  let h = `<h3>${esc(HEAD[r.status] || r.status)}</h3>`;
+  if (r.summary) {
+    const s = r.summary, pct = Math.min(100, s.est / s.minutes * 100);
+    h += `<div class="meta"><span><b>${esc(s.title)}</b></span><span>${esc(s.dungeon)} · ${esc(s.how)}</span><span>보스 ${esc(s.boss.join(' '))}</span><span>⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')} · ℹ ${cnt('ℹ')}</span></div>` +
+      `<div class="time" aria-label="예상 시간"><i class="${s.est > s.target ? 'over' : ''}" style="width:${pct}%"></i><u style="left:${s.target / s.minutes * 100}%"></u></div>` +
+      `<div class="meta"><span>예상 ${s.est}분 · 권장 ${s.target}분(주황 선) · 수업 ${s.minutes}분</span><span>${esc(s.formula)}</span></div>`;
+  } else h += `<div class="meta">⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</div>`;
+  h += '<div class="acts">';
+  if (r.status === 'need_ok') h += '<button class="pri" data-act="goon">경고 확인 · 계속 만들기</button>';
+  if (r.worksheet && r.status === 'done') h += '<button class="pri" data-act="dl-ws">학습지 HTML 받기</button><button data-act="dl-an">정답 HTML</button><button data-act="dl-te">교사용 HTML</button><button data-act="dl-app">앱 팩 JSON</button>';
+  h += '</div>';
+  if (r.status === 'done') h += '<p class="note">받은 HTML 을 브라우저로 열고 인쇄(Ctrl+P) → PDF 로 저장하세요. A4 · 여백 기본 · 「머리글/바닥글」 끄기.</p>';
+  st.innerHTML = h;
+  const tabs = [['worksheet','학습지'],['answers','정답'],['teacher','교사용 한 장'],['find',`검사 ${r.findings.length}`],['app','앱 팩']].filter(([k]) => k === 'find' || r[k]);
+  if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
+  $('#tabs').innerHTML = tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === S.tab}">${esc(t)}</button>`).join('');
+  drawView();
+}
+function drawView() {
+  const r = S.res; if (!r) return;
+  $('#empty').style.display = 'none';
+  const host = $('#paperhost');
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+  if (S.tab === 'find') {
+    const rows = ['⛔','⚠','ℹ'].flatMap(l => r.findings.filter(f => f.level === l));
+    host.style.width = ''; host.innerHTML = `<div id="find"><table><thead><tr><th></th><th>검사</th><th>곳</th><th>내용</th></tr></thead><tbody>` + rows.map(f => `<tr><td>${esc(f.level)}</td><td>${esc(f.code)}</td><td>${esc(f.where || '')}</td><td>${esc(f.msg)}</td></tr>`).join('') + '</tbody></table></div>';
+    return;
+  }
+  if (S.tab === 'app') { host.style.width = ''; host.innerHTML = '<pre id="apptxt"></pre>'; $('#apptxt').textContent = r.app; return; }
+  const doc = new DOMParser().parseFromString(r[S.tab], 'text/html');
+  const css = [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n').replace(/@page\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '').replace(/\bbody\s*\{/g, '.paper{');
+  host.innerHTML = ''; host.style.width = '';
+  const sh = host.attachShadow ? (host.shadowRoot || host.attachShadow({mode: 'open'})) : host;
+  sh.innerHTML = `<style>${css}\n.paper{background:#fff;color:#1c1c1e;width:210mm;padding:11mm 12mm 13mm;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.25)}</style><div class="paper"></div>`;
+  const paper = sh.querySelector('.paper');
+  for (const n of [...doc.body.childNodes]) paper.appendChild(document.importNode(n, true));
+  const fit = () => { const w = $('#view').clientWidth - 28; const pw = paper.offsetWidth || 794; paper.style.zoom = Math.min(1, w / pw); };
+  fit(); window.removeEventListener('resize', S.fit || fit); S.fit = fit; window.addEventListener('resize', fit);
+}
+
+async function inlineSprites(html) {
+  const urls = [...new Set([...html.matchAll(/src="(sprites\/[^"]+)"/g)].map(m => m[1]))];
+  for (const u of urls) {
+    const b = await (await fetch(u)).blob();
+    const d = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+    html = html.split(`src="${u}"`).join(`src="${d}"`);
+  }
+  return html.replace('</head>', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css"></head>');
+}
+let dlns = null;
+(async () => { try { dlns = await window.claude?.use?.('downloads'); } catch (e) { dlns = null; } })();
+async function save(name, text, type) {
+  const st = $('#status .note') || $('#status');
+  if (dlns) { try { await dlns.save({filename: name, data: new Blob([text], {type})}); return; } catch (e) { /* 아래로 */ } }
+  try { await navigator.clipboard.writeText(text); st.insertAdjacentHTML('afterend', ''); alertNote(`받기를 쓸 수 없어 ${name} 내용을 클립보드에 복사했습니다. 메모장에 붙여 .html 로 저장하세요.`); }
+  catch (e) { alertNote('이 화면에서는 파일 받기를 쓸 수 없습니다.'); }
+}
+function alertNote(t) { let n = $('#dlnote'); if (!n) { n = document.createElement('p'); n.id = 'dlnote'; n.className = 'note'; $('#status').appendChild(n); } n.textContent = t; }
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.b) pickBook(t.dataset.b);
+  else if (t.dataset.r) toggleRoom(t.dataset.r);
+  else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; updCmd(); }
+  else if (t.id === 'make') make(false);
+  else if (t.id === 'reroll') { S.seed++; S.cmdEdited = false; updCmd(); make(false); }
+  else if (t.dataset.tab) { S.tab = t.dataset.tab; drawView(); }
+  else if (t.dataset.act === 'goon') make(true);
+  else if (t.dataset.act) {
+    const r = S.res, id = r.id || 'pack';
+    if (t.dataset.act === 'dl-app') save(`${id}.json`, r.app, 'application/json');
+    else { const k = {'dl-ws':'worksheet','dl-an':'answers','dl-te':'teacher'}[t.dataset.act]; save(`${id}-${k}.html`, await inlineSprites(r[k]), 'text/html'); }
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'floor') pickFloor(t.value);
+  else if (t.id === 'dun') { S.dun = t.value; S.cmdEdited = false; updCmd(); }
+  else if (t.dataset.k) { S.boxes[t.dataset.k] = t.checked; S.cmdEdited = false; drawKeys(); updCmd(); }
+  else if (t.dataset.key) { t.checked ? S.keys.add(t.dataset.key) : S.keys.delete(t.dataset.key); S.cmdEdited = false; updCmd(); }
+  else if (t.dataset.it) { t.checked ? S.uncheck.delete(t.dataset.it) : S.uncheck.add(t.dataset.it); S.cmdEdited = false; drawRooms(); }
+  else if (t.dataset.mon) { const [rid, no] = t.dataset.mon.split('|'); const m = roomById(rid).mons.find(x => String(x.no) === no); m.items.forEach(i => t.checked ? S.uncheck.delete(i.id) : S.uncheck.add(i.id)); S.cmdEdited = false; drawRooms(); }
+});
+$('#cmd').addEventListener('input', () => { S.cmdEdited = true; });
+boot().catch(e => setEng('불러오기 실패: ' + e.message, 0));
+}
+</script>
+</body>
+</html>
