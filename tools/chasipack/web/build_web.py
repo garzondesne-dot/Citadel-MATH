@@ -9,13 +9,15 @@ sys.path.insert(0, PKG)
 from chasipack import source, webapi, dungeon  # noqa: E402
 
 src, out = sys.argv[1], sys.argv[2]
+# --api <폴더>: 정식 사이트용. 문항 원본(층 파일)은 화면 파일에 넣지 않고, 차시 묶음을 <폴더> 에 따로 만듦(비공개 KV 용)
+API = sys.argv[sys.argv.index("--api") + 1] if "--api" in sys.argv else ""
 REPO = os.path.abspath(os.path.join(PKG, "..", ".."))
 shutil.rmtree(out, ignore_errors=True)
 os.makedirs(os.path.join(out, "data")); shutil.copytree(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts"), os.path.join(out, "fonts")); os.makedirs(os.path.join(out, "sprites")); os.makedirs(os.path.join(out, "py", "chasipack", "data"))
 _cfg = os.environ.get("SITE_CFG", "/mnt/project-files/차시팩/사이트설정/site.json")
 _app = json.load(open(_cfg, encoding="utf-8")).get("APP_ORIGIN", "") if os.path.exists(_cfg) else ""
 with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
-    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(f.read().replace("__APP_ORIGIN__", _app))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(f.read().replace("__APP_ORIGIN__", _app).replace("__API_MODE__", "1" if API else ""))
 for f in os.listdir(os.path.join(PKG, "chasipack")):
     if f.endswith(".py"):
         shutil.copy(os.path.join(PKG, "chasipack", f), os.path.join(out, "py", "chasipack", f[:-3] + ".txt"))   # 아티팩트는 .py 를 받지 않음
@@ -31,12 +33,15 @@ for fl, fs in st.floors.items():
     for r in data.get("rooms", []):          # 드라이브 파일 id 는 웹에 싣지 않음
         if isinstance(r.get("src"), dict):
             r["src"].pop("drive_id", None)
-    json.dump(data, open(os.path.join(out, "data", fs.folder + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    if not API:
+        json.dump(data, open(os.path.join(out, "data", fs.folder + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     from chasipack.units import GRADE, SUBJECT, UNIT, lesson_name
     bk = books.setdefault(b, {"id": b, "name": NAMES[b], "grade": GRADE[b], "subject": SUBJECT[b], "files": [], "floors": []})
-    bk["files"].append({"folder": fs.folder, "file": fs.file, "size": os.path.getsize(os.path.join(out, "data", fs.folder + ".json"))})
+    bk["files"].append({"folder": fs.folder, "file": fs.file, "size": 0 if API else os.path.getsize(os.path.join(out, "data", fs.folder + ".json"))})
     any_room = st.rooms[[r for r in st.order if r.startswith(fl + "-")][0]]
     rs = [dict(x, lesson=lesson_name(x["title"])) for x in idx if x["id"].startswith(fl + "-")]
+    if API:   # 문항 글은 빼고 번호 · 수준만(글은 차시를 고르면 /api/rooms 로 받음)
+        rs = [dict(x, mons=[dict(m, items=[{k: v for k, v in i.items() if k not in ("q", "qh")} for i in m["items"]]) for m in x["mons"]]) for x in rs]
     bk["floors"].append({"id": fl, "name": any_room.get("floor", fl), "unit": UNIT.get(fl, fl), "rooms": rs})
 pyfiles = sorted(f[:-4] + ".py" for f in os.listdir(os.path.join(out, "py", "chasipack")) if f.endswith(".txt"))
 json.dump(pyfiles, open(os.path.join(out, "data", "py.json"), "w"))
@@ -60,6 +65,10 @@ for f in ("pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip
         open(os.path.join(out, "pyodide", "python_stdlib.b64.txt"), "w").write(base64.b64encode(open(os.path.join(PYO, f), "rb").read()).decode())
     else:
         shutil.copy(os.path.join(PYO, f), os.path.join(out, "pyodide", f))
+if API:
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(HERE, "build_api.py"), src, API], check=True)
+    shutil.copy(os.path.join(API, "meta.json"), os.path.join(out, "data", "meta.json"))
 tot = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
 print("파일", sum(len(fs) for _, _, fs in os.walk(out)), "개 ·", round(tot / 1e6, 1), "MB")
 

@@ -25,6 +25,11 @@ def store(root: str):
     return _STORE[key]
 
 
+def reset() -> None:
+    """웹이 /src 에 방을 더 받았을 때 창고를 다시 읽게 함."""
+    _STORE.clear()
+
+
 def rooms_index(root: str) -> str:
     """화면에 보일 방 목록(몬스터 · 문항 요약)."""
     st = store(root)
@@ -135,7 +140,7 @@ def lesson_info(text: str, root: str) -> str:
         lfl = "-".join(lr.split("-")[:2])
         lno = [r for r in st.order if r.startswith(lfl + "-") and not st.is_castle(r)].index(lr) + 1
         cands.append({"id": c["id"], "scope": c["scope"], "lv": c["lv"], "min": c["min"],
-                      "open": f"{UNIT.get(lfl, lfl).split(' · ')[0]} {lno}차시 「{lesson_name(st.rooms[lr].get('title', ''))}」",
+                      "open": f"{UNIT.get(lfl, lfl).split(' · ')[0]} {lno}차시 「{lesson_name(st.title(lr))}」",
                       "unit": UNIT.get(fl, fl), "castle": c["room"].split("-")[-1],
                       "q": checks.print_text(p)[:100], "qh": _qh(checks.print_text(p))})
     return json.dumps({"cands": cands, "rec": pack.get("wave", []),

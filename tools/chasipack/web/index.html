@@ -300,6 +300,55 @@ async function startEngine() {
   } catch (e) { setEng('조립기를 못 불러옴: ' + e.message, 0); throw e; }
 }
 
+/* 정식 사이트(서버판): 문항은 고른 차시 묶음만 /api/rooms 로 받음. 아티팩트 시안은 예전처럼 층 파일 통째로 */
+const API = '__API_MODE__' === '1';
+const BUN = new Map(); let META = null, written = '';
+const orderIdx = id => allRooms().findIndex(r => r.id === id);
+async function getBundles(ids) {
+  const need = [...new Set(ids)].filter(i => !BUN.has(i));
+  if (!need.length) return;
+  setEng('차시 문제 받는 중…', .5);
+  await Promise.all(need.map(async i => {
+    const r = await fetch('api/rooms?ids=' + encodeURIComponent(i), {credentials: 'same-origin', cache: 'no-store'});
+    if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('로그인이 풀렸어요. 새로 고침 뒤 비밀번호를 넣어 주세요');
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || '차시 자료 ' + r.status);
+    BUN.set(i, j);
+  }));
+  for (const i of need) for (const x of BUN.get(i).idx) { const r = roomById(x.id); if (r) r.mons = x.mons; }
+  setEng('조립기 준비됨', 1);
+  if (need.some(i => S.rooms.includes(i))) drawMons();
+  drawKeys();
+}
+function cmdRooms(cmd) {
+  const ids = allRooms().filter(r => !r.castle).map(r => r.id), out = new Set();
+  for (const m of cmd.matchAll(/([A-Z]\d-\d+)-(\d{2})(?:~(\d{2}))?/g)) {
+    const a = `${m[1]}-${m[2]}`, i = ids.indexOf(a), j = m[3] ? ids.indexOf(`${m[1]}-${m[3]}`) : -1;
+    if (j > i && i >= 0) ids.slice(i, j + 1).forEach(x => out.add(x)); else out.add(a);
+  }
+  return [...out].filter(x => ids.includes(x));
+}
+async function useRooms(ids) {   // 엔진 /src 를 이 차시들의 묶음만으로 새로 씀 (build_api.partial_root 와 같은 합치기)
+  ids = [...new Set(ids)].sort((a, b) => orderIdx(a) - orderIdx(b));
+  if (ids.length > 8) throw new Error('한 번에 8차시까지 만들 수 있어요');
+  await getBundles(ids);
+  if (ids.join() === written) return;
+  if (!META) META = await (await fetch('data/meta.json')).json();
+  const by = new Map();
+  for (const i of ids) for (const r0 of BUN.get(i).rooms) {
+    const r = by.get(r0.room);
+    if (!r) by.set(r0.room, JSON.parse(JSON.stringify(r0)));
+    else if (!/-\d{2}$/.test(r0.room)) { const s = new Set(r.problems.map(p => p.id)); r.problems.push(...r0.problems.filter(p => !s.has(p.id))); }
+  }
+  py.runPython("import shutil, os\nshutil.rmtree('/src', ignore_errors=True)\nos.makedirs('/src')");
+  const fl = new Map();
+  for (const r of by.values()) { const f = r.room.split('-').slice(0, 2).join('-'); if (!fl.has(f)) fl.set(f, []); fl.get(f).push(r); }
+  for (const [f, rs] of fl) { const d = '/src/' + META.floors[f].folder; py.FS.mkdirTree(d); py.FS.writeFile(`${d}/${f}-all.json`, JSON.stringify({rooms: rs})); }
+  py.FS.writeFile('/src/_meta.json', JSON.stringify(META));
+  py.runPython('webapi.reset()');
+  written = ids.join();
+}
+
 async function loadBookData(b) {
   if (S.loaded.has(b.id)) return;
   const total = b.files.reduce((a, f) => a + f.size, 0); let got = 0;
@@ -395,7 +444,7 @@ function drawMons() {
       const all = m.items.every(i => !S.uncheck.has(i.id));
       const nm = m.sec === 'soraid' ? '⛰ 서술 단계 문제 (소레이드)' : `문제 묶음 ${++k}`;
       return `<div class="mon"><label><input type="checkbox" data-mon="${esc(rid)}|${m.no}" ${all ? 'checked' : ''}>${esc(nm)} · ${esc(m.form.replace(/^소레이드\s*·\s*/, ''))}</label><ul>` +
-        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span class="q">${i.qh || esc(i.q.replace(/\*\*/g, ''))}</span></label></li>`).join('') + '</ul></div>';
+        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span class="q">${i.qh || esc((i.q || '…').replace(/\*\*/g, ''))}</span></label></li>`).join('') + '</ul></div>';
     }).join('');
   }).join('');
   const n = S.rooms.map(roomById).reduce((a, r) => a + r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).length, 0);
@@ -416,7 +465,7 @@ function drawWave() {
   const posOpts = v => `<option value="">자리: 추천</option>` + Array.from({length: base + 1}, (_, k) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${k === 0 ? '맨 앞' : `문제 칸 ${k} 뒤`}</option>`).join('');
   const sel = S.wave === 'auto' ? new Map([...rec].map(id => [id, ''])) : S.wpick;
   const item = x => { const on = sel.has(x.id);
-    return `<div class="it ${on ? 'on' : ''}"><label><input type="checkbox" data-w="${esc(x.id)}" ${on ? 'checked' : ''}><span class="lv">${esc(x.lv)}</span><span>${x.qh || esc(x.q.replace(/\*\*/g, ''))}${rec.has(x.id) ? '<span class="rec">추천</span>' : ''}<br><span class="game">🔓 ${esc(x.open || '')} 배우면 열림 · ${esc(x.unit)} 단원평가 · 약 ${x.min}분</span></span></label>` +
+    return `<div class="it ${on ? 'on' : ''}"><label><input type="checkbox" data-w="${esc(x.id)}" ${on ? 'checked' : ''}><span class="lv">${esc(x.lv)}</span><span>${x.qh || esc((x.q || '…').replace(/\*\*/g, ''))}${rec.has(x.id) ? '<span class="rec">추천</span>' : ''}<br><span class="game">🔓 ${esc(x.open || '')} 배우면 열림 · ${esc(x.unit)} 단원평가 · 약 ${x.min}분</span></span></label>` +
       (on && S.wave === 'pick' ? `<select data-wpos="${esc(x.id)}" aria-label="자리">${posOpts(sel.get(x.id))}</select>` : '') + '</div>'; };
   const mid = c.filter(x => x.scope === '중단원'), big = c.filter(x => x.scope === '대단원');
   box.innerHTML = (S.wave === 'auto' ? `<p class="note">추천 ${rec.size}문제를 문제 칸 사이 고른 자리에 끼웁니다. 바꾸려면 「직접 고르기」.</p>` : '') +
@@ -437,8 +486,9 @@ function drawKeys() {
   if (!S.boxes.key) return;
   const ids = allRooms().filter(r => !r.castle).map(r => r.id); const i0 = ids.indexOf(S.rooms[0]);
   const prev = ids.slice(Math.max(0, i0 - 3), i0).reverse();
+  if (API && prev.some(i => !BUN.has(i))) { getBundles(prev).catch(e => setEng(e.message, 0)); }
   $('#keylist').innerHTML = prev.length ? prev.map(rid => { const r = roomById(rid);
-    return `<p class="note"><b>${esc(r.lesson)}</b></p>` + r.mons.filter(m => m.sec !== 'soraid').flatMap(m => m.items).map(i => `<label><input type="checkbox" data-key="${esc(i.id)}" ${S.keys.has(i.id) ? 'checked' : ''}><span>${esc(i.lv)} ${i.qh || esc(i.q.replace(/\*\*/g, '').slice(0, 70))}</span></label>`).join(''); }).join('')
+    return `<p class="note"><b>${esc(r.lesson)}</b></p>` + r.mons.filter(m => m.sec !== 'soraid').flatMap(m => m.items).map(i => `<label><input type="checkbox" data-key="${esc(i.id)}" ${S.keys.has(i.id) ? 'checked' : ''}><span>${esc(i.lv)} ${i.qh || esc((i.q || '…').replace(/\*\*/g, '').slice(0, 70))}</span></label>`).join(''); }).join('')
     : '<p class="note">학년의 첫 차시라 앞 차시가 없습니다.</p>';
 }
 
@@ -632,9 +682,11 @@ async function runNow() {
   if (running) { again = true; return; }
   running = true;
   try {
-    await engReady; await loadBookData(S.book);
+    await engReady;
+    if (API) await useRooms(S.rooms); else await loadBookData(S.book);
     if (S.needInfo) { S.needInfo = false; await loadInfo(); if (!S.cmdEdited) $('#cmd').value = buildCmd(); }
     const cmd = $('#cmd').value.trim();
+    if (API) await useRooms([...S.rooms, ...cmdRooms(cmd)]);
     py.globals.set('CMD', cmd); py.globals.set('HIST', JSON.stringify(hist));
     const out = await py.runPythonAsync('webapi.run(CMD, "/src", HIST)');
     S.res = JSON.parse(out); S.res.cmd = cmd;

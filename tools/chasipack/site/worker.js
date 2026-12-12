@@ -1,4 +1,5 @@
 // 선생님 공통 비밀번호로 잠근 정적 사이트. 문항(판매용 학습지 원본)이 밖으로 새지 않게 모든 파일을 막고, 맞으면 30일 쿠키.
+// 문항은 화면 파일(FILES)에 없음: 고른 차시의 묶음만 /api/rooms 가 비공개 저장소(ITEMS)에서 꺼내 줌.
 const COOKIE = 'cp_auth';
 const enc = new TextEncoder();
 async function token(pw) {
@@ -15,6 +16,29 @@ p{margin:0;color:#c0262d;font-size:14px}small{color:#6b6673}</style></head><body
 <h1>차시팩 만들기</h1><small>선생님용 · 비밀번호를 넣어 주세요</small><input type="password" name="pw" autocomplete="current-password" required autofocus>
 <button>들어가기</button>${msg ? `<p>${msg}</p>` : ''}<small>제작: 모두의 던전 팀</small></form></body></html>`, {status: msg ? 401 : 200, headers: {'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow'}});
 
+const ROOM = /^[A-Z]\d-\d+-\d{2}$/;
+const MAXROOMS = 8;   // 한 번에 고를 수 있는 차시 수(한 단원 통째로 내려받기 막기)
+const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {'content-type': 'application/json;charset=utf-8',
+  'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff'}});
+// 고른 차시 묶음을 합쳐 줌: 같은 방은 한 번, 성채(단원평가)는 파도 후보 문항을 합침
+async function rooms(url, env) {
+  const ids = [...new Set((url.searchParams.get('ids') || '').split(',').filter(Boolean))];
+  if (!ids.length || ids.length > MAXROOMS || !ids.every(i => ROOM.test(i))) return json({error: `차시는 1~${MAXROOMS}개, 예: M1-1-02`}, 400);
+  const got = await Promise.all(ids.map(i => env.ITEMS.get('b/' + i + '.json', {type: 'json', cacheTtl: 300})));
+  const miss = ids.filter((_, k) => !got[k]);
+  if (miss.length) return json({error: '없는 차시: ' + miss.join(', ')}, 404);
+  const by = new Map(), idx = [];
+  for (const b of got) {
+    idx.push(...b.idx);
+    for (const r of b.rooms) {
+      const have = by.get(r.room);
+      if (!have) { by.set(r.room, r); continue; }
+      if (!/-\d{2}$/.test(r.room)) { const s = new Set(have.problems.map(p => p.id)); have.problems.push(...r.problems.filter(p => !s.has(p.id))); }
+    }
+  }
+  return json({rooms: [...by.values()], idx});
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -30,6 +54,7 @@ export default {
     if (url.pathname === '/__logout') return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0`}});
     const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(COOKIE + '='));
     if (!c || !same(c.slice(COOKIE.length + 1), good)) return page();
+    if (url.pathname === '/api/rooms') return rooms(url, env);
     let key = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
     if (key.endsWith('/')) key += 'index.html';
     const {value, metadata} = await env.FILES.getWithMetadata(key, {type: 'stream', cacheTtl: 300});

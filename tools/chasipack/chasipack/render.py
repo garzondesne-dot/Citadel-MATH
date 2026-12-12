@@ -300,9 +300,9 @@ def worksheet(pack: dict, font_dir=None) -> tuple[str, list[dict]]:
             trs = [f'<tr><td class="ctx" colspan="2">{fmt(v0.get("ctx", ""))}</td></tr>'] if v0.get("ctx") else []
             printed.append({"id": p["id"], "text": v0.get("ctx", ""), "block": bno, "label": g["label"]})
             for st in v0.get("steps", []):
-                ch = ""
-                trs.append(f'<tr><td class="q"><b>{esc(st.get("label", ""))}</b> {fmt(st.get("q", ""))}{ch}</td><td class="a"></td></tr>')
-                printed.append({"id": p["id"], "text": st.get("q", ""), "block": bno})
+                t = st.get("ws") or st.get("q", "")   # 고르기 단계: q 는 보기 뺀 글(앱), ws 는 보기까지 든 인쇄 글
+                trs.append(f'<tr><td class="q"><b>{esc(st.get("label", ""))}</b> {fmt(t)}</td><td class="a"></td></tr>')
+                printed.append({"id": p["id"], "text": t, "block": bno})
             fig = figsvg.render(v0.get("fig"))
             h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">⛰ 산 · 단계마다 나의 풀이</span>'
                  f'<span class="hp">{p.get("lv", "")}</span></div>{fig}<table class="sr">' + "".join(trs) + "</table>")

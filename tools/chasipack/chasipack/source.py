@@ -52,6 +52,13 @@ class Store:
     floors: dict[str, FloorSource]
     order: list[str]                      # 방 id 순서(권 · 층 · 방)
     problems: list[dict]                  # 읽기에서 생긴 ⛔/⚠ (검사 V0)
+    titles: dict[str, str] = field(default_factory=dict)   # 일부만 받은 창고(웹): 안 받은 방의 제목
+
+    def title(self, rid: str) -> str:
+        if rid in self.titles:
+            return self.titles[rid]
+        r = self.rooms.get(rid)
+        return r.get("title", "") if r else ""
 
     def room(self, rid: str) -> dict:
         if rid not in self.rooms:
@@ -140,4 +147,14 @@ def load(root: str) -> Store:
                     problems.append({"level": "⛔", "code": "V0",
                                      "msg": f"{folder}: {rid}.json 과 전체 파일 속 {rid} 가 다름(판 어긋남)"})
     order = sorted(rooms, key=_book_key)
-    return Store(root, rooms, floors, order, problems)
+    titles: dict[str, str] = {}
+    meta = os.path.join(root, "_meta.json")
+    if os.path.exists(meta):
+        # 웹(서버판): 고른 방과 그 방이 쓰는 방만 받음. 순서 · 제목 · 판 기록은 전체 목록에서
+        with open(meta, encoding="utf-8") as f:
+            m = json.load(f)
+        order = [r for r in m["order"]]
+        titles = m.get("titles", {})
+        for fl, fs in m.get("floors", {}).items():
+            floors[fl] = FloorSource(fl, fs["folder"], fs["folder"].rsplit("-v", 1)[-1], fs["file"], fs["sha256"])
+    return Store(root, rooms, floors, order, problems, titles)

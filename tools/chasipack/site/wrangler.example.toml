@@ -9,7 +9,8 @@ workers_dev = false
 preview_urls = false
 
 # 파일은 KV 에 둠(upload_kv.py). wrangler 의 [assets] 올리기는 이 작업 환경에서 막힘.
-kv_namespaces = [{ binding = "FILES", id = "<KV id>" }]
+# FILES = 화면 파일(주소로 열림) · ITEMS = 차시 문항 묶음(주소로 안 열림, /api/rooms 로 고른 차시만)
+kv_namespaces = [{ binding = "FILES", id = "<KV id>" }, { binding = "ITEMS", id = "<KV id>" }]
 
 # 실제 설정(도메인 · KV id)은 저장소 밖 프로젝트 파일 차시팩/사이트설정/wrangler.toml 을 site/wrangler.toml 로 복사해 씀(공개 저장소에 주소를 두지 않음).
 routes = [{ pattern = "make.<도메인>", custom_domain = true }]

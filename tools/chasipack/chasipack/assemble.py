@@ -79,8 +79,8 @@ def wave_candidates(store: Store, first: str) -> list[dict]:
     pos = store.order.index(first)
     out = []
     for rid in store.order:
-        if store.book_of(rid) != book or not store.is_castle(rid):
-            continue
+        if store.book_of(rid) != book or not store.is_castle(rid) or rid not in store.rooms:
+            continue                                  # 웹(서버판)은 후보가 있는 성채만 받음
         for p in store.rooms[rid].get("problems", []):
             if p.get("lv") == "🌱":
                 continue
