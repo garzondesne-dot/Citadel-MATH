@@ -177,7 +177,9 @@ def plane(f: dict) -> str:
             x = -m + 2 * m * j / n
             try:
                 y = eval(py, {"__builtins__": {}}, {"x": x})
-            except ZeroDivisionError:
+            except (ZeroDivisionError, ValueError, OverflowError):
+                y = None
+            if isinstance(y, complex):   # √(음수) → 그 x 에서는 그래프 없음(C2 32 · 33 방 곡선이 안 그려지던 것)
                 y = None
             if y is None or abs(y) > m:
                 if len(cur) > 1:
