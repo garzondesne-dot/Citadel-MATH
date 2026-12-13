@@ -217,8 +217,9 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .words{display:inline-block;font-size:8.4pt;color:#333;border:1px solid #b9c0cc;padding:.2mm 2.4mm;margin:0 0 1mm}
 .cbox .df{font-size:9.4pt;margin-bottom:1mm}.cbox .ex{font-size:8.7pt;color:#333;margin-top:.6mm}.cbox .warn{font-size:8.4pt;color:#8a2f2f;margin-top:.6mm}
 .cbox .rl{font-size:9pt;margin:.3mm 0 .3mm 1mm}.cbox .how{font-size:8.7pt;margin-top:.6mm}.cbox .talk{font-size:8.4pt;color:#444;margin-top:.5mm}
-.cbox pre{font-family:'Pretendard',monospace;font-size:7.6pt;line-height:1.25;margin:.8mm 0;white-space:pre;overflow:hidden}
+.cbox pre{font-family:'DejaVu Sans Mono','Consolas','Courier New',monospace;font-size:7.6pt;line-height:1.25;margin:.8mm 0;white-space:pre;overflow:hidden}
 .demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
+table.pt{border-collapse:collapse;font-size:8.6pt;margin:.8mm 0}table.pt td{border:1px solid #999;padding:.2mm 2mm;text-align:center}table.pt tr:first-child td,table.pt td:first-child{background:#eef2f7;font-weight:700}
 .opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm}
 .pill.sum{background:#3d6b4f}.sumb div{font-size:9pt;margin:.4mm 0}
 """
@@ -356,31 +357,36 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
     if any(re.search(r"[가-힣]", w) for w in words):
         out.append(f'<div class="words">낱말 상자 [ {" · ".join(fmt(w) for w in words)} ]</div>')
     body = ""
+    how = f'<div class="how">🔨 {fmt(c["howto"])}</div>' if c.get("howto") else ""
+    lead = c.get("lead") if c.get("lead") and not str(c["lead"]).lstrip().startswith("⚠") else ""
     if ds:
         body = "".join(f'<div class="df">{fmt(d["t"])}</div>' for d in ds)
         for d in ds:
             printed.append({"id": c["id"], "text": d["t"], "block": bno})
-        rest = rs[:4]
-        body += "".join(f'<div class="rl">· {fmt(_fill(r["t"], r["ans"]))}</div>' for r in rest)
+        body += how + "".join(f'<div class="rl">· {fmt(_fill(r["t"], r["ans"]))}</div>' for r in rs[:6])
     elif rs:
-        body = "".join(f'<div class="df">{fmt(r["t"])}</div>' for r in rs[:6])
+        if lead and re.search(r"(라고|이라고|라) 한다\.?$", lead):
+            body = f'<div class="df">{fmt(lead)}</div>'
+            printed.append({"id": c["id"], "text": lead, "block": bno})
+        body += how + "".join(f'<div class="df">{fmt(r["t"])}</div>' for r in rs[:6])
         for r in rs[:6]:
             printed.append({"id": c["id"], "text": r["t"], "block": bno})
-    elif c.get("lead") and not str(c["lead"]).lstrip().startswith("⚠"):
-        body = f'<div class="df">{fmt(c["lead"])}</div>'
-        printed.append({"id": c["id"], "text": c["lead"], "block": bno})
+    elif lead:
+        body = f'<div class="df">{fmt(lead)}</div>' + how
+        printed.append({"id": c["id"], "text": lead, "block": bno})
     else:
-        body = '<div class="hint">✏ 설명을 듣고 정의를 한 줄로 정리해요</div>'
+        body = '<div class="hint">✏ 설명을 듣고 정의를 한 줄로 정리해요</div>' + how
     for pre in (c.get("pre") or [])[:1]:
         tr = _tree(pre)
         if tr:
             body += f'<div class="rl">· {fmt(tr)}</div>'
+        elif pre.lstrip().startswith("|"):
+            rows = [[x.strip().replace("**", "") for x in l.strip().strip("|").split("|")] for l in pre.split("\n") if l.strip()]
+            body += '<table class="pt">' + "".join("<tr>" + "".join(f"<td>{fmt(x)}</td>" for x in r) + "</tr>" for r in rows) + "</table>"
         elif pre.count("\n") <= 5 and not re.search(r"[가-힣]", pre.replace("작다", "").replace("크다", "")):
             body += f'<pre>{esc(pre)}</pre>'
-    if c.get("howto"):
-        body += f'<div class="how">🔨 {fmt(c["howto"])}</div>'
     if c.get("talk"):
-        body += f'<div class="talk">💬 {fmt(c["talk"])}</div>'
+        body += f'<div class="talk">💬 {fmt(re.sub(r"\s*\(\d+방에서\)", "", c["talk"]))}</div>'
     if c.get("ex"):
         body += f'<div class="ex">예　{fmt(c["ex"])}</div>'
     if c.get("warn"):
