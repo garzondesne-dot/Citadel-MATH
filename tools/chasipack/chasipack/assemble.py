@@ -221,6 +221,10 @@ def build(store: Store, sel: Selection) -> dict:
             else:
                 demo = next((d for d in store.rooms[c["room"]].get("demos", []) if d.get("mon") == p.get("mon")), None)
                 groups.append({"kind": "monster", "room": c["room"], "key": key, "mon_src": p.get("mon"), "items": [p], "demo": demo})
+    # ── ⚠ 오개념 꼬리표 → 문제 옆에 한 줄 (학생 검증 2차: ⚠ 가 STEP 에만 있으면 문제에서 다시 틀림) ──
+    for g in groups:
+        if g["kind"] == "monster":
+            g["warns"] = _trap_warns(store, g["room"], [p["id"] for p in g["items"]], 1)
     # ── 🌊 파도: 지난 단원(성채) 어려운 문제를 몬스터 사이에 끼움 ──
     waves = []
     if sel.wave != "off":
@@ -442,7 +446,8 @@ def build(store: Store, sel: Selection) -> dict:
     if recall:
         blocks.append({"kind": "recall", "lines": recall})
     if ox_past:
-        blocks.append({"kind": "ox_past", "items": ox_past, "room": prev})
+        blocks.append({"kind": "ox_past", "items": ox_past, "room": prev,
+                       "warns": _trap_warns(store, prev, [o["id"] for o in ox_past if not o.get("a")], 1)})
     if concepts:
         blocks.append({"kind": "concept", "concepts": concepts, "show_check": bool(sel.boxes.get("check"))})
     mons = [g for g in groups if g["kind"] == "monster"]
@@ -453,7 +458,8 @@ def build(store: Store, sel: Selection) -> dict:
     for g in groups:
         blocks.append({"kind": g["kind"], "g": g})
         if shelter_after is not None and g["no"] == shelter_after:
-            blocks.append({"kind": "shelter", "items": ox_today})
+            blocks.append({"kind": "shelter", "items": ox_today,
+                           "warns": _trap_warns(store, rooms[0], [o["id"] for o in ox_today if not o.get("a")], 1)})
     if boss_items:
         blocks.append({"kind": "boss", "items": boss_items})
     if sel.boxes.get("memo", True):
@@ -476,3 +482,18 @@ def build(store: Store, sel: Selection) -> dict:
         "wave": [w["items"][0]["id"] for w in waves],
         "play": r0.get("play", {}),
     }
+
+def _trap_warns(store, room, ids, n):
+    """방 traps 표에서 ids 가 걸린 오개념(mis)을 n 개까지. 없으면 []."""
+    out = []
+    ids = set(ids)
+    rms = [room] + sorted({"-".join(i.split("-")[:3]) for i in ids} - {room})
+    ts = [t for r in rms for t in ((store.rooms.get(r) or {}).get("traps") or [])]
+    # 걸린 칸이 많은 것 → 방 전체에서 자주 나오는 실수 순 (2차 검증: 08 지난 방 OX 「음수 비교」를 세 학생 모두 틀림)
+    ts.sort(key=lambda t: (-len(ids & set(t.get("items") or [])), -len(t.get("items") or [])))
+    for t in ts:
+        if ids & set(t.get("items") or []) and t.get("mis") and t["mis"] not in out:
+            out.append(t["mis"])
+        if len(out) >= n:
+            break
+    return out

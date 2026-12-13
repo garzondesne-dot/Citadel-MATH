@@ -218,6 +218,7 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .cbox .df{font-size:9.4pt;margin-bottom:1mm}.cbox .ex{font-size:8.7pt;color:#333;margin-top:.6mm}.cbox .warn{font-size:8.4pt;color:#8a2f2f;margin-top:.6mm}
 .cbox .rl{font-size:9pt;margin:.3mm 0 .3mm 1mm}.cbox .how{font-size:8.7pt;margin-top:.6mm}.cbox .talk{font-size:8.4pt;color:#444;margin-top:.5mm}
 .cbox pre{font-family:'DejaVu Sans Mono','Consolas','Courier New',monospace;font-size:7.6pt;line-height:1.25;margin:.8mm 0;white-space:pre;overflow:hidden}
+.tw{font-size:7.8pt;color:#c0392b;margin:.6mm 0 0;line-height:1.3}
 .demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
 table.pt{border-collapse:collapse;font-size:8.6pt;margin:.8mm 0}table.pt td{border:1px solid #999;padding:.2mm 2mm;text-align:center}table.pt tr:first-child td,table.pt td:first-child{background:#eef2f7;font-weight:700}
 .opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm}
@@ -462,6 +463,7 @@ LAYOUT = os.environ.get("CHASIPACK_LAYOUT", "raid")   # raid = 2쪽 좌우 2분�
 def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str, list[dict]]:
     """학습지 HTML 과 W 검사에 쓸 '찍은 글' 목록."""
     raid = (layout or LAYOUT) == "raid"
+    _WARN_SEEN.clear()
     parts: dict[str, list] = {"top": [], "flow": [], "end": []}
     printed = []        # {"id", "text", "block", "label"}
     blocks_html = []
@@ -513,6 +515,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 rows.append({"num": f"{i}.", "text": o["t"], "tag": "OX"})
                 printed.append({"id": o["id"], "text": o["t"], "block": bno})
             h = f'<div class="bh">{ttl} <span class="sub">맞으면 ○, 틀리면 ✕</span></div><div class="oxl">' + _items_html(rows, True) + "</div>"
+            h += _warns_html(bk.get("warns"))
         elif k == "concept":
             cs = []
             for c in bk["concepts"]:
@@ -562,7 +565,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             if dm and dm.get("q"):
                 demo = f'<div class="demo"><b>따라 하기</b> {fmt(dm["q"])}' + "".join(f"<br>{fmt(a)}" for a in dm.get("a", [])) + "</div>"
                 printed.append({"id": f'demo-{g["label"]}', "text": dm["q"], "block": bno})
-            body = demo + instr + _items_html(rows, two)
+            body = demo + instr + _items_html(rows, two) + _warns_html(g.get("warns"))
             h = f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}</div>' + (f'<div class="mbox">{body}</div>' if raid else body)
         elif k == "soraid":
             g = bk["g"]
@@ -755,3 +758,18 @@ def teacher(pack: dict, findings: list[dict], record: dict, font_dir=None) -> st
 <table class="tt"><tr><th>검사</th><th>곳</th><th>내용</th></tr>{fl or '<tr><td colspan=3>⛔ · ⚠ 없음</td></tr>'}</table>
 """
     return _page(f"{pack['id']} 교사용", body, font_dir)
+
+
+def _warns_html(ws, seen=None):
+    """오개념 꼬리표 한 줄(⚠ 이런 실수 조심). 문제 바로 밑에 붙인다. 한 장에서 같은 말은 한 번만."""
+    seen = _WARN_SEEN if seen is None else seen
+    out = []
+    for w in ws or []:
+        if w in seen:
+            continue
+        seen.add(w)
+        out.append(f'<div class="tw">⚠ 이런 실수 조심: {fmt(w)}</div>')
+    return "".join(out)
+
+
+_WARN_SEEN: set = set()
