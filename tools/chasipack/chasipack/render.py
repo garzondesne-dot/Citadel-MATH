@@ -353,7 +353,9 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
     """레이드 학습지 v2 STEP 칸(12-13 선생님 확인): 낱말 상자 → 교과서식 정의 빈칸 → 규칙 줄 → 🔨 방법 → 예 → 함정.
     12-13 학생 검증: 정의 문장이 없는 규칙형 개념(부호 규칙 · 계산 순서)도 규칙 줄(rule)로 혼자 서게 함."""
     ds = _defs(c)
-    rs = _rules(c)
+    fit = _FIT[0]
+    nr = 6 if fit < 2 else 4 if fit < 4 else 3     # 2쪽 맞추기: 규칙 줄 6 → 4 → 3 (12-13 C2 다시 찍기)
+    rs = _rules(c)[:nr]
     out = []
     words = []
     for d in ds + ([] if ds else rs):
@@ -369,13 +371,13 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
         body = "".join(f'<div class="df">{fmt(d["t"])}</div>' for d in ds)
         for d in ds:
             printed.append({"id": c["id"], "text": d["t"], "block": bno})
-        body += how + "".join(f'<div class="rl">· {fmt(_fill(r["t"], r["ans"]))}</div>' for r in rs[:6])
+        body += how + "".join(f'<div class="rl">· {fmt(_fill(r["t"], r["ans"]))}</div>' for r in rs)
     elif rs:
         if lead and re.search(r"(라고|이라고|라) 한다\.?$", lead):
             body = f'<div class="df">{fmt(lead)}</div>'
             printed.append({"id": c["id"], "text": lead, "block": bno})
-        body += how + "".join(f'<div class="df">{fmt(r["t"])}</div>' for r in rs[:6])
-        for r in rs[:6]:
+        body += how + "".join(f'<div class="df">{fmt(r["t"])}</div>' for r in rs)
+        for r in rs:
             printed.append({"id": c["id"], "text": r["t"], "block": bno})
     elif lead:
         body = f'<div class="df">{fmt(lead)}</div>' + how
@@ -385,7 +387,7 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
         body = (f'<div class="df">💬 {fmt(c["easy"])}</div>' if c.get("easy") else '<div class="hint">✏ 교과서에서 정의를 찾아 한 줄로 정리해요</div>') + how
     if c.get("figs"):
         body += figsvg.render(c["figs"][:2])   # 원고 「🖼 그림」(그래프 · 좌표평면 등) — 12-13 M1 2층 학생 검증
-    for pre in (c.get("pre") or [])[:2]:
+    for pre in (c.get("pre") or [])[:2 if fit < 4 else 1]:
         tr = _tree(pre)
         if tr:
             body += f'<div class="rl">· {fmt(tr)}</div>'
@@ -394,7 +396,7 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
             body += '<table class="pt">' + "".join("<tr>" + "".join(f"<td>{fmt(x)}</td>" for x in r) + "</tr>" for r in rows) + "</table>"
         elif pre.count("\n") <= 5 and not re.search(r"[가-힣]", pre.replace("작다", "").replace("크다", "")):
             body += f'<pre>{esc(pre)}</pre>'
-    if c.get("talk"):
+    if c.get("talk") and fit < 3:
         body += f'<div class="talk">💬 {fmt(re.sub(r"\s*\(\d+방에서\)", "", c["talk"]))}</div>'
     if c.get("ex"):
         body += f'<div class="ex">예　{fmt(c["ex"])}</div>'
@@ -494,6 +496,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
     """학습지 HTML 과 W 검사에 쓸 '찍은 글' 목록."""
     raid = (layout or LAYOUT) == "raid"
     _WARN_SEEN.clear()
+    _FIT[0] = pack.get("fit", 0)
     parts: dict[str, list] = {"top": [], "flow": [], "end": []}
     printed = []        # {"id", "text", "block", "label"}
     blocks_html = []
@@ -799,6 +802,7 @@ def _warns_html(ws, seen=None):
 
 
 _WARN_SEEN: set = set()
+_FIT = [0]   # 지금 찍는 학습지의 2쪽 맞추기 단계 (STEP 규칙 줄 수를 줄임)
 
 
 def _share_fig(rows: list) -> str:
