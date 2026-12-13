@@ -20,7 +20,7 @@ BOX_DEFAULT = {
     "recall": True,     # 🔁 전시 확인
     "boss": True,       # 👑 보스(형성평가)
     "ox_today": True,   # ⭕ OX 오늘
-    "ox_past": False,   # ⭕ OX 지난
+    "ox_past": True,    # ⭕ OX 지난 (12-13 학생 검증: 앞 방 오개념이 번져 처음 값 켬 · 레이드 판형은 함정 3문장)
     "key": False,       # 🔑 입장 열쇠
     "check": False,     # ✔ 개념 체크
     "challenge": False, # 🔥 도전(여유) 문제

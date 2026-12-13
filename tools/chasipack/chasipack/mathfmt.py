@@ -87,6 +87,7 @@ def _right(t, i):
         k += 1
     if k < len(t) and _is_num(t[k]):
         while k < len(t) and _is_num(t[k]): k += 1
+        while k > j + 1 and t[k - 1] in (".", DOT) and not (k < len(t) and t[k].isdigit()): k -= 1   # 「1/5.」 문장 끝 마침표는 분모 아님
     elif k < len(t) and _is_let(t[k]):
         while k < len(t) and (_is_let(t[k]) or _is_num(t[k])): k += 1
     else:

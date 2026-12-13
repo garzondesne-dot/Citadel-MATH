@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 
 from .command import Selection
@@ -218,7 +219,8 @@ def build(store: Store, sel: Selection) -> dict:
             if groups and groups[-1]["kind"] == "monster" and groups[-1]["key"] == key:
                 groups[-1]["items"].append(p)
             else:
-                groups.append({"kind": "monster", "room": c["room"], "key": key, "mon_src": p.get("mon"), "items": [p]})
+                demo = next((d for d in store.rooms[c["room"]].get("demos", []) if d.get("mon") == p.get("mon")), None)
+                groups.append({"kind": "monster", "room": c["room"], "key": key, "mon_src": p.get("mon"), "items": [p], "demo": demo})
     # ── 🌊 파도: 지난 단원(성채) 어려운 문제를 몬스터 사이에 끼움 ──
     waves = []
     if sel.wave != "off":
@@ -360,8 +362,12 @@ def build(store: Store, sel: Selection) -> dict:
             if not rq or not rq.get("q"):
                 note("⚠", "FT2", f"{first}: 원본에 전시 확인(recall) 없음 → 상자 없음")
             else:
-                recall = [{"q": q, "tag": rq.get("tag", "")} for q in _split_recall(rq["q"])]
-                note("ℹ", "FT2", "전시 확인 정답이 원본(문항 JSON)에 없음 → 정답 별책에 「원고 참고」로 적음")
+                ra = _split_recall(rq.get("a") or "")
+                qs = _split_recall(rq["q"])
+                amap = {x[0]: x for x in ra if x}
+                recall = [{"q": q, "tag": rq.get("tag", ""), "a": amap.get(q[0], "")} for q in qs]
+                if not rq.get("a"):
+                    note("ℹ", "FT2", "전시 확인 정답이 원본(문항 JSON)에 없음 → 정답 별책에 「원고 참고」로 적음")
     keys = []
     if sel.boxes.get("key"):
         if not sel.keys:
@@ -389,12 +395,21 @@ def build(store: Store, sel: Selection) -> dict:
         if len(ox_today) < 5:
             note("⚠", "V10", f"⭕ OX 오늘 {len(ox_today)}문장(5 필요)")
     if sel.boxes.get("ox_past"):
+        raid = os.environ.get("CHASIPACK_LAYOUT", "raid") == "raid"
+        need = 3 if raid else 5
         if prev is None:
-            note("⚠", "V10", "⭕ OX 지난: 앞 방이 없음")
+            note("ℹ", "V10", "⭕ OX 지난: 앞 방이 없음 → 상자 없음")
         else:
-            ox_past = _pick_ox(store.rooms[prev].get("ox", []), 5, sel.seed, "past|" + prev, set())
-            if len(ox_past) < 5:
-                note("⚠", "V10", f"⭕ OX 지난 {len(ox_past)}문장(5 필요)")
+            pool = store.rooms[prev].get("ox", [])
+            if raid:   # 함정(✕) 2 + ⭕ 1 — 앞 방 오개념을 이 방 들어가기 전에 다시 잡기
+                rk = sorted(pool, key=lambda o: _rng(sel.seed, "past|" + prev, o["id"]))
+                pick = [o for o in rk if o["a"] is False][:2] + [o for o in rk if o["a"] is True][:1]
+                ids = {o["id"] for o in pick}
+                ox_past = [o for o in pool if o["id"] in ids]
+            else:
+                ox_past = _pick_ox(pool, 5, sel.seed, "past|" + prev, set())
+            if len(ox_past) < need:
+                note("⚠", "V10", f"⭕ OX 지난 {len(ox_past)}문장({need} 필요)")
     ox_by_id = {o["id"]: o for rid in rooms for o in store.rooms[rid].get("ox", [])}
     for c in concepts:
         c["check"] = None

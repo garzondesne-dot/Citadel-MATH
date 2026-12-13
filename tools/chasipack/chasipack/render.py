@@ -216,6 +216,11 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .oxl .it{margin:0 0 1mm}
 .words{display:inline-block;font-size:8.4pt;color:#333;border:1px solid #b9c0cc;padding:.2mm 2.4mm;margin:0 0 1mm}
 .cbox .df{font-size:9.4pt;margin-bottom:1mm}.cbox .ex{font-size:8.7pt;color:#333;margin-top:.6mm}.cbox .warn{font-size:8.4pt;color:#8a2f2f;margin-top:.6mm}
+.cbox .rl{font-size:9pt;margin:.3mm 0 .3mm 1mm}.cbox .how{font-size:8.7pt;margin-top:.6mm}.cbox .talk{font-size:8.4pt;color:#444;margin-top:.5mm}
+.cbox pre{font-family:'Pretendard',monospace;font-size:7.6pt;line-height:1.25;margin:.8mm 0;white-space:pre;overflow:hidden}
+.demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
+.opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm}
+.cols .blk[data-k=monster]{break-inside:auto;page-break-inside:auto}.cols .blk[data-k=monster] .bh,.cols .demo{break-after:avoid;page-break-after:avoid}
 .pill.sum{background:#3d6b4f}.sumb div{font-size:9pt;margin:.4mm 0}
 """
 
@@ -307,26 +312,76 @@ def _fill(t: str, ans: list) -> str:
     return re.sub(r"\(\s*[　 ]*\s*\)", lambda m: str(next(it, "( )")), t)
 
 
+def _tree(pre: str):
+    """「유리수 ─┬─ 정수 ─┬─ …」 나무 그림 → 「유리수 = 정수(양의 정수 · 0 · 음의 정수) + 정수가 아닌 유리수」 (글꼴 폭과 무관)."""
+    if "┬" not in pre or not re.search(r"[가-힣]", pre):
+        return None
+    nodes = []   # (col, label)
+    for line in pre.split("\n"):
+        for m in re.finditer(r"([^\s─┬├└│┼][^─┬├└│]*?)(?=\s*(?:─|$))", line):
+            lab = m.group(1).strip()
+            if lab:
+                import unicodedata
+                dc = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in line[:m.start(1)])
+                nodes.append((dc, lab))
+    if not nodes:
+        return None
+    root = {"l": nodes[0][1], "c": [], "col": nodes[0][0]}
+    stack = [root]
+    for col, lab in nodes[1:]:
+        n = {"l": lab, "c": [], "col": col}
+        while len(stack) > 1 and stack[-1]["col"] >= col:
+            stack.pop()
+        stack[-1]["c"].append(n)
+        stack.append(n)
+    def f(n):
+        return n["l"] + (f"({' · '.join(f(x) for x in n['c'])})" if n["c"] else "")
+    return root["l"] + " = " + " + ".join(f(x) for x in root["c"])
+
+
+def _rules(c: dict) -> list[dict]:
+    return [r for r in (c.get("rule") or []) if r.get("t")]
+
+
 def _step_html(c: dict, printed: list, bno: int) -> str:
-    """레이드 학습지 v2 STEP 칸(12-13 선생님 확인): 낱말 상자 → 교과서식 정의 빈칸 → 예 → 함정. 「쉽게 말하면」 구어체는 쓰지 않음."""
+    """레이드 학습지 v2 STEP 칸(12-13 선생님 확인): 낱말 상자 → 교과서식 정의 빈칸 → 규칙 줄 → 🔨 방법 → 예 → 함정.
+    12-13 학생 검증: 정의 문장이 없는 규칙형 개념(부호 규칙 · 계산 순서)도 규칙 줄(rule)로 혼자 서게 함."""
     ds = _defs(c)
+    rs = _rules(c)
     out = []
+    words = []
+    for d in ds + ([] if ds else rs):
+        for a in d["ans"]:
+            if a not in words:
+                words.append(a)
+    if any(re.search(r"[가-힣]", w) for w in words):
+        out.append(f'<div class="words">낱말 상자 [ {" · ".join(fmt(w) for w in words)} ]</div>')
+    body = ""
     if ds:
-        words = []
-        for d in ds:
-            for a in d["ans"]:
-                if a not in words:
-                    words.append(a)
-        if any(re.search(r"[가-힣]", w) for w in words):
-            out.append(f'<div class="words">낱말 상자 [ {" · ".join(fmt(w) for w in words)} ]</div>')
         body = "".join(f'<div class="df">{fmt(d["t"])}</div>' for d in ds)
         for d in ds:
             printed.append({"id": c["id"], "text": d["t"], "block": bno})
-    elif c.get("lead"):
+        rest = rs[:4]
+        body += "".join(f'<div class="rl">· {fmt(_fill(r["t"], r["ans"]))}</div>' for r in rest)
+    elif rs:
+        body = "".join(f'<div class="df">{fmt(r["t"])}</div>' for r in rs[:6])
+        for r in rs[:6]:
+            printed.append({"id": c["id"], "text": r["t"], "block": bno})
+    elif c.get("lead") and not str(c["lead"]).lstrip().startswith("⚠"):
         body = f'<div class="df">{fmt(c["lead"])}</div>'
         printed.append({"id": c["id"], "text": c["lead"], "block": bno})
     else:
         body = '<div class="hint">✏ 설명을 듣고 정의를 한 줄로 정리해요</div>'
+    for pre in (c.get("pre") or [])[:1]:
+        tr = _tree(pre)
+        if tr:
+            body += f'<div class="rl">· {fmt(tr)}</div>'
+        elif pre.count("\n") <= 5 and not re.search(r"[가-힣]", pre.replace("작다", "").replace("크다", "")):
+            body += f'<pre>{esc(pre)}</pre>'
+    if c.get("howto"):
+        body += f'<div class="how">🔨 {fmt(c["howto"])}</div>'
+    if c.get("talk"):
+        body += f'<div class="talk">💬 {fmt(c["talk"])}</div>'
     if c.get("ex"):
         body += f'<div class="ex">예　{fmt(c["ex"])}</div>'
     if c.get("warn"):
@@ -339,8 +394,10 @@ def _summary_html(pack: dict) -> str:
     rows = []
     for c in pack.get("concepts", []):
         t0 = str(c["title"]).split(" — ")[0]
-        ds = _defs(c)
-        line = _fill(ds[0]["t"], ds[0]["ans"]) if ds else (c.get("lead") or "")
+        ds = _defs(c) or _rules(c)[:3]
+        line = " / ".join(re.split(r"\s*　예\s|\s*예:\s", _fill(d["t"], d["ans"]))[0] for d in ds) if ds else (c.get("lead") or "")
+        if str(line).lstrip().startswith("⚠"):
+            line = ""
         if line:
             rows.append(f'<div><b>{fmt(t0)}</b> : {fmt(line)}</div>')
     if not rows:
@@ -350,28 +407,43 @@ def _summary_html(pack: dict) -> str:
 
 def _raid_page(pack: dict, parts: dict, steps: list, printed: list, font_dir) -> str:
     """레이드 학습지 v2 순서: STEP n → 그 개념의 몬스터 → … → 소레이드 · 여유 → 쉼터 OX → 형성평가 → 오늘 정리 → 메모."""
-    cid_of = {cid: kid for kid, cid, _ in steps}
     def kof(bk):
         g = bk.get("g") if isinstance(bk, dict) else None
         if not isinstance(g, dict):
-            return None
+            return []
+        ks = []
         for sub in g.get("subs", []):
             for kk in sub["p"].get("k") or []:
-                return kk
-        return None
+                if kk not in ks:
+                    ks.append(kk)
+        return ks
     flow = parts["flow"]
     pre = [h for k, bk, h in flow if k in ("key", "ox_past")]
     mons = [(kof(bk), k, h) for k, bk, h in flow if k in ("monster", "extra", "soraid")]
     tail = [h for k, bk, h in flow if k in ("shelter",)] + [h for k, bk, h in flow if k == "boss"]
     out, used = list(pre), set()
     cb = next((i + 1 for i, b in enumerate(pack["blocks"]) if b["kind"] == "concept"), 0)
-    for j, (kid, cid, sh) in enumerate(steps):
-        a = mk(cb) if j == 0 and cb else ""
-        z = mk(cb, True) if j == len(steps) - 1 and cb else ""
+    # 12-13 학생 검증: 몬스터는 번호 순서 그대로, 그 몬스터가 쓰는 개념 STEP 을 모두 먼저(낱말 뜻이 문제보다 앞)
+    order = [kid for kid, cid, sh in steps]
+    done = []
+    def emit(kid):
+        j = order.index(kid)
+        sh = steps[j][2]
+        a = mk(cb) if not done and cb else ""
+        done.append(kid)
+        z = mk(cb, True) if len(done) == len(steps) and cb else ""
         out.append(f'<div class="blk" data-k="concept">{a}{sh}{z}</div>')
-        for i, (kk, k, h) in enumerate(mons):
-            if i not in used and k == "monster" and kk == kid:
-                out.append(h); used.add(i)
+    for i, (ks, k, h) in enumerate(mons):
+        if k == "monster":
+            for kid in order:
+                if kid in ks and kid not in done:
+                    for kk in order[:order.index(kid) + 1]:
+                        if kk not in done:
+                            emit(kk)
+            out.append(h); used.add(i)
+    for kid in order:
+        if kid not in done:
+            emit(kid)
     out += [h for i, (kk, k, h) in enumerate(mons) if i not in used]
     out += tail
     out.append(_summary_html(pack))
@@ -463,7 +535,8 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             for s in g["subs"]:
                 t = _sub_text(g, s)
                 rows.append({"id": s["p"]["id"], "num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("tag"),
-                             "fig": s["p"]["vers"][0].get("fig")})
+                             "fig": s["p"]["vers"][0].get("fig"),
+                             "post": ' <span class="opt">⏩ 시간 남으면</span>' if s["p"].get("opt") else ""})
                 printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             # 같은 그림이 여러 칸에 되풀이되면 묶음 위에 한 번만 그림(쪽 넘김 방지)
@@ -479,7 +552,12 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             instr = f'<div class="instr">{fmt(g["instr"])}</div>' if g.get("instr") else ""
             instr += shared
             kn = f' <span class="sub">{fmt(g["kind_name"])}</span>' if g.get("kind_name") else ""
-            body = instr + _items_html(rows, two)
+            dm = g.get("demo")
+            demo = ""
+            if dm and dm.get("q"):
+                demo = f'<div class="demo"><b>따라 하기</b> {fmt(dm["q"])}' + "".join(f"<br>{fmt(a)}" for a in dm.get("a", [])) + "</div>"
+                printed.append({"id": f'demo-{g["label"]}', "text": dm["q"], "block": bno})
+            body = demo + instr + _items_html(rows, two)
             h = f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}</div>' + (f'<div class="mbox">{body}</div>' if raid else body)
         elif k == "soraid":
             g = bk["g"]
@@ -528,61 +606,95 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
 
 
 def answers(pack: dict, font_dir=None) -> str:
-    out = [f'<h2 class="ab">정답 · 해설 별책 — {esc(" · ".join(pack["rooms"]))} {esc(pack["title"])}</h2>']
+    """정답 별책: 학습지(레이드)에 찍힌 순서 그대로 — 전시 → (STEP → 그 몬스터) … → 소레이드 · 여유 → 쉼터 OX → 형성평가."""
+    head = f'<h2 class="ab">정답 · 해설 별책 — {esc(" · ".join(pack["rooms"]))} {esc(pack["title"])}</h2>'
     def row(k, a, sol, extra=""):
         return f'<div class="ak"><span class="k">{k}</span> {fmt(a)} {extra}<div class="sol">{fmt(sol)}</div></div>'
+    top, steps, mons, rest, shelter, boss = [], {}, [], [], [], []
     for bk in pack["blocks"]:
         k = bk["kind"]
         if k == "key":
             for i, kk in enumerate(bk["items"], 1):
                 v = kk["p"]["vers"][0]
-                out.append(row(f"🔑{i}", _show_a(kk["p"], v), v.get("sol", ""), f"<span class='sub'>({kk['id']})</span>"))
+                top.append(row(f"🔑{i}", _show_a(kk["p"], v), v.get("sol", ""), f"<span class='sub'>({kk['id']})</span>"))
         elif k == "recall":
             for l in bk["lines"]:
-                out.append(row("🔁", "원고 참고", l["q"], f"<span class='sub'>({esc(l['tag'])})</span>"))
+                a = re.sub(r"^[①②③④⑤]\s*", "", l.get("a") or "") or "원고 참고"
+                top.append(row("🔁", a, l["q"], f"<span class='sub'>({esc(l['tag'])})</span>"))
         elif k in ("ox_past", "shelter"):
             nm = "⭕ 지난" if k == "ox_past" else "⭕ 쉼터"
             for i, o in enumerate(bk["items"], 1):
-                out.append(row(f"{nm} {i}.", "○" if o["a"] else "✕", o.get("why", "")))
-        elif k == "concept" and LAYOUT == "raid" and any(_defs(c) for c in bk["concepts"]):
+                (top if k == "ox_past" else shelter).append(row(f"{nm} {i}.", "○" if o["a"] else "✕", o.get("why", "")))
+        elif k == "concept":
             for i, c in enumerate(bk["concepts"], 1):
-                for d in _defs(c):
-                    out.append(row(f"📘 STEP {i} 빈칸", " · ".join(str(x) for x in d["ans"]), d["t"]))
-            if bk.get("show_check"):
-                for c in bk["concepts"]:
-                    if c.get("check"):
-                        out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
-        elif k == "concept" and bk.get("show_check"):
-            for c in bk["concepts"]:
-                if c.get("check"):
-                    out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
+                rr = []
+                if LAYOUT == "raid":
+                    ds = _defs(c) or _rules(c)
+                    for d in ds:
+                        if d["ans"]:
+                            rr.append(row(f"📘 STEP {i} 빈칸", " · ".join(str(x) for x in d["ans"]), d["t"]))
+                if bk.get("show_check") and c.get("check"):
+                    rr.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
+                steps[c["id"]] = rr
         elif k in ("monster", "extra"):
             g = bk["g"]
-            for s in g["subs"]:
-                v = s["p"]["vers"][0]
-                out.append(row(f"{g['label']} {s['label']}", _show_a(s["p"], v), v.get("sol", ""),
-                               f"<span class='lv'>{s['p'].get('lv', '')}</span>"))
+            rr = []
+            for sb in g["subs"]:
+                v = sb["p"]["vers"][0]
+                rr.append(row(f"{g['label']} {sb['label']}", _show_a(sb["p"], v), v.get("sol", ""),
+                              f"<span class='lv'>{sb['p'].get('lv', '')}</span>"))
+            ks = []
+            for sb in g["subs"]:
+                for kk in sb["p"].get("k") or []:
+                    if kk not in ks:
+                        ks.append(kk)
+            (mons if k == "monster" else rest).append((ks, rr))
         elif k == "soraid":
             g = bk["g"]
             v = g["subs"][0]["p"]["vers"][0]
             for st in v.get("steps", []):
                 a = st.get("a", "")
                 if st.get("mode") == "choice" and str(a).isdigit() and st.get("ch") and int(a) < len(st["ch"]):
-                    a = "①②③④⑤⑥"[int(a)] + " " + st["ch"][int(a)]
-                out.append(row(f"{g['label']} {st.get('label', '')}", str(a), ("💡 " + st["why"]) if st.get("why") else ""))
+                    shown = st.get("ws") or st.get("q", "")
+                    a = (("①②③④⑤⑥"[int(a)] + " ") if "①" in shown else "") + st["ch"][int(a)]
+                rest.append(([], [row(f"{g['label']} {st.get('label', '')}", str(a), ("💡 " + st["why"]) if st.get("why") else "")]))
         elif k == "boss":
             for i, b in enumerate(bk["items"], 1):
                 v = b["b"]["vers"][0]
                 lk = f"<span class='link'>← {esc(b['link_txt'])}</span>" if b["link_txt"] else "<span class='link'>개념 확인</span>"
                 star = "⭐필수 " if b["b"].get("must") else ("" if b["hp"] else "⭐보너스 ")
-                out.append(row(f"형성평가 {i}. [{b['id'].split('-')[-1]}]", _show_a(b["b"], v), v.get("sol", ""), f"{star}{lk}"))
+                boss.append(row(f"형성평가 {i}. [{b['id'].split('-')[-1]}]", _show_a(b["b"], v), v.get("sol", ""), f"{star}{lk}"))
+    order = list(steps)
+    done, out = [], [head] + top
+    if LAYOUT == "raid":
+        for ks, rr in mons:
+            for kid in order:
+                if kid in ks and kid not in done:
+                    for kk in order[:order.index(kid) + 1]:
+                        if kk not in done:
+                            done.append(kk); out += steps[kk]
+            out += rr
+        for kk in order:
+            if kk not in done:
+                out += steps[kk]
+    else:
+        for kk in order:
+            out += steps[kk]
+        for ks, rr in mons:
+            out += rr
+    for ks, rr in rest:
+        out += rr
+    out += shelter + boss
     return _page(f"{pack['id']} 정답", "".join(out), font_dir)
 
 
 def _show_a(p: dict, v: dict) -> str:
     a = str(v.get("a", ""))
-    if p.get("type") == "choice" and a.isdigit() and v.get("ch"):
-        return f"{'①②③④⑤⑥⑦⑧'[int(a)]} {v['ch'][int(a)]}"
+    if p.get("type") == "choice" and a.isdigit() and v.get("ch") and int(a) < len(v["ch"]):
+        shown = print_text(p) if "print_text" in globals() else ""
+        if "①" in (shown or "") or "①" in str(v.get("q", "")):
+            return f"{'①②③④⑤⑥⑦⑧'[int(a)]} {v['ch'][int(a)]}"
+        return str(v["ch"][int(a)])
     if p.get("type") == "ox":
         return "○" if a.upper() in ("O", "TRUE") else "✕"
     return a
