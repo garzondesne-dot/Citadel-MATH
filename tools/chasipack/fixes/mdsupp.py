@@ -160,6 +160,15 @@ def parse_concept(body: str, defs_text: list[str]):
             rule.insert(sum(1 for r in rule if r.startswith("**")), f"**{md_.group(1).strip()}** — {md_.group(2).strip()}")
             i += 1
             continue
+        if s.startswith("<") and re.search(r"</\w+>\s*$", s):
+            # 원고 HTML 캡션 줄(<p style=…>설명</p>) → 앞 그림의 캡션(12-13 M3 학생 검증: 태그가 글자로 찍힘)
+            cap = re.sub(r"<[^>]+>", "", s).strip()
+            if figs and cap:
+                figs[-1]["cap"] = cap
+            elif cap:
+                rule.append(cap)
+            i += 1
+            continue
         if "🖼" in s:
             fg = parse_fig(s)
             if fg:
@@ -200,14 +209,18 @@ def parse_concept(body: str, defs_text: list[str]):
     # 정의 문장과 같은 줄은 뺌
     norm = lambda x: re.sub(r"^\d+\.\s*", "", re.sub(r"\(\s*[　 ]*\s*\)", "", x)).replace(" ", "")[:14]
     dt = [norm(d) for d in defs_text]
-    out = []
+    out, drop = [], []
     for r in rule:
         t, a = blanks(r)
         key = norm(t)
-        if any(key and key == d for d in dt):
-            continue
+        hit = [j for j, d in enumerate(dt) if key and key == d]
+        if hit:
+            if re.match(r"^\d+\.\s", r):   # 번호 붙은 단계 줄은 제자리에 두고 정의 쪽을 뺌(M3-16 2단계가 맨 앞으로 감)
+                drop += hit
+            else:
+                continue
         out.append({"t": t, "ans": a})
-    return out[:6], pre, howto, talk, figs
+    return out[:6], pre, howto, talk, figs, drop
 
 
 def demos(md: str):
@@ -265,7 +278,9 @@ def main(src, mddir, dst):
                 report.append(f"{c['id']}: 원고 개념 절 못 찾음")
                 continue
             dtx = [x["t"] for x in (c.get("defs") or [])]
-            rule, pre, howto, talk, figs = parse_concept(body, dtx)
+            rule, pre, howto, talk, figs, drop = parse_concept(body, dtx)
+            if drop and c.get("defs"):
+                c["defs"] = [x for j, x in enumerate(c["defs"]) if j not in drop]
             c["rule"], c["pre"], c["howto"], c["talk"] = rule, pre, howto, talk
             for k in ("def", "lead"):   # 옛 개념 정의 칸에 그림 줄이 들어간 것(M3-4-21 · M3-5-26) → 빼고 그림으로
                 if str(c.get(k) or "").lstrip().startswith("🖼"):

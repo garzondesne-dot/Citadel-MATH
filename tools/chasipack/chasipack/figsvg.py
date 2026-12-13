@@ -191,7 +191,8 @@ def plane(f: dict) -> str:
             o.append(f'<polyline points="{" ".join(sg)}" fill="none" stroke="#2c6fb7" stroke-width="1.6"/>')
     for k, (x, y) in pts.items():
         o.append(f'<circle cx="{T(x):.1f}" cy="{T(-y):.1f}" r="2.5" fill="#222"/><text x="{T(x)+4:.1f}" y="{T(-y)-4:.1f}" font-size="11">{esc(k)}</text>')
-    return f'<div class="fig"><svg viewBox="0 0 {W} {W}" width="{W}" height="{W}">' + "".join(o) + "</svg></div>"
+    cap = f'<div class="figcap">{esc(f["cap"])}</div>' if f.get("cap") else ""
+    return f'<div class="fig"><svg viewBox="0 0 {W} {W}" width="{W}" height="{W}">' + "".join(o) + "</svg>" + cap + "</div>"
 
 
 def line(f: dict) -> str:

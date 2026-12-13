@@ -271,8 +271,10 @@ def _items_html(rows: list[dict], two: bool) -> str:
     out = []
     for r in rows:
         t = r["text"]
-        ans = "" if (_has_blank(t) or r["tag"] in ("OX",) and "(" in t) else ' <span class="ans">→ (　　　　　)</span>'
-        if r["tag"] == "OX" and not _has_blank(t):
+        # □ 가 식 속 자리(「□ 안의 수를 구하시오」 · OX 문장)이면 빈칸이 아님(12-13 M3 학생 검증: 답 칸 · ○/✕ 빠짐)
+        bl = _has_blank(t) and not ("□" in t and not re.search(r"\(\s*[　 ]*\s*\)|_{3,}", t) and (r["tag"] == "OX" or re.search(r"(시오|인가|는가)[.?]?\s*$|\?\s*$", t)))
+        ans = "" if (bl or r["tag"] in ("OX",) and "( ○" in t) else ' <span class="ans">→ (　　　　　)</span>'
+        if r["tag"] == "OX" and not bl and "( ○" not in t:
             ans = ' <span class="ans">( ○ / ✕ )</span>'
         lv = f'<span class="lv">{r["lv"]}</span>' if r.get("lv") else ""
         pre = r.get("pre", "")
@@ -379,7 +381,8 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
         body = f'<div class="df">{fmt(lead)}</div>' + how
         printed.append({"id": c["id"], "text": lead, "block": bno})
     else:
-        body = '<div class="hint">✏ 설명을 듣고 정의를 한 줄로 정리해요</div>' + how
+        # 혼자 공부하는 학생에겐 「설명을 듣고」가 소용없음 → 쉽게 말하면 한 줄(12-13 M3 학생 검증 24 · 26방)
+        body = (f'<div class="df">💬 {fmt(c["easy"])}</div>' if c.get("easy") else '<div class="hint">✏ 교과서에서 정의를 찾아 한 줄로 정리해요</div>') + how
     if c.get("figs"):
         body += figsvg.render(c["figs"][:2])   # 원고 「🖼 그림」(그래프 · 좌표평면 등) — 12-13 M1 2층 학생 검증
     for pre in (c.get("pre") or [])[:2]:
@@ -479,7 +482,8 @@ FIT_CSS = [
     ".cols .memo{min-height:8mm}.cols .space{height:7mm}.demo{font-size:8.2pt}.cbox{font-size:9pt}",
     # 5: 묶음이 단(왼 → 오)을 넘어가도 됨(문항 하나 · 쪽 넘김은 여전히 막음 — W1 이 쪽 넘김을 잡으면 4 로 돌아감)
     ".cols .memo{min-height:8mm}.cols .space{height:7mm}.demo{font-size:8.2pt}.cbox{font-size:9pt}"
-    ".cols .blk{break-inside:auto;page-break-inside:auto}.cols .mbox,.cols .demo,.cols .bh{break-inside:avoid}",
+    ".cols .blk{break-inside:auto;page-break-inside:auto}.cols .mbox,.cols .demo,.cols .bh{break-inside:avoid}"
+    ".cols .blk[data-k^=soraid],.cols .blk[data-k=shelter],.cols .blk[data-k=ox_past],.cols .blk[data-k=boss],.cols table{break-inside:avoid}",
 ]
 
 
