@@ -401,6 +401,8 @@ def _summary_html(pack: dict) -> str:
     for c in pack.get("concepts", []):
         t0 = str(c["title"]).split(" — ")[0]
         ds = _defs(c) or _rules(c)[:3]
+        if pack.get("fit", 0) >= 2:
+            ds = ds[:1]
         line = " / ".join(re.split(r"\s*　예\s|\s*예:\s", _fill(d["t"], d["ans"]))[0] for d in ds) if ds else (c.get("lead") or "")
         if str(line).lstrip().startswith("⚠"):
             line = ""
@@ -452,9 +454,24 @@ def _raid_page(pack: dict, parts: dict, steps: list, printed: list, font_dir) ->
             emit(kid)
     out += [h for i, (kk, k, h) in enumerate(mons) if i not in used]
     out += tail
-    out.append(_summary_html(pack))
+    fit = pack.get("fit", 0)
+    if fit < 3:
+        out.append(_summary_html(pack))
     body = "".join(parts["top"]) + '<div class="cols">' + "".join(out + [h for k, bk, h in parts["end"]]) + "</div>"
-    return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS), printed
+    return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS + FIT_CSS[min(fit, len(FIT_CSS) - 1)]), printed
+
+
+# 2쪽 맞추기(학습지 전 권 다듬기 12-13): 넘치면 make 가 fit 을 1 씩 올려 다시 찍는다. 3 = 오늘 정리 뺌.
+FIT_CSS = [
+    "",
+    ".cols .memo{min-height:8mm}",
+    ".cols .memo{min-height:8mm}.cols .space{height:9mm}",
+    ".cols .memo{min-height:8mm}.cols .space{height:8mm}",
+    ".cols .memo{min-height:8mm}.cols .space{height:7mm}.demo{font-size:8.2pt}.cbox{font-size:9pt}",
+    # 5: 묶음이 단(왼 → 오)을 넘어가도 됨(문항 하나 · 쪽 넘김은 여전히 막음 — W1 이 쪽 넘김을 잡으면 4 로 돌아감)
+    ".cols .memo{min-height:8mm}.cols .space{height:7mm}.demo{font-size:8.2pt}.cbox{font-size:9pt}"
+    ".cols .blk{break-inside:auto;page-break-inside:auto}.cols .mbox,.cols .demo,.cols .bh{break-inside:avoid}",
+]
 
 
 LAYOUT = os.environ.get("CHASIPACK_LAYOUT", "raid")   # raid = 2쪽 좌우 2분할(12-13 선생님 채택) · classic = 예전 판형
@@ -548,15 +565,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             # 같은 그림이 여러 칸에 되풀이되면 묶음 위에 한 번만 그림(쪽 넘김 방지)
-            shared = ""
-            figs = [json.dumps(r["fig"], sort_keys=True, ensure_ascii=False) for r in rows if r.get("fig")]
-            if len(figs) >= 2:
-                top = max(set(figs), key=figs.count)
-                if figs.count(top) >= 2:
-                    for r in rows:
-                        if r.get("fig") and json.dumps(r["fig"], sort_keys=True, ensure_ascii=False) == top:
-                            shared = shared or figsvg.render(r["fig"])
-                            r["fig"] = None
+            shared = _share_fig(rows)
             instr = f'<div class="instr">{fmt(g["instr"])}</div>' if g.get("instr") else ""
             instr += shared
             kn = f' <span class="sub">{fmt(g["kind_name"])}</span>' if g.get("kind_name") else ""
@@ -598,9 +607,10 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             hp = sum(1 for b in bk["items"] if b["hp"])
             sub = " · ".join(pack["rooms"]) if len(pack["rooms"]) > 1 else ""
+            shared = _share_fig(rows)   # 같은 그림 되풀이 → 한 번만(전 권 다듬기: 도형 방이 3~4쪽으로 넘침)
             h = (f'<div class="bh">{sprite(dn.get("boss_print"), 18)}👑 형성평가 · {esc(dn["boss_name"])} '
                  f'<span class="sub">{esc(sub)}</span><span class="hp">체력 {"❤" * hp} {hp}칸</span></div>'
-                 + _items_html(rows, two))
+                 + shared + _items_html(rows, two))
         elif k == "memo":
             h = '<div class="memo">✏ 풀이 · 메모</div>'
         dk = k + ("-wave" if isinstance(bk.get("g"), dict) and bk["g"].get("wave") else "")
@@ -773,3 +783,19 @@ def _warns_html(ws, seen=None):
 
 
 _WARN_SEEN: set = set()
+
+
+def _share_fig(rows: list) -> str:
+    """같은 그림이 두 칸 이상에 되풀이되면 묶음 위에 한 번만 그림(칸의 fig 는 지움). 그림 HTML 을 돌려줌."""
+    shared = ""
+    figs = [json.dumps(r["fig"], sort_keys=True, ensure_ascii=False) for r in rows if r.get("fig")]
+    if len(figs) >= 2:
+        top = max(set(figs), key=figs.count)
+        if figs.count(top) >= 2:
+            nums = []
+            for r in rows:
+                if r.get("fig") and json.dumps(r["fig"], sort_keys=True, ensure_ascii=False) == top:
+                    shared = shared or figsvg.render(r["fig"])
+                    r["fig"] = None
+                    nums.append(str(r.get("num") or "").strip())
+    return shared
