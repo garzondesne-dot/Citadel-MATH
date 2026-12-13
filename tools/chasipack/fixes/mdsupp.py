@@ -78,7 +78,8 @@ def parse_fig(ln):
         cap, pts, elems, flags = parts[0], {}, [], []
         for p in parts[1:]:
             toks = p.split()
-            if toks and all(re.match(r'^[_~]?[A-Za-z0-9°\'가-힣_.∠]+:[-\d.]+,[-\d.]+(:\w+)?$', t) for t in toks):
+            # 이름표에 괄호 · − · ² 같은 글자도 허용(12-14 M3 원고: 「~(20_−_x)」 「~r_−_h」 가 있으면 점 줄 전체를 버렸음)
+            if toks and all(re.match(r'^[_~]?[^\s:]+:[-\d.]+,[-\d.]+(:\w+)?$', t) for t in toks):
                 for t in toks:
                     nm, xy = t.split(':', 1)
                     xs = xy.split(':')

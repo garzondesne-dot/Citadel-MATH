@@ -40,6 +40,13 @@ def geo(f: dict) -> str:
         return ""
     xs = [p[0] for p in pts.values()]
     ys = [p[1] for p in pts.values()]
+    for el in f.get("elems", []):   # 원(cir)은 반지름만큼 넓혀 잡음(12-14 M3 30방: 원이 그림 틀에서 잘림)
+        nm = el[1].split("-")
+        if el[0] == "cir" and len(nm) == 2 and nm[0] in pts and nm[1] in pts:
+            (ox, oy, _), (ax, ay, _) = pts[nm[0]], pts[nm[1]]
+            r = math.hypot(ax - ox, ay - oy)
+            xs += [ox - r, ox + r]
+            ys += [oy - r, oy + r]
     minx, maxx, miny, maxy = min(xs), max(xs), min(ys), max(ys)
     w = max(maxx - minx, 1e-6)
     h = max(maxy - miny, 1e-6)
