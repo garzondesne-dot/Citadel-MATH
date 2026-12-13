@@ -267,6 +267,11 @@ def main(src, mddir, dst):
             dtx = [x["t"] for x in (c.get("defs") or [])]
             rule, pre, howto, talk, figs = parse_concept(body, dtx)
             c["rule"], c["pre"], c["howto"], c["talk"] = rule, pre, howto, talk
+            for k in ("def", "lead"):   # 옛 개념 정의 칸에 그림 줄이 들어간 것(M3-4-21 · M3-5-26) → 빼고 그림으로
+                if str(c.get(k) or "").lstrip().startswith("🖼"):
+                    c[k] = None
+            if c.get("defs"):
+                c["defs"] = [x for x in c["defs"] if not str(x.get("t", "")).lstrip().startswith("🖼")]
             c["figs"] = [{k: v for k, v in f.items() if k != "raw"} | {"raw": f.get("raw")} for f in figs]
             report.append(f"{c['id']}: 규칙 {len(rule)} · 그림 {len(pre)} · 방법 {'○' if howto else '-'} · 기호 톡 {'○' if talk else '-'}")
         d["demos"] = demos(md)

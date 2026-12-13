@@ -286,7 +286,7 @@ def _items_html(rows: list[dict], two: bool) -> str:
 def use_def(c: dict) -> bool:
     """개념 빈칸 글(def): 빈칸 답이 숫자 하나뿐인 것(예 계산이 빈칸이 된 것)은 쓰지 않음."""
     d, a = c.get("def"), c.get("def_ans") or []
-    if not d or not a or d.count("(") < len(a):
+    if not d or not a or d.count("(") < len(a) or str(d).lstrip().startswith("🖼"):
         return False
     return not all(re.fullmatch(r"[−\-]?[\d.,/ ]+", str(x).strip()) for x in a)
 
@@ -603,7 +603,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 bb = b["b"]
                 t = print_text(bb)
                 # 원고의 「보스 F4」(교사용 번호) → 학습지 번호 「형성평가 n번」(12-13 학생 검증 41방)
-                t = re.sub(r"보스 (F\d+)", lambda m: f"형성평가 {fno[m.group(1)]}번" if m.group(1) in fno else m.group(0), t)
+                t = re.sub(r"보스 (F\d+)", lambda m: f"위 {fno[m.group(1)]}번 문제" if m.group(1) in fno else m.group(0), t)
                 star = '<span class="star">⭐필수</span>' if bb.get("must") else ("" if b["hp"] else '<span class="bonus">⭐보너스</span>')
                 link = ""
                 if b["link_txt"]:   # 「몬스터 n」 글자는 칸 자르기용이라 여기서는 「n번 몬스터」로 씀(W3)
