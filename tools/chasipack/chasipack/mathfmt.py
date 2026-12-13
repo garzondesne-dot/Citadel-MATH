@@ -117,10 +117,15 @@ def parse(t: str):
                 unit = ltxt in UNITS_L and rtxt in UNITS_R
                 path = bool(re.search(r"[A-Za-z_]\.|\.[A-Za-z_]", ltxt + " " + rtxt)) or (t[re_:re_ + 1] != "" and t[re_:re_ + 1] in "/_")
                 if not unit and not path and not (bare(ltxt) and len(ltxt) > 3):
+                    # 단항식 나눗셈 6x²y/2x: 분자에 문자가 있고 분모가 수로 끝나면 뒤 문자까지 분모(12-13 M2 학생 검증)
+                    if re.search(r"[A-Za-z]", ltxt) and re.fullmatch(r"\d+", rtxt or "") and re_ < len(t) and _is_let(t[re_]):
+                        while re_ < len(t) and (_is_let(t[re_]) or _is_num(t[re_]) or t[re_] in SUP): re_ += 1
+                        rtxt = t[i + 1:re_]
                     pre = cur[:ls]
                     fr = ("frac", parse(ltxt), parse(rtxt))
                     if pre.endswith("(") and t[re_:re_ + 1] == ")" and not pre[:-1].rstrip().endswith(("÷", "×", "·")) \
-                            and not re.search(r"[A-Za-z가-힣]$", pre[:-1]):
+                            and not re.search(r"[A-Za-z가-힣]$", pre[:-1]) and (t[re_ + 1:re_ + 2] not in SUP or not t[re_ + 1:re_ + 2]) \
+                            and t[re_ + 1:re_ + 2] != "^":
                         pre = pre[:-1]; re_ += 1            # (½)x → ½x : 교과서처럼 괄호 없이
                     elif re.search(r"\([−-]$", pre) and t[re_:re_ + 1] == ")" and re.match(r"[A-Za-z√(]", t[re_ + 1:re_ + 2] or "") \
                             and not pre[:-2].rstrip().endswith(("÷", "×", "·")):

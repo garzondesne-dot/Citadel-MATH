@@ -267,7 +267,32 @@ def table(f: dict) -> str:
     return f'<div class="fig">{cap}<table class="ftab"><tr>{h}</tr>{rows}</table></div>'
 
 
-KINDS = {"geo": geo, "plane": plane, "line": line, "graph": graph, "hist": hist, "box": box,
+def nline(f: dict) -> str:
+    """부등식 수직선: 「캡션 · 최소,최대 · >4 ≤5 …」 → 조건마다 반직선(○ 빠짐 · ● 포함). 12-13 M2 학생 검증(그림 못 그림)."""
+    parts = [x.strip() for x in str(f.get("raw", "")).split(" · ")]
+    try:
+        lo, hi = [num(x.replace("−", "-")) for x in parts[1].split(",")]
+    except Exception:
+        return f'<div class="fig figmiss">{esc(f.get("raw", ""))}</div>'
+    conds = re.findall(r"(>=|<=|≥|≤|>|<)\s*(-?[\d./]+)", (parts[2] if len(parts) > 2 else "").replace("−", "-"))
+    W, H = 320, 34 + 12 * max(1, len(conds))
+    def X(v): return 14 + (v - lo) * (W - 28) / (hi - lo)
+    base = H - 18
+    o = [f'<line x1="6" y1="{base}" x2="{W-6}" y2="{base}" stroke="#222"/><path d="M{W-6},{base} l-6,-3 v6 z" fill="#222"/>']
+    for i in range(int(lo), int(hi) + 1):
+        o.append(f'<line x1="{X(i):.1f}" y1="{base-4}" x2="{X(i):.1f}" y2="{base+4}" stroke="#222"/><text x="{X(i):.1f}" y="{base+15}" font-size="9" text-anchor="middle">{i}</text>')
+    for n, (op, v) in enumerate(conds):
+        a = num(v); y = base - 10 - 12 * n
+        closed = op in ("≥", "≤", ">=", "<=")
+        x2 = X(hi) if op in (">", "≥", ">=") else X(lo)
+        o.append(f'<line x1="{X(a):.1f}" y1="{base}" x2="{X(a):.1f}" y2="{y}" stroke="#2c6fb7"/>'
+                 f'<line x1="{X(a):.1f}" y1="{y}" x2="{x2:.1f}" y2="{y}" stroke="#2c6fb7" stroke-width="2"/>'
+                 f'<circle cx="{X(a):.1f}" cy="{y}" r="3.2" fill="{"#2c6fb7" if closed else "#fff"}" stroke="#2c6fb7" stroke-width="1.4"/>')
+    cap = f'<div class="figcap">{esc(parts[0])}</div>' if parts and parts[0] else ""
+    return f'<div class="fig"><svg viewBox="0 0 {W} {H}" width="{W}" height="{H}">' + "".join(o) + "</svg>" + cap + "</div>"
+
+
+KINDS = {"nline": nline, "geo": geo, "plane": plane, "line": line, "graph": graph, "hist": hist, "box": box,
          "scatter": scatter, "table": table, "stemleaf": table}
 
 

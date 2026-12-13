@@ -132,6 +132,8 @@ def parse_concept(body: str, defs_text: list[str]):
     while i < len(lines):
         l = lines[i]
         s = l.strip()
+        s = re.sub(r"^([💬⚠🔨])\s*\*\*", r"**\1 ", s)   # C 권: 「💬 **기호 톡**」 · 「⚠ **함정**」 꼴
+        s = re.sub(r"^\*\*([💬⚠🔨]) +", r"**\1 ", s)
         if s.startswith("```"):
             j = i + 1
             blk = []
@@ -255,7 +257,7 @@ def main(src, mddir, dst):
     os.makedirs(dst, exist_ok=True)
     mds = {}
     for f in glob.glob(os.path.join(mddir, "*.md")):
-        m = re.match(r"(M\d-\d-\w+) ", os.path.basename(f))
+        m = re.match(r"([MC]\d-\d-\w+) ", os.path.basename(f))
         if m:
             mds[m.group(1)] = open(f, encoding="utf-8").read()
     report = []
