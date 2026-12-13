@@ -377,7 +377,9 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
         printed.append({"id": c["id"], "text": lead, "block": bno})
     else:
         body = '<div class="hint">✏ 설명을 듣고 정의를 한 줄로 정리해요</div>' + how
-    for pre in (c.get("pre") or [])[:1]:
+    if c.get("figs"):
+        body += figsvg.render(c["figs"][:2])   # 원고 「🖼 그림」(그래프 · 좌표평면 등) — 12-13 M1 2층 학생 검증
+    for pre in (c.get("pre") or [])[:2]:
         tr = _tree(pre)
         if tr:
             body += f'<div class="rl">· {fmt(tr)}</div>'
@@ -400,10 +402,14 @@ def _summary_html(pack: dict) -> str:
     rows = []
     for c in pack.get("concepts", []):
         t0 = str(c["title"]).split(" — ")[0]
-        ds = _defs(c) or _rules(c)[:3]
+        rr = _rules(c)
+        ds = _defs(c) or (rr[:4] if rr and all(re.match(r"^[①-⑨]", r["t"]) for r in rr[:4]) else rr[:3])
         if pack.get("fit", 0) >= 2:
             ds = ds[:1]
-        line = " / ".join(re.split(r"\s*　예\s|\s*예:\s", _fill(d["t"], d["ans"]))[0] for d in ds) if ds else (c.get("lead") or "")
+        parts = [re.split(r"\s*　예\s|\s*예:\s", _fill(d["t"], d["ans"]))[0].strip() for d in ds]
+        # 문장 중간에서 끊긴 조각(「…않는」 「…이므로」)은 빼고, 다 빠지면 lead 로(12-13 학생 검증: 오늘 정리 잘림)
+        parts = [p for p in parts if re.search(r"(다\.?|[.)」]|=.+|→.+)$", p) and not re.search(r"(이므로|하면|않는|때)$", p)]
+        line = " / ".join(parts) if parts else (c.get("lead") or "")
         if str(line).lstrip().startswith("⚠"):
             line = ""
         if line:
@@ -592,9 +598,12 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
         elif k == "boss":
             dn = pack["dungeon"]
             rows = []
+            fno = {str(b["id"]).rsplit("-", 1)[-1]: i for i, b in enumerate(bk["items"], 1)}
             for i, b in enumerate(bk["items"], 1):
                 bb = b["b"]
                 t = print_text(bb)
+                # 원고의 「보스 F4」(교사용 번호) → 학습지 번호 「형성평가 n번」(12-13 학생 검증 41방)
+                t = re.sub(r"보스 (F\d+)", lambda m: f"형성평가 {fno[m.group(1)]}번" if m.group(1) in fno else m.group(0), t)
                 star = '<span class="star">⭐필수</span>' if bb.get("must") else ("" if b["hp"] else '<span class="bonus">⭐보너스</span>')
                 link = ""
                 if b["link_txt"]:   # 「몬스터 n」 글자는 칸 자르기용이라 여기서는 「n번 몬스터」로 씀(W3)

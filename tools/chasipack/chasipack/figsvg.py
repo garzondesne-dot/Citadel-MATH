@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import math
+import re
 from fractions import Fraction
 
 DIRS = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0), "ne": (.8, -.8), "nw": (-.8, -.8),
@@ -141,16 +142,53 @@ def _axes(xlo, xhi, ylo, yhi, W=260, H=190, xlab="", ylab="", xt=None, yt=None, 
 
 
 def plane(f: dict) -> str:
-    pts = {k: (num(v[0]), num(v[1])) for k, v in f.get("pts", {}).items()}
+    """좌표평면: 점(A:2,4 · ㉠:1,2) + 곡선(y=2*x · y=-x/2 · y=6/x) + 눈금 숫자(12-13 학생 검증: 축 숫자 · 그래프 빠짐)."""
+    raw_pts = dict(f.get("pts", {}))
+    curves = []
+    for tok in f.get("curves", []) or []:
+        m_ = re.match(r"^(.+?):(-?[\d./]+),(-?[\d./]+)$", tok)
+        if m_:
+            raw_pts[m_.group(1)] = [m_.group(2), m_.group(3)]
+        elif tok.replace(" ", "").startswith("y="):
+            curves.append(tok.replace(" ", "")[2:])
+    pts = {k: (num(v[0]), num(v[1])) for k, v in raw_pts.items()}
     m = max([5] + [abs(c) for p in pts.values() for c in p]) + 1
+    m = int(m) if m == int(m) else int(m) + 1
     W = 220
     def T(v): return W / 2 + v * (W / 2 - 10) / m
     o = []
+    step = 1 if m <= 8 else 2
     for i in range(-int(m), int(m) + 1):
         o.append(f'<line x1="{T(i):.1f}" y1="0" x2="{T(i):.1f}" y2="{W}" stroke="#e5e5e5"/>')
         o.append(f'<line x1="0" y1="{T(i):.1f}" x2="{W}" y2="{T(i):.1f}" stroke="#e5e5e5"/>')
     o.append(f'<line x1="0" y1="{W/2}" x2="{W}" y2="{W/2}" stroke="#222"/><line x1="{W/2}" y1="0" x2="{W/2}" y2="{W}" stroke="#222"/>')
+    for i in range(-int(m) + 1, int(m)):
+        if i and i % step == 0:
+            o.append(f'<text x="{T(i):.1f}" y="{W/2+9:.1f}" font-size="7" text-anchor="middle" fill="#555">{i}</text>')
+            o.append(f'<text x="{W/2-3:.1f}" y="{T(-i)+2.5:.1f}" font-size="7" text-anchor="end" fill="#555">{i}</text>')
     o.append(f'<text x="{W-8}" y="{W/2-4}" font-size="10">x</text><text x="{W/2+4}" y="10" font-size="10">y</text><text x="{W/2-10}" y="{W/2+12}" font-size="9">O</text>')
+    for ex in curves:
+        py = re.sub(r"(?<=[\d)])x", "*x", ex.replace("−", "-").replace("^", "**"))
+        if not re.fullmatch(r"[-+*/().\dx ]+", py):
+            continue
+        segs, cur = [], []
+        n = 400
+        for j in range(n + 1):
+            x = -m + 2 * m * j / n
+            try:
+                y = eval(py, {"__builtins__": {}}, {"x": x})
+            except ZeroDivisionError:
+                y = None
+            if y is None or abs(y) > m:
+                if len(cur) > 1:
+                    segs.append(cur)
+                cur = []
+                continue
+            cur.append(f"{T(x):.1f},{T(-y):.1f}")
+        if len(cur) > 1:
+            segs.append(cur)
+        for sg in segs:
+            o.append(f'<polyline points="{" ".join(sg)}" fill="none" stroke="#2c6fb7" stroke-width="1.6"/>')
     for k, (x, y) in pts.items():
         o.append(f'<circle cx="{T(x):.1f}" cy="{T(-y):.1f}" r="2.5" fill="#222"/><text x="{T(x)+4:.1f}" y="{T(-y)-4:.1f}" font-size="11">{esc(k)}</text>')
     return f'<div class="fig"><svg viewBox="0 0 {W} {W}" width="{W}" height="{W}">' + "".join(o) + "</svg></div>"

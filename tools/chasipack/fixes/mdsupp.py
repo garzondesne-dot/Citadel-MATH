@@ -32,6 +32,73 @@ def plain(s: str) -> str:
     return clean(BOLD.sub(r"\1", s))
 
 
+# ── 원고 「🖼 그림 · 꼴 · …」 줄 → 그림 dict (문항 JSON 도구 mdparse.parse_fig 그대로) ──
+from fractions import Fraction
+
+FIG_RE = re.compile(r'🖼\s*그림\s*·\s*(\w+)\s*·\s*(.+)$')
+
+
+def parse_fig(ln):
+    """「🖼 그림 · plane · P:2,4 Q:-3,1 y=6/x」 → dict(kind, raw, pts{이름:[좌표]}, curves[])"""
+    m = FIG_RE.search(ln)
+    if not m:
+        return None
+    raw = re.sub(r'[`*]+\s*$', '', m.group(2)).strip()
+    if m.group(1) == 'graph':
+        parts = [x.strip() for x in raw.split(' · ')]
+        name = re.match(r'(그래프 \S+)', parts[0]).group(1)
+        xl, xm = parts[1][2:].rsplit(':', 1)
+        yl, ym = parts[2][2:].rsplit(':', 1)
+        pts = [tuple(Fraction(v) for v in t.split(',')) for t in parts[3].split()]
+        return dict(kind='graph', name=name, title=parts[0][len(name):].strip(), xlab=xl, xmax=int(xm), ylab=yl, ymax=int(ym),
+                    pts=[[str(a), str(b)] for a, b in pts], raw=raw)
+    if m.group(1) == 'hist':  # 4층: 「캡션 · x=이름(단위):시작,계급의크기 · y=이름:최댓값:눈금 · 도수들 · 다각형 · 막대없음 · 값」
+        parts = [x.strip() for x in raw.split(' · ')]
+        xm = re.fullmatch(r'x=(.+):([-\d.]+),([\d.]+)', parts[1])
+        ym = re.fullmatch(r'y=(.+):([\d.]+):([\d.]+)', parts[2])
+        return dict(kind='hist', cap=parts[0], xlab=xm.group(1), x0=xm.group(2), w=xm.group(3), ylab=ym.group(1), ymax=ym.group(2),
+                    tick=ym.group(3), freqs=parts[3].split(), flags=parts[4:], raw=raw)
+    if m.group(1) == 'box':  # M3 7층: 「캡션 · 최소,최대,눈금 · 이름:최솟값,Q1,중앙값,Q3,최댓값 …」(이름 _ = 띄어쓰기)
+        parts = [x.strip() for x in raw.split(' · ')]
+        lo, hi, tick = parts[1].split(',')
+        series = []
+        for t in parts[2].split():
+            nm, vs = t.rsplit(':', 1)
+            series.append(dict(name=nm.replace('_', ' '), five=vs.split(',')))
+        return dict(kind='box', cap=parts[0], lo=lo, hi=hi, tick=tick, series=series, raw=raw)
+    if m.group(1) == 'scatter':  # M3 7층: 「캡션 · x=이름(단위):최소,최대,눈금 · y=… · x,y x,y …」
+        parts = [x.strip() for x in raw.split(' · ')]
+        xm = re.fullmatch(r'x=(.+):([-\d.]+),([-\d.]+),([\d.]+)', parts[1])
+        ym = re.fullmatch(r'y=(.+):([-\d.]+),([-\d.]+),([\d.]+)', parts[2])
+        return dict(kind='scatter', cap=parts[0], xlab=xm.group(1), xlo=xm.group(2), xhi=xm.group(3), xtick=xm.group(4),
+                    ylab=ym.group(1), ylo=ym.group(2), yhi=ym.group(3), ytick=ym.group(4),
+                    pts=[t.split(',') for t in parts[3].split()], raw=raw)
+    if m.group(1) == 'geo':  # 3층: 「캡션 · A:x,y:방향 … · seg:A-B dash:… ray:… line:… ang:P-O-Q tick:… · 점없음 · 크게」
+        parts = [x.strip() for x in raw.split(' · ')]
+        cap, pts, elems, flags = parts[0], {}, [], []
+        for p in parts[1:]:
+            toks = p.split()
+            if toks and all(re.match(r'^[_~]?[A-Za-z0-9°\'가-힣_.∠]+:[-\d.]+,[-\d.]+(:\w+)?$', t) for t in toks):
+                for t in toks:
+                    nm, xy = t.split(':', 1)
+                    xs = xy.split(':')
+                    pts[nm] = xs[0].split(',') + ([xs[1]] if len(xs) > 1 else [])
+            elif toks and all(re.match(r'^(seg|dash|ray|line|ang|tick|arc|cir|ell):', t) for t in toks):
+                elems += [t.split(':', 1) for t in toks]
+            else:
+                flags.append(p)
+        return dict(kind='geo', cap=cap, pts=pts, elems=elems, flags=flags, raw=raw)
+    pts, curves = {}, []
+    for tok in raw.split():
+        pm = re.match(r'^([A-Z][A-Za-z0-9\']*):(.+)$', tok)
+        if pm:
+            pts[pm.group(1)] = pm.group(2).split(',')
+        else:
+            curves.append(tok)
+    return dict(kind=m.group(1), raw=raw, pts=pts, curves=curves)
+
+
+
 def table_rows(lines):
     rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines]
     rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r)]
@@ -39,8 +106,8 @@ def table_rows(lines):
         return []
     head, body = rows[0], rows[1:]
     out = []
-    # 첫 칸이 「×」 같은 곱셈표는 그림 글로
-    if head[0] in ("×", "x", "+"):
+    # 첫 칸이 「×」 같은 곱셈표 · 칸이 4개 넘는 값 표(x | 1 | 2 | 3 …)는 표 그대로(그림 글)
+    if head[0] in ("×", "x", "+", "") or len(head) >= 4:
         return None
     for r in body:
         if len(r) >= 3 and head[-1].strip() in ("예", "답"):
@@ -52,13 +119,13 @@ def table_rows(lines):
 
 def concept_sections(md: str):
     secs = {}
-    for m in re.finditer(r"^## 📖 개념 \d+ · .*?`(M\d-\d-\w+-K\d+)`\n(.*?)(?=^## )", md, re.S | re.M):
+    for m in re.finditer(r"^## 📖 개념 \d+ · .*?`([MC]\d-\d-\w+-K\d+)`\n(.*?)(?=^## )", md, re.S | re.M):
         secs[m.group(1)] = m.group(2)
     return secs
 
 
 def parse_concept(body: str, defs_text: list[str]):
-    rule, pre, howto, talk = [], [], None, None
+    rule, pre, howto, talk, figs = [], [], None, None, []
     lines = body.split("\n")
     i = 0
     skip = False
@@ -87,6 +154,18 @@ def parse_concept(body: str, defs_text: list[str]):
                 rule += tr
             i = j
             continue
+        md_ = re.match(r"^\*\*([^*]{1,20})\*\*\s*—\s*(.+)$", s)
+        if md_ and not re.match(r"^[💬⚠🔨⭕]", md_.group(1)) and md_.group(1).strip() not in ("문장을 등식으로",):
+            # 「**방정식** — 뜻」 꼴 정의 줄(12-13 M1 2층 학생 검증: 16방 방정식 · 해 · 항등식 뜻이 학습지에 없음)
+            rule.insert(sum(1 for r in rule if r.startswith("**")), f"**{md_.group(1).strip()}** — {md_.group(2).strip()}")
+            i += 1
+            continue
+        if "🖼" in s:
+            fg = parse_fig(s)
+            if fg:
+                figs.append(fg)
+            i += 1
+            continue
         if s.startswith("**🔨"):
             howto = plain(re.sub(r"^\*\*🔨\s*", "", s).replace("**", "", 1)) if False else plain(s.replace("🔨", "").strip())
             howto = re.sub(r"^\s*", "", howto)
@@ -108,6 +187,12 @@ def parse_concept(body: str, defs_text: list[str]):
             i += 1
             continue
         skip = False
+        fb = re.fullmatch(r"\*\*([^*]+=[^*]+)\*\*", s)
+        if fb:   # 줄 전체가 굵은 공식 → 등호 오른쪽만 빈칸(32방 「( )」 만 찍히던 것)
+            lhs, rhs = fb.group(1).rsplit("=", 1)
+            rule.append(f"{lhs.strip()} = **{rhs.strip()}**")
+            i += 1
+            continue
         if re.match(r"^(- |\d+\. )", s) or l.startswith("　") or l.startswith("  ") or (re.search(r"[=→<>]", s) and not re.search(r"라고 한다|이다\.$", s) and s and not s.startswith("**")):
             if s:
                 rule.append(re.sub(r"^- ", "", s))
@@ -122,7 +207,7 @@ def parse_concept(body: str, defs_text: list[str]):
         if any(key and key == d for d in dt):
             continue
         out.append({"t": t, "ans": a})
-    return out[:6], pre, howto, talk
+    return out[:6], pre, howto, talk, figs
 
 
 def demos(md: str):
@@ -180,8 +265,9 @@ def main(src, mddir, dst):
                 report.append(f"{c['id']}: 원고 개념 절 못 찾음")
                 continue
             dtx = [x["t"] for x in (c.get("defs") or [])]
-            rule, pre, howto, talk = parse_concept(body, dtx)
+            rule, pre, howto, talk, figs = parse_concept(body, dtx)
             c["rule"], c["pre"], c["howto"], c["talk"] = rule, pre, howto, talk
+            c["figs"] = [{k: v for k, v in f.items() if k != "raw"} | {"raw": f.get("raw")} for f in figs]
             report.append(f"{c['id']}: 규칙 {len(rule)} · 그림 {len(pre)} · 방법 {'○' if howto else '-'} · 기호 톡 {'○' if talk else '-'}")
         d["demos"] = demos(md)
         ra = recall_ans(md)
