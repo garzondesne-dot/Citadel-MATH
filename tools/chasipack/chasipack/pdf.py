@@ -8,8 +8,8 @@ import shutil
 import subprocess
 import zipfile
 
-from . import mathfmt
-from .render import plain
+from . import mathfmt, texfmt
+from .render import LAYOUT, plain
 
 
 def find_browser() -> str:
@@ -72,6 +72,8 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
             continue
         if b not in starts or b not in ends:
             out.append(_f("⛔", "W1", f"블록 {b} 표시를 PDF 에서 못 찾음(잘림?)"))
+        elif starts[b] != ends[b] and pack["blocks"][b - 1]["kind"] == "concept" and LAYOUT == "raid":
+            continue   # 레이드 v2: STEP 이 그 몬스터 앞에 하나씩 흩어져 있어 쪽을 넘는 게 정상(STEP 칸 하나는 쪽을 안 넘음)
         elif starts[b] != ends[b]:
             head = re.sub(r"^\s*\d+\s*/\s*\d+\s*", "", pages[starts[b]])
             if head.lstrip().startswith(f"⟦b{b}⟧"):   # 쪽 맨 위에서 시작했는데도 넘침 = 한 쪽보다 긴 블록
@@ -87,14 +89,15 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
         want = _squash(re.sub(r"\d\u0307", "", str(p["text"] or "")))  # 점 찍은 숫자는 PDF 글 순서에서 따로 빠짐
         want = re.sub(r"\[\[(.*?)\]\]", lambda m: re.sub(r"[,;]", "", m.group(1)), want)   # 행렬은 표로 그림
         want = want.replace("**", "")
+        want = "".join(texfmt.SUPMAP.get(ch, ch) for ch in want)   # 지수는 <sup> 보통 글자로 찍힘
         if want and want not in full and "/" in want:
             # 쌓은 분수: PDF 글 순서에서 분자 · 분모가 따로 빠짐 → 분수 밖 글 조각과 분자 · 분모가 모두 있으면 통과
             def pieces(nodes):
                 for n in nodes:
                     if isinstance(n, str): yield n
                     else: yield from pieces(n[1]); yield from pieces(n[2])
-            raw = plain(re.sub(r"\d\u0307", "", str(p["text"] or "")))
-            ps = [re.sub(r"\s+", "", x).strip("(){}") for x in pieces(mathfmt.parse(raw))]
+            raw = texfmt._fact(plain(re.sub(r"\d\u0307", "", str(p["text"] or ""))))   # 계승 나눗셈도 쌓음
+            ps = ["".join(texfmt.SUPMAP.get(ch, ch) for ch in re.sub(r"\s+", "", x).strip("(){}")) for x in pieces(mathfmt.parse(raw))]
             if all(x in full for x in ps if x):
                 continue
         if want and want not in full:
