@@ -89,7 +89,7 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
         want = _squash(re.sub(r"\d\u0307", "", str(p["text"] or "")))  # 점 찍은 숫자는 PDF 글 순서에서 따로 빠짐
         want = re.sub(r"\[\[(.*?)\]\]", lambda m: re.sub(r"[,;]", "", m.group(1)), want)   # 행렬은 표로 그림
         want = want.replace("**", "")
-        want = re.sub(r"√\(([^()]+)\)(?![²³⁴ⁿ^])", r"√\1", want)   # √(x − 2) 는 괄호 없이 지붕으로 찍힘 (mathfmt)
+        want = re.sub(r"√\(([^()/]+)\)(?![²³⁴ⁿ^/])", r"√\1", want)   # √(x − 2) 는 괄호 없이 지붕으로 찍힘 (mathfmt)
         want = "".join(texfmt.SUPMAP.get(ch, ch) for ch in want)   # 지수는 <sup> 보통 글자로 찍힘
         if want and want not in full and "/" in want:
             # 쌓은 분수: PDF 글 순서에서 분자 · 분모가 따로 빠짐 → 분수 밖 글 조각과 분자 · 분모가 모두 있으면 통과
@@ -98,7 +98,7 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
                     if isinstance(n, str): yield n
                     else: yield from pieces(n[1]); yield from pieces(n[2])
             raw = texfmt._fact(plain(re.sub(r"\d\u0307", "", str(p["text"] or ""))))
-            raw = re.sub(r"√\(([^()]+)\)(?![²³⁴ⁿ^])", r"√\1", raw)   # 계승 나눗셈도 쌓음
+            raw = re.sub(r"√\(([^()/]+)\)(?![²³⁴ⁿ^/])", r"√\1", raw)   # 계승 나눗셈도 쌓음
             ps = ["".join(texfmt.SUPMAP.get(ch, ch) for ch in re.sub(r"\s+", "", x).strip("(){}")) for x in pieces(mathfmt.parse(raw))]
             if all(x in full for x in ps if x):
                 continue
