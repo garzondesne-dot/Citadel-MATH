@@ -200,7 +200,7 @@ body{font-size:9.5pt;line-height:1.5}
 .cols .two{column-count:1}
 .cols .bh{font-size:10pt;margin-bottom:1mm}
 .cols .spr{width:11mm!important;height:11mm!important}
-.cols .space{height:15mm}
+.cols .space{height:11mm}
 .pill{display:block;background:#24466b;color:#fff;border-radius:3mm;padding:.8mm 3mm;font-weight:800;font-size:10pt;margin:0 0 1.2mm}
 .pill small{font-weight:400;opacity:.85;font-size:8pt;margin-left:1.5mm}
 .cbox{border:1.3px solid #333;border-radius:1.6mm;padding:1.6mm 2.4mm;margin-bottom:1.2mm}
@@ -220,7 +220,6 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .cbox pre{font-family:'Pretendard',monospace;font-size:7.6pt;line-height:1.25;margin:.8mm 0;white-space:pre;overflow:hidden}
 .demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
 .opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm}
-.cols .blk[data-k=monster]{break-inside:auto;page-break-inside:auto}.cols .blk[data-k=monster] .bh,.cols .demo{break-after:avoid;page-break-after:avoid}
 .pill.sum{background:#3d6b4f}.sumb div{font-size:9pt;margin:.4mm 0}
 """
 
