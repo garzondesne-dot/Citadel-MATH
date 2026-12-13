@@ -34,6 +34,16 @@ def _left(t, i):
     j = i - 1
     if j < 0:
         return None
+    if t[j] == "!" and j > 0 and t[j - 1] in CLOSE:   # (n − r)! 은 괄호째
+        depth, k = 0, j - 1
+        while k >= 0:
+            if t[k] in CLOSE: depth += 1
+            elif t[k] in OPEN: depth -= 1
+            if depth == 0: break
+            k -= 1
+        if k < 0:
+            return None
+        return k, t[k:j + 1], True
     if t[j] in CLOSE:
         depth, k = 0, j
         while k >= 0:
@@ -45,7 +55,7 @@ def _left(t, i):
             return None
         return k, t[k + 1:j], True
     k = j
-    while k >= 0 and (_is_num(t[k]) or _is_let(t[k]) or t[k] == "√" or t[k] in SUP):
+    while k >= 0 and (_is_num(t[k]) or _is_let(t[k]) or t[k] == "√" or t[k] in SUP or t[k] == "!" or t[k] in "ₙᵣ"):
         k -= 1
     s = t[k + 1:i]
     if not s or not any(ch.isdigit() or _is_let(ch) for ch in s):
@@ -67,9 +77,13 @@ def _right(t, i):
             k += 1
         if k >= len(t):
             return None
+        if k + 1 < len(t) and t[k + 1] == "!":      # (n − r)! 은 괄호째
+            return k + 2, t[j:k + 2], True
         return k + 1, t[j + 1:k], True
     k = j
     if t[k] == "√":
+        k += 1
+    if k < len(t) and t[k] == "ₙ":
         k += 1
     if k < len(t) and _is_num(t[k]):
         while k < len(t) and _is_num(t[k]): k += 1
@@ -77,7 +91,7 @@ def _right(t, i):
         while k < len(t) and (_is_let(t[k]) or _is_num(t[k])): k += 1
     else:
         return None
-    while k < len(t) and t[k] in SUP: k += 1
+    while k < len(t) and (t[k] in SUP or t[k] == "!"): k += 1
     s = t[j:k]
     return k, s, False
 

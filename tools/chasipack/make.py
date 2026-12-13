@@ -20,7 +20,8 @@ from chasipack import assemble, checks, command, dungeon, make, source  # noqa: 
 
 DEF_SRC = os.environ.get("CHASIPACK_SRC", "/mnt/project-files/문항JSON")
 DEF_OUT = os.environ.get("CHASIPACK_OUT", "/mnt/project-files/차시팩/만든 것")
-DEF_FONTS = os.environ.get("CHASIPACK_FONTS", os.path.expanduser("~/.fonts/pretendard"))
+DEF_FONTS = os.environ.get("CHASIPACK_FONTS") or next(
+    (d for d in map(os.path.expanduser, ("~/.fonts/pretendard-ttf", "~/.fonts/pretendard")) if os.path.isdir(d)), "")   # .ttf 먼저(.otf 는 Type3 로 박힘)
 
 
 def check_all(src: str) -> int:

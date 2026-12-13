@@ -65,6 +65,18 @@ def test_app_pack_passes_w4(store):
 
 
 def test_blocks_known_bad_room(store):
-    _, p = _pack(store, "M1-3-27")
+    # 예전 M1-3-27 은 원고가 고쳐져 깨끗해짐(12-12) → 다른 칸을 가리키는 글을 일부러 넣어 막는지 봄
+    import copy
+    _, p = _pack(store, "M1-2-15")
+    p = copy.deepcopy(p)
+    for bk in p["blocks"]:
+        for g in [bk.get("g")] + [x.get("g") for x in bk.get("groups", []) if isinstance(x, dict)]:
+            if isinstance(g, dict) and g.get("subs"):
+                v0 = g["subs"][0]["p"]["vers"][0]
+                v0["q"] = "몬스터 2 의 답을 써서 " + str(v0.get("q", ""))
+                break
+        else:
+            continue
+        break
     fs = checks.run(store, p, {})
     assert any(f["code"] == "V11" and f["level"] == "⛔" for f in fs)
