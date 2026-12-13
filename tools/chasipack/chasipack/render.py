@@ -224,7 +224,7 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .tm{font-style:normal;font-weight:700;color:#333}
 .demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
 table.pt{border-collapse:collapse;font-size:8.6pt;margin:.8mm 0}table.pt td{border:1px solid #999;padding:.2mm 2mm;text-align:center}table.pt tr:first-child td,table.pt td:first-child{background:#eef2f7;font-weight:700}
-.opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm}
+.opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm;white-space:nowrap;display:inline-block}
 .pill.sum{background:#3d6b4f}.sumb div{font-size:9pt;margin:.4mm 0}
 """
 

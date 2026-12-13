@@ -150,7 +150,9 @@ def _h(nodes):
     for n in nodes:
         if isinstance(n, str):
             # √9 · √0.04 · √x 도 지붕을 씌워 근호 모양을 한 문제 안에서 같게
-            o.append(re.sub(r"√(\d+(?:\.\d+)?|[a-zA-Z])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)); continue
+            # √(x − 2) · √(−3): 괄호 대신 지붕이 안을 덮게 (괄호 안에 괄호가 없을 때만, 12-13 C1 학생 검증)
+            n = re.sub(r"√\(([^()]+)\)(?![²³⁴ⁿ^])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)
+            o.append(re.sub(r"√(−?\d+(?:\.\d+)?|[a-zA-Z])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)); continue
         f = f'<span class="fr"><span class="nu">{_h(n[1])}</span><span class="sl">/</span><span class="de">{_h(n[2])}</span></span>'
         if o and o[-1].endswith("√"):   # √(1/4): 근호 지붕이 분수 전체를 덮게 (교과서처럼)
             o[-1] = o[-1][:-1]; f = f'<span class="sq">√<span class="sqb">{f}</span></span>'
@@ -184,7 +186,7 @@ def tex(t: str) -> str:
     for n in nodes:
         if isinstance(n, str):
             n = re.sub(r"(\d+(?:\.\d*)?(?:\d" + DOT + r")+\d*)", lambda m: "$" + _texesc(m.group(1)) + "$", n)
-            n = "".join(x if x.startswith("$") else re.sub(r"√(\d+(?:\.\d+)?|[a-zA-Z])", r"$\\sqrt{\1}$", x) for x in re.split(r"(\$[^$]*\$)", n))
+            n = "".join(x if x.startswith("$") else re.sub(r"√(−?\d+(?:\.\d+)?|[a-zA-Z])", r"$\\sqrt{\1}$", x) for x in re.split(r"(\$[^$]*\$)", n))
             o.append(n)
         elif o and o[-1].endswith("√"):
             o[-1] = o[-1][:-1]; o.append("$\\sqrt{" + _t([n]) + "}$")

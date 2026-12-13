@@ -16,6 +16,12 @@ HERE = os.path.dirname(__file__)
 RUNE_RE = re.compile(r"[∪∩ᶜ⊂⊄∈∉∅⇒⇔→≠≤≥~±√π∞∑∫⊥∥△]")   # 앱 oU 와 같음
 
 
+def _balance(t):
+    """문항 JSON form 이 괄호 안에서 잘린 것(「y = √(ax」)을 닫아 준다."""
+    t = t.strip()
+    return t + ")" * max(0, t.count("(") - t.count(")"))
+
+
 def table() -> dict:
     with open(os.path.join(HERE, "data", "dungeons.json"), encoding="utf-8") as f:
         return json.load(f)
@@ -67,7 +73,7 @@ def place(pack: dict, dungeon: str, how: str, seed: int) -> dict:
         g["sprite"] = sprite
         g["mon_name"] = name
         g["attack"] = attack
-        g["title"] = f"{g['label']} · {name}" + (f" ({g['form']})" if g.get("form") else "")
+        g["title"] = f"{g['label']} · {name}" + (f" ({_balance(g['form'])})" if g.get("form") else "")
         rr = (d.get("rune") or [])
         rpos = rr[row][0] if row < len(rr) and rr[row] and rr[row][0] else None
         g["print"] = {"src": d["src"], "cell": d["cell"], "row": row, "hue": hue, "rune": rune, "rune_pos": rpos}
