@@ -38,6 +38,8 @@ def fmt(s: str) -> str:
     t = re.sub(r"\x00(\d+)\x00", lambda m: f"[[{mats[int(m.group(1))]}]]", t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"(\d)̇", r'<span class="rd">\1</span>', t)
+    # 곱셈 기호를 굵은 바른 글꼴로(기울인 x 와 × 가 비슷해 「x × x × x」 를 x 넷으로 읽음 — 12-13 학생 검증 12방)
+    t = t.replace("×", '<span class="tm">×</span>')
 
     def mat(m):
         rows = [r.split(",") for r in m.group(1).split(";")]
@@ -219,6 +221,7 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .cbox .rl{font-size:9pt;margin:.3mm 0 .3mm 1mm}.cbox .how{font-size:8.7pt;margin-top:.6mm}.cbox .talk{font-size:8.4pt;color:#444;margin-top:.5mm}
 .cbox pre{font-family:'DejaVu Sans Mono','Consolas','Courier New',monospace;font-size:7.6pt;line-height:1.25;margin:.8mm 0;white-space:pre;overflow:hidden}
 .tw{font-size:7.8pt;color:#c0392b;margin:.6mm 0 0;line-height:1.3}
+.tm{font-style:normal;font-weight:700;color:#333}
 .demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
 table.pt{border-collapse:collapse;font-size:8.6pt;margin:.8mm 0}table.pt td{border:1px solid #999;padding:.2mm 2mm;text-align:center}table.pt tr:first-child td,table.pt td:first-child{background:#eef2f7;font-weight:700}
 .opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm}
