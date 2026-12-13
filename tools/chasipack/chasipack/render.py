@@ -224,6 +224,7 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .tm{font-style:normal;font-weight:700;color:#333}
 .demo{font-size:8.6pt;background:#f2f5f9;border-radius:1.4mm;padding:1mm 2mm;margin:0 0 1.4mm}.demo b{color:#24466b}
 table.pt{border-collapse:collapse;font-size:8.6pt;margin:.8mm 0}table.pt td{border:1px solid #999;padding:.2mm 2mm;text-align:center}table.pt tr:first-child td,table.pt td:first-child{background:#eef2f7;font-weight:700}
+.annex{break-before:page;page-break-before:always}.annexc{display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:start}.annexh{font-weight:800;font-size:11pt;color:#7a6a00;border:1.5px solid #d8c96a;border-radius:2mm;padding:1.5mm 3mm;margin-bottom:3mm;background:#fffbe6}
 .opt{font-size:7.4pt;color:#7a6a00;border:1px solid #d8c96a;border-radius:1mm;padding:0 1mm;margin-left:1mm;white-space:nowrap;display:inline-block}
 .pill.sum{background:#3d6b4f}.sumb div{font-size:9pt;margin:.4mm 0}
 """
@@ -466,12 +467,20 @@ def _raid_page(pack: dict, parts: dict, steps: list, printed: list, font_dir) ->
     for kid in order:
         if kid not in done:
             emit(kid)
-    out += [h for i, (kk, k, h) in enumerate(mons) if i not in used]
+    rest = [(k, h) for i, (kk, k, h) in enumerate(mons) if i not in used]
+    # 12-14 선생님 결정: 넘치는 방은 소레이드를 뒤에서부터 ⏩ 별지로 빼서 본지 2쪽
+    na = pack.get("annex", 0)
+    sor = [j for j, (k, h) in enumerate(rest) if k == "soraid"]
+    moved = sor[len(sor) - na:] if na else []
+    out += [h for j, (k, h) in enumerate(rest) if j not in moved]
     out += tail
     fit = pack.get("fit", 0)
     if fit < 3:
         out.append(_summary_html(pack))
     body = "".join(parts["top"]) + '<div class="cols">' + "".join(out + [h for k, bk, h in parts["end"]]) + "</div>"
+    if moved:
+        body += ('<div class="annex"><div class="annexh">⏩ 별지 · 시간 남으면 도전해요 — 소레이드</div><div class="annexc">'
+                 + "".join(rest[j][1] for j in moved) + "</div></div>")
     return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS + FIT_CSS[min(fit, len(FIT_CSS) - 1)]), printed
 
 
