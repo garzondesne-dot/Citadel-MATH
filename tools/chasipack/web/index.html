@@ -67,6 +67,7 @@ select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);bo
 .mon ul{list-style:none;margin:0;padding:4px 10px 8px}
 .mon li label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0;line-height:1.35}
 .lv{flex:none;width:1.5em}
+.ly{flex:none;font-size:11px;color:#8a6d1f;border:1px solid #e0cf9a;border-radius:8px;padding:0 5px;margin-right:6px;white-space:nowrap}.ly.b{color:#1f6b3a;border-color:#a9d3b5}
 .q{color:var(--mute)}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--deep);flex:none;margin:1px 0 0}
 .tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
@@ -202,7 +203,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
     <div class="wc" id="wavelist"></div></div></section>
   <section class="step fold closed" id="st5"><h2><button type="button" class="fh" aria-expanded="false"><span class="n">5</span>추가 기능 <small id="sum5"></small></button></h2><div class="fb">
     <div class="seg" id="level" role="group" aria-label="수준" style="margin-bottom:8px">
-      <button data-v="mix" aria-pressed="true">🌱⚔🔥 섞음</button><button data-v="basic" aria-pressed="false">🌱 기초 중심</button><button data-v="plus" aria-pressed="false">🔥 도전 더하기</button></div>
+      <button data-v="mix" aria-pressed="true">🌱 본문 + ⚔ 선택 + 🔥 별지</button><button data-v="basic" aria-pressed="false">🔥 별지 빼기</button><button data-v="plus" aria-pressed="false">🔥 도전 더 넣기</button></div>
     <div class="tg" id="boxes"></div>
     <div id="keybox"><p class="note">🔑 입장 열쇠로 쓸 앞 차시 문제 (2~3개 권장)</p><div id="keylist"></div></div>
     <label class="note" style="display:block;margin-top:10px">몬스터 그림(던전)<select id="dun" aria-label="던전"></select></label></div></section>
@@ -238,7 +239,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BOXES = [['recall','🔁 지난 차시 확인',true],['key','🔑 입장 열쇠',false],['ox_today','⭕ OX 쉼터',true],['ox_past','⭕ 지난 차시 OX',false],['check','✔ 개념 체크',false],['boss','👑 형성평가 보스',true],['memo','✏ 풀이 · 메모',true]];
+const BOXES = [['recall','🔁 지난 차시 확인',true],['key','🔑 입장 열쇠',false],['ox_past','⭕ 지난 차시 OX',false],['boss','👑 형성평가 보스',true],['memo','✏ 풀이 · 메모',true]];
 const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',memo:'메모'};
 const DUNS = [['auto','🎲 자동 (덜 쓴 것)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
 const S = {books:[], book:null, unit:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1,
@@ -444,7 +445,7 @@ function drawMons() {
       const all = m.items.every(i => !S.uncheck.has(i.id));
       const nm = m.sec === 'soraid' ? '⛰ 서술 단계 문제 (소레이드)' : `문제 묶음 ${++k}`;
       return `<div class="mon"><label><input type="checkbox" data-mon="${esc(rid)}|${m.no}" ${all ? 'checked' : ''}>${esc(nm)} · ${esc(m.form.replace(/^소레이드\s*·\s*/, ''))}</label><ul>` +
-        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span class="q">${i.qh || esc((i.q || '…').replace(/\*\*/g, ''))}</span></label></li>`).join('') + '</ul></div>';
+        m.items.map(i => `<li><label><input type="checkbox" data-it="${esc(i.id)}" ${S.uncheck.has(i.id) ? '' : 'checked'}><span class="lv">${esc(i.lv)}</span><span class="ly ${i.pb || i.lv === '🌱' ? 'b' : ''}">${i.pb || i.lv === '🌱' ? '본문' : (i.lv === '🔥' ? '🔥 별지' : '⚔ 선택')}</span><span class="q">${i.qh || esc((i.q || '…').replace(/\*\*/g, ''))}</span></label></li>`).join('') + '</ul></div>';
     }).join('');
   }).join('');
   const n = S.rooms.map(roomById).reduce((a, r) => a + r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).length, 0);
@@ -636,7 +637,7 @@ function updSums() {
   }
   $('#sum4').textContent = S.wave === 'off' ? '넣지 않음' : S.wave === 'auto' ? `추천대로 ${S.info ? S.info.rec.length + '문제' : ''}` : `직접 ${S.wpick.size}문제`;
   const on = BOXES.filter(([k]) => S.boxes[k]).map(([, t]) => t.split(' ')[0]).join(' ');
-  $('#sum5').textContent = ({mix: '🌱⚔🔥', basic: '🌱 중심', plus: '🔥 더하기'})[S.level] + ' · ' + on;
+  $('#sum5').textContent = ({mix: '본문+선택+별지', basic: '🔥 별지 빼기', plus: '🔥 더 넣기'})[S.level] + ' · ' + on;
 }
 
 /* ── 처음 오는 선생님 안내 ── */

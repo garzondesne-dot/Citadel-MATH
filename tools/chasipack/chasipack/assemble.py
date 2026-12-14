@@ -41,6 +41,49 @@ def _pick_ox(oxs: list[dict], n: int, seed: int, salt: str, prefer_k: set[str]) 
     return [o for o in oxs if o["id"] in chosen]   # 원래 순서 유지
 
 
+def base_path(room: dict) -> list[str]:
+    """🌱 본 던전 문항 = 원본 path.items. 없으면 게임과 같게 몬스터마다 ⚔ 하나(없으면 첫 문항)."""
+    p = (room.get("path") or {}).get("items")
+    if p:
+        return list(p)
+    by: dict = {}
+    for q in room.get("problems", []):
+        if q.get("sec") in ("m1", "m2", "m3", "m4", "m5"):
+            by.setdefault(q.get("mon"), []).append(q)
+    return [next((q for q in l if q.get("lv") == "⚔"), l[0])["id"] for l in by.values()]
+
+
+def _new_ver(p: dict):
+    """같은 수준(tier)의 다른 숫자 판. 없으면 판 1."""
+    vs = p.get("vers") or []
+    if len(vs) < 2:
+        return None
+    t0 = vs[0].get("tier")
+    same = [i for i in ((p.get("tiers") or {}).get(t0) or []) if i and i < len(vs)]
+    i = same[0] if same else 1
+    v = vs[i]
+    return v if v.get("q") and v.get("q") != vs[0].get("q") else None
+
+
+def gate_items(base_groups: list[dict]) -> list[dict]:
+    """🚪 확인의 문: 🌱 본문 문항 2개를 새 숫자로 한 번 더(뒤 몬스터부터, 몬스터마다 하나)."""
+    out = []
+    for g in reversed(base_groups):
+        if g["kind"] == "soraid":
+            continue
+        for s in g["subs"]:
+            p = s["p"]
+            if p.get("type") in ("ox",):
+                continue
+            v = _new_ver(p)
+            if v:
+                out.append({"p": p, "v": v, "from": g["label"] + s["label"]})
+                break
+        if len(out) == 2:
+            break
+    return out[::-1]
+
+
 def _split_recall(q: str) -> list[str]:
     parts = re.split(r"(?=[①②③④⑤])", q or "")
     return [p.strip() for p in parts if p.strip()]
@@ -151,6 +194,10 @@ def build(store: Store, sel: Selection) -> dict:
         if rid not in rooms:
             note("⛔", "C0", f"고른 문항 방 {rid} 가 범위 밖")
 
+    path_ids = set()                 # 🌱 공통 본 던전(앱 · 게임 기본 길) — 12-14 선생님 결정 「위로 쌓는 층」
+    for rid in rooms:
+        path_ids.update(base_path(store.rooms[rid]))
+
     chosen: list[dict] = []          # 원고 순서 유지
     for rid in rooms:
         r = store.rooms[rid]
@@ -176,8 +223,8 @@ def build(store: Store, sel: Selection) -> dict:
                     if sel.level == "plus" or sel.boxes.get("challenge"):
                         pick.append(p)
             if sel.level == "basic":
-                drop = [p["id"] for p in pick if p.get("lv") == "🔥"]
-                pick = [p for p in pick if p.get("lv") != "🔥"]
+                drop = [p["id"] for p in pick if p.get("lv") == "🔥" and p["id"] not in path_ids]
+                pick = [p for p in pick if p.get("lv") != "🔥" or p["id"] in path_ids]
                 if drop:
                     note("ℹ", "C1", f"🌱 중심: 🔥 문항 뺌 {', '.join(d.split('-')[-1] for d in drop)}")
         if not pick:
@@ -202,23 +249,31 @@ def build(store: Store, sel: Selection) -> dict:
                 concepts.append({"cid": cid, "room": rid, **k})
 
     # ── 몬스터 묶기 ──
-    groups = []      # 몬스터 · 소레이드 · 여유
+    # 층: base = 🌱 본문(기본 길) · hidden = ⚔ 도전 구역(선택) · deep = 🔥 별지(선택)
+    def layer(p):   # 🌱 는 모두 본문(기본 길이 아니어도) · 기본 길 문항은 ⚔ · 🔥 이어도 본문
+        if p["id"] in path_ids or p.get("lv") == "🌱":
+            return "base"
+        return "deep" if p.get("lv") == "🔥" else "hidden"
+    by_layer: dict[str, list] = {"base": [], "hidden": [], "deep": []}
     for c in chosen:
         p = c["p"]
         sec = p.get("sec")
+        ly = layer(p)
+        groups = by_layer[ly]
         if sec == "soraid":
-            groups.append({"kind": "soraid", "room": c["room"], "items": [p]})
+            groups.append({"kind": "soraid", "room": c["room"], "items": [p], "layer": ly})
         elif sec == "extra":
             if groups and groups[-1]["kind"] == "extra" and groups[-1]["room"] == c["room"]:
                 groups[-1]["items"].append(p)
             else:
-                groups.append({"kind": "extra", "room": c["room"], "items": [p]})
+                groups.append({"kind": "extra", "room": c["room"], "items": [p], "layer": ly})
         else:
             key = (c["room"], p.get("mon"))
             if groups and groups[-1]["kind"] == "monster" and groups[-1]["key"] == key:
                 groups[-1]["items"].append(p)
             else:
-                groups.append({"kind": "monster", "room": c["room"], "key": key, "mon_src": p.get("mon"), "items": [p]})
+                groups.append({"kind": "monster", "room": c["room"], "key": key, "mon_src": p.get("mon"), "items": [p], "layer": ly})
+    groups = by_layer["base"]
     # ── 🌊 파도: 지난 단원(성채) 어려운 문제를 몬스터 사이에 끼움 ──
     waves = []
     if sel.wave != "off":
@@ -247,7 +302,7 @@ def build(store: Store, sel: Selection) -> dict:
         for wid in ids:
             c = cands[wid]
             p = dict(c["p"], sec="wave")
-            waves.append({"kind": "extra", "wave": True, "scope": c["scope"], "room": c["room"], "items": [p],
+            waves.append({"kind": "extra", "wave": True, "layer": "base", "scope": c["scope"], "room": c["room"], "items": [p],
                           "at": at_of.get(wid)})
     if waves:
         # 자리 = 몬스터 사이를 고르게 나눈 곳(1/3 · 2/3) 근처 중, 양옆이 산(소레이드 · 🔥)이 아니고 다른 파도와 붙지 않는 곳
@@ -268,6 +323,7 @@ def build(store: Store, sel: Selection) -> dict:
                 return sum(2 for g in (L, R) if g is not None and (hard(g) or g.get("wave")))
             best = min(spots, key=lambda i: (bad(i), abs(i - ideal), i))
             groups.insert(best, w)
+    groups = groups + by_layer["hidden"] + by_layer["deep"]
     # 앱 몬스터 번호: 몬스터 · 소레이드 · 여유 모두 m1… (앱에서는 문제 칸 하나 = 몬스터 하나)
     num = 0
     for g in groups:
@@ -284,6 +340,8 @@ def build(store: Store, sel: Selection) -> dict:
         g["label"] = f"몬스터 {num}"          # 앱 칸 자르기 글자(W3) = 「몬스터 n」
         g["kind_name"] = (f"🌊 파도 · {g['scope']} 다시 보기 ({g['room'].split('-')[1]}층 성채 {g['room'].split('-')[2]})"
                           if g.get("wave") else {"monster": "", "soraid": "소레이드", "extra": "🔥 도전"}[g["kind"]])
+        if g["layer"] != "base" and g["kind"] == "extra":
+            g["kind_name"] = ""
     where_of = {}    # 문항 id → "몬스터 2 (3)"
     for g in groups:
         for s in g["subs"]:
@@ -322,7 +380,10 @@ def build(store: Store, sel: Selection) -> dict:
             note("ℹ", "B6", f"보스 상한 8 → 뺀 문항 {', '.join(cut)}")
         # Q1: 레이드 체력 = ⭐필수 + (OX 아닌 것 먼저) 채워 최대 4 · 나머지 ⭐보너스
         hp = [f for f in order if f in musts]
-        rest = sorted([f for f in order if f not in musts],
+        pb = [f for f in ((store.rooms[rooms[0]].get("path") or {}).get("boss") or []) if f in order] if len(rooms) == 1 else []
+        if pb:   # 게임과 같은 보스 = 원본 기본 길 보스(+ ⭐필수)
+            hp += [f for f in pb if f not in hp]
+        rest = [] if pb else sorted([f for f in order if f not in musts],
                       key=lambda f: (all_b[f][1].get("type") == "ox", order.index(f)))
         for f in rest:
             if len(hp) >= max(4, len([m for m in musts if m in order])):
@@ -397,6 +458,12 @@ def build(store: Store, sel: Selection) -> dict:
                 note("⚠", "V10", f"⭕ OX 지난 {len(ox_past)}문장(5 필요)")
     ox_by_id = {o["id"]: o for rid in rooms for o in store.rooms[rid].get("ox", [])}
     for c in concepts:
+        # ✅ 개념 OX 점검(12-14): 개념 설명 뒤 선생님이 함께 풀고 · 중간점검 · 풀이 예시로 쓰는 OX 3개(symox 먼저)
+        cks = [ox_by_id[x] for x in c.get("symox", []) if x in ox_by_id]
+        cks += [o for rid in rooms for o in store.rooms[rid].get("ox", []) if o.get("k") == c["id"] and o not in cks]
+        c["checks"] = cks[:3]
+        if len(c["checks"]) < 2:
+            note("⚠", "FT2", f"{c['id']}: ✅ 개념 OX 점검 {len(c['checks'])}개(3 권장)")
         c["check"] = None
         for xid in c.get("symox", []):
             if xid in ox_by_id and ox_by_id[xid] not in ox_today:
@@ -416,9 +483,12 @@ def build(store: Store, sel: Selection) -> dict:
         m = re.search(r"따라 하기 ([\d.]+)", (store.rooms[rid].get("time") or {}).get("formula", ""))
         follow += float(m.group(1)) if m else 2.0
     t_wave = sum(float(w["items"][0].get("min") or 1.5) for w in waves)
-    est = 3 + (2 if recall else 0) + 3 * len(concepts) + follow + t_items + t_wave + (5 if boss_items else 0)
+    t_up = sum(sum(float(p.get("min") or 0) for p in g_["items"])
+               for g_ in groups if g_["layer"] != "base")
+    t_items -= t_up   # 시간 = 🌱 본문 기준(⚔ · 🔥 은 남는 시간에 선택)
+    est = 3 + (2 if recall else 0) + 3 * len(concepts) + follow + t_items + t_wave + (5 if boss_items else 0) + 2
     formula = (f"입구 3 + 지난 확인 {2 if recall else 0} + 개념 3×{len(concepts)} + 따라 하기 {follow:g} + "
-               f"문항 {t_items:g}" + (f" + 🌊 파도 {t_wave:g}" if waves else "") + f" + 보스 {5 if boss_items else 0}")
+               f"문항 {t_items:g}" + (f" + 🌊 파도 {t_wave:g}" if waves else "") + f" + 보스 {5 if boss_items else 0} + 🚪 확인 2" + (f" (⚔ · 🔥 선택 {t_up:g}분 따로)" if t_up else ""))
 
     # ── 4 · 배치 ──
     blocks = [{"kind": "head"}]
@@ -429,20 +499,33 @@ def build(store: Store, sel: Selection) -> dict:
     if ox_past:
         blocks.append({"kind": "ox_past", "items": ox_past, "room": prev})
     if concepts:
-        blocks.append({"kind": "concept", "concepts": concepts, "show_check": bool(sel.boxes.get("check"))})
-    mons = [g for g in groups if g["kind"] == "monster"]
-    shelter_after = None
-    if ox_today and mons:
-        mountain = max(mons, key=lambda g: (g["lv"], g["no"]))
-        shelter_after = mountain["no"] if mountain is not mons[-1] else (mons[-2]["no"] if len(mons) > 1 else mons[-1]["no"])
+        blocks.append({"kind": "concept", "concepts": concepts, "show_check": True})
+    # ⛺ 쉼터 OX 는 없앰(12-14) — OX 는 개념마다 ✅ 점검으로
     for g in groups:
-        blocks.append({"kind": g["kind"], "g": g})
-        if shelter_after is not None and g["no"] == shelter_after:
-            blocks.append({"kind": "shelter", "items": ox_today})
+        if g["layer"] == "base":
+            blocks.append({"kind": g["kind"], "g": g})
+    for i, b in enumerate(boss_items, 1):
+        b["no"] = i
     if boss_items:
-        blocks.append({"kind": "boss", "items": boss_items})
+        blocks.append({"kind": "boss", "items": [b for b in boss_items if b["hp"]]})
+    gate = gate_items([g for g in groups if g["layer"] == "base" and not g.get("wave")])
+    if gate:
+        blocks.append({"kind": "gate", "items": gate})
+    first_up = True
+    for g in groups:
+        if g["layer"] == "hidden":
+            blocks.append({"kind": g["kind"], "g": g, "zone": "hidden" if first_up else None})
+            first_up = False
+    more = [b for b in boss_items if not b["hp"]]
+    if more:
+        blocks.append({"kind": "boss_more", "items": more, "zone": "hidden" if first_up else None})
     if sel.boxes.get("memo", True):
         blocks.append({"kind": "memo"})
+    first_up = True
+    for g in groups:
+        if g["layer"] == "deep":
+            blocks.append({"kind": g["kind"], "g": g, "zone": "deep" if first_up else None})
+            first_up = False
 
     r0 = store.rooms[first]
     def short(t):   # 「17방 · 일차함수의 뜻 — …」 → 「17방 일차함수의 뜻」
@@ -456,7 +539,7 @@ def build(store: Store, sel: Selection) -> dict:
         "goal": [g for r in rooms for g in (store.rooms[r].get("goal") or [])],
         "school": lv, "minutes": minutes, "target": target, "est": round(est, 1), "formula": formula,
         "concepts": concepts, "groups": groups, "boss": boss_items, "recall": recall, "keys": keys,
-        "ox_today": ox_today, "ox_past": ox_past, "prev": prev, "blocks": blocks, "notes": notes,
+        "ox_today": [], "gate": gate, "ox_past": ox_past, "prev": prev, "blocks": blocks, "notes": notes,
         "chosen": [c["p"]["id"] for c in chosen],
         "wave": [w["items"][0]["id"] for w in waves],
         "play": r0.get("play", {}),

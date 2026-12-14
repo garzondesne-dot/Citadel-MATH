@@ -237,7 +237,8 @@ def run(store, pack: dict, history: dict) -> list[dict]:
             if not any(b["room"] == rid and b["b"].get("must") for b in bl):
                 out.append(_f("⛔", "V6", f"{rid} 의 ⭐필수 보스 문항이 빠짐"))
         kinds = [bk["kind"] for bk in pack["blocks"]]
-        if "boss" in kinds and any(k in ("monster", "soraid", "extra") for k in kinds[kinds.index("boss"):]):
+        after = pack["blocks"][kinds.index("boss"):] if "boss" in kinds else []
+        if any(bk["kind"] in ("monster", "soraid", "extra") and bk["g"].get("layer", "base") == "base" for bk in after):
             out.append(_f("⛔", "V6", "보스 뒤에 문제 블록이 있음(B4)"))
         if len(rooms) == 1 and not 3 <= hp <= 4:
             out.append(_f("⚠", "V8", f"레이드 체력 문항 {hp}개 (방 하나 = 3~4)"))
@@ -245,10 +246,10 @@ def run(store, pack: dict, history: dict) -> list[dict]:
     def is_mountain(g):   # 산 = 소레이드 또는 모든 소문항이 🔥 인 몬스터
         return g["kind"] == "soraid" or all(s["p"].get("lv") == "🔥" for s in g["subs"])
     for rid in rooms:
-        m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g)]
+        m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g) and g.get("layer", "base") == "base"]
         if len(m) > 1:
             out.append(_f("⚠", "V7", f"{rid}: 산(소레이드 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
-    gs = pack["groups"]
+    gs = [g for g in pack["groups"] if g.get("layer", "base") == "base"]   # ⚔ · 🔥 층은 원래 어려운 것끼리 모임
     for a, b in zip(gs, gs[1:]):
         if is_mountain(a) and is_mountain(b):
             out.append(_f("⚠", "V7", f"{a['label']} · {b['label']} 어려운 것이 이어짐"))

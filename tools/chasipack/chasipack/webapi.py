@@ -37,12 +37,13 @@ def rooms_index(root: str) -> str:
     for rid in st.order:
         r = st.rooms[rid]
         mons = {}
+        base = set(assemble.base_path(r))
         for p in r["problems"]:
             if p.get("sec") == "extra":
                 continue
             k = p.get("mon") or 0
             m = mons.setdefault(k, {"no": k, "sec": p.get("sec"), "form": p.get("form", ""), "items": []})
-            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""),
+            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""), "pb": p["id"] in base,
                                "q": checks.print_text(p)[:90], "qh": _qh(checks.print_text(p))})
         out.append({"id": rid, "title": r.get("title", ""), "castle": st.is_castle(rid),
                     "mons": [mons[k] for k in sorted(mons)],

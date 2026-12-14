@@ -210,6 +210,11 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .cols .bh{color:#3d2470}
 .cols .mbox .it{margin:0 0 1.2mm}
 .oxl .it{margin:0 0 1mm}
+.ckr .ckh{font-weight:700;color:#1f6b3a;font-size:8.8pt}.ckr .it{margin:.3mm 0}
+.zone{border:1.6px dashed #8a6d1f;border-radius:2mm;padding:1mm 2.4mm;margin:1mm 0 2mm;font-size:9pt;background:#fbf6e6}
+.zone b{color:#7a5a00}
+.gate{border:1.6px solid #1f6b3a;border-radius:2mm;padding:1.4mm 2.2mm}
+.sheet{break-before:page;page-break-before:always}
 """
 
 
@@ -284,7 +289,7 @@ LAYOUT = os.environ.get("CHASIPACK_LAYOUT", "raid")   # raid = 2쪽 좌우 2분�
 def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str, list[dict]]:
     """학습지 HTML 과 W 검사에 쓸 '찍은 글' 목록."""
     raid = (layout or LAYOUT) == "raid"
-    parts: dict[str, list] = {"top": [], "left": [], "right": [], "end": []}
+    parts: dict[str, list] = {"top": [], "left": [], "right": [], "end": [], "sheet": []}
     printed = []        # {"id", "text", "block", "label"}
     blocks_html = []
     bno = 0
@@ -338,9 +343,12 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             cs = []
             for c in bk["concepts"]:
                 ck = ""
-                if bk.get("show_check") and c.get("check"):
-                    ck = f'<div class="ck">✔ 개념 체크 · {fmt(c["check"]["t"])} <span class="ans">( ○ / ✕ )</span></div>'
-                    printed.append({"id": c["check"]["id"], "text": c["check"]["t"], "block": bno})
+                cks = c.get("checks") or ([c["check"]] if c.get("check") else [])
+                if bk.get("show_check") and cks:
+                    ck = ('<div class="ck"><div class="ckh">✅ 개념 OX 점검 <span class="sub">설명 뒤 함께 풀기 · 맞으면 ○, 틀리면 ✕</span></div>'
+                          + "".join(f'<div class="it">{i}. {fmt(o["t"])} <span class="ans">( ○ / ✕ )</span></div>' for i, o in enumerate(cks, 1)) + '</div>')
+                    for o in cks:
+                        printed.append({"id": o["id"], "text": o["t"], "block": bno})
                 if raid:
                     n = len(cs) + 1
                     t0, _, t1 = str(c["title"]).partition(" — ")
@@ -388,10 +396,20 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             fig = figsvg.render(v0.get("fig"))
             h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">{"⛰ 단계마다 풀이" if raid else "⛰ 산 · 단계마다 나의 풀이"}</span>'
                  f'<span class="hp">{p.get("lv", "")}</span></div>{fig}<table class="sr">' + "".join(trs) + "</table>")
-        elif k == "boss":
+        elif k == "gate":
+            rows = []
+            for i, it in enumerate(bk["items"], 1):
+                t = it["v"].get("q", "")
+                rows.append({"num": f"{i}.", "text": t, "tag": it["p"].get("tag"), "fig": it["v"].get("fig"),
+                             "post": f' <span class="link">↩ {esc(re.sub(r"몬스터 (\d+)", r"\1번 몬스터 ", it["from"]).strip())} 새 숫자</span>'})
+                printed.append({"id": it["p"]["id"], "text": t, "block": bno})
+            two = all(r["tag"] in ANSWER_ONLY for r in rows)
+            h = ('<div class="bh">🚪 확인의 문 <span class="sub">보스를 이겼어도 한 번 더 · 숫자만 바뀐 문제</span></div>'
+                 f'<div class="gate">{_items_html(rows, two)}</div>')
+        elif k in ("boss", "boss_more"):
             dn = pack["dungeon"]
             rows = []
-            for i, b in enumerate(bk["items"], 1):
+            for i, b in ((b["no"], b) for b in bk["items"]):
                 bb = b["b"]
                 t = print_text(bb)
                 star = '<span class="star">⭐필수</span>' if bb.get("must") else ("" if b["hp"] else '<span class="bonus">⭐보너스</span>')
@@ -402,25 +420,37 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
 
                 rows.append({"num": f"{i}.", "text": t, "tag": bb.get("tag"), "pre": star, "post": link,
                              "fig": bb["vers"][0].get("fig")})
-                printed.append({"id": b["id"], "text": t, "block": bno, "label": "형성평가"})
+                printed.append({"id": b["id"], "text": t, "block": bno, "label": "형성평가" if k == "boss" else ""})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             hp = sum(1 for b in bk["items"] if b["hp"])
             sub = " · ".join(pack["rooms"]) if len(pack["rooms"]) > 1 else ""
-            h = (f'<div class="bh">{sprite(dn.get("boss_print"), 18)}👑 형성평가 · {esc(dn["boss_name"])} '
+            if k == "boss_more":
+                h = f'<div class="bh">👑 보스 후보 더 풀기 <span class="sub">⭐보너스</span></div>' + _items_html(rows, two)
+            else:
+                h = (f'<div class="bh">{sprite(dn.get("boss_print"), 18)}👑 형성평가 · {esc(dn["boss_name"])} '
                  f'<span class="sub">{esc(sub)}</span><span class="hp">체력 {"❤" * hp} {hp}칸</span></div>'
                  + _items_html(rows, two))
         elif k == "memo":
             h = '<div class="memo">✏ 풀이 · 메모</div>'
+        if bk.get("zone") == "hidden":
+            h = ('<div class="zone"><b>⚔ 도전 구역 · 선택</b> 본문과 보스, 🚪 확인의 문까지 끝낸 사람이 더 풀어요.</div>') + h
+        elif bk.get("zone") == "deep":
+            h = ('<div class="zone"><b>🔥 심층부 · 별지 · 선택</b> 도전 구역까지 끝내고 더 깊이 가고 싶은 사람만 풀어요.</div>') + h
         dk = k + ("-wave" if isinstance(bk.get("g"), dict) and bk["g"].get("wave") else "")
+        deep = isinstance(bk.get("g"), dict) and bk["g"].get("layer") == "deep"
         one = f'<div class="blk" data-k="{dk}">{mk(bno)}{h}{mk(bno, True)}</div>'
+        if deep and bk.get("zone") and not raid:
+            one = '<div class="sheet"></div>' + one
         blocks_html.append(one)
-        if raid:   # 왼쪽 = 열쇠 · 개념 · OX / 오른쪽 = 몬스터 · 소레이드 · 보스 / 끝 = 메모
-            parts["left" if k in ("key", "concept", "ox_past", "shelter") else "end" if k == "memo" else "right"].append(one)
+        if raid:   # 왼쪽 = 열쇠 · 개념 · OX / 오른쪽 = 🌱 본문 몬스터 · 보스 · 🚪 · ⚔ 도전 구역 / 끝 = 메모 / 별지 = 🔥
+            parts["sheet" if deep else "left" if k in ("key", "concept", "ox_past") else "end" if k == "memo" else "right"].append(one)
     if raid:
         right = parts["right"]
         if right:
             right[0] = right[0].replace('<div class="blk"', '<div class="blk right"', 1)
         body = "".join(parts["top"]) + '<div class="cols">' + "".join(parts["left"] + right + parts["end"]) + "</div>"
+        if parts["sheet"]:   # 🔥 별지: 새 쪽에서 좌우 2단
+            body += f'<div class="sheet"><div class="rh"><div class="sb">{esc(pack["book"].split(" ")[0])}<small>{esc(pack["floor"])}</small></div><div class="tt"><h1>🔥 별 지 · {esc(" · ".join(r.split("-")[-1] for r in pack["rooms"]))}방</h1><div class="meta">심층부 · 선택 · {esc(pack["title"])}</div></div><div class="nm"><div>학년 &nbsp; 반 &nbsp; 번</div><div>이름</div></div></div><div class="cols">' + "".join(parts["sheet"]) + "</div></div>"
         return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS), printed
     return _page(f"{pack['id']} 학습지", "".join(blocks_html), font_dir), printed
 
@@ -442,18 +472,17 @@ def answers(pack: dict, font_dir=None) -> str:
             nm = "⭕ 지난" if k == "ox_past" else "⭕ 쉼터"
             for i, o in enumerate(bk["items"], 1):
                 out.append(row(f"{nm} {i}.", "○" if o["a"] else "✕", o.get("why", "")))
+        elif k == "gate":
+            for i, it in enumerate(bk["items"], 1):
+                out.append(row(f"🚪 확인 {i}.", _show_a(it["p"], it["v"]), it["v"].get("sol", ""), f"<span class='sub'>({esc(it['from'])} 새 숫자)</span>"))
         elif k == "concept" and LAYOUT == "raid" and any(use_def(c) for c in bk["concepts"]):
             for i, c in enumerate(bk["concepts"], 1):
                 if use_def(c):
                     out.append(row(f"📘 STEP {i} 빈칸", " · ".join(str(x) for x in c["def_ans"]), c["def"]))
             if bk.get("show_check"):
-                for c in bk["concepts"]:
-                    if c.get("check"):
-                        out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
+                out += _ck_rows(bk, row)
         elif k == "concept" and bk.get("show_check"):
-            for c in bk["concepts"]:
-                if c.get("check"):
-                    out.append(row(f"✔ {c['title']}", "○" if c["check"]["a"] else "✕", c["check"].get("why", "")))
+            out += _ck_rows(bk, row)
         elif k in ("monster", "extra"):
             g = bk["g"]
             for s in g["subs"]:
@@ -468,13 +497,21 @@ def answers(pack: dict, font_dir=None) -> str:
                 if st.get("mode") == "choice" and str(a).isdigit() and st.get("ch") and int(a) < len(st["ch"]):
                     a = "①②③④⑤⑥"[int(a)] + " " + st["ch"][int(a)]
                 out.append(row(f"{g['label']} {st.get('label', '')}", str(a), ("💡 " + st["why"]) if st.get("why") else ""))
-        elif k == "boss":
-            for i, b in enumerate(bk["items"], 1):
+        elif k in ("boss", "boss_more"):
+            for i, b in ((b["no"], b) for b in bk["items"]):
                 v = b["b"]["vers"][0]
                 lk = f"<span class='link'>← {esc(b['link_txt'])}</span>" if b["link_txt"] else "<span class='link'>개념 확인</span>"
                 star = "⭐필수 " if b["b"].get("must") else ("" if b["hp"] else "⭐보너스 ")
                 out.append(row(f"형성평가 {i}. [{b['id'].split('-')[-1]}]", _show_a(b["b"], v), v.get("sol", ""), f"{star}{lk}"))
     return _page(f"{pack['id']} 정답", "".join(out), font_dir)
+
+
+def _ck_rows(bk, row):
+    out = []
+    for n, c in enumerate(bk["concepts"], 1):
+        for i, o in enumerate(c.get("checks") or ([c["check"]] if c.get("check") else []), 1):
+            out.append(row(f"✅ STEP {n} 점검 {i}.", "○" if o["a"] else "✕", o.get("why", "")))
+    return out
 
 
 def _show_a(p: dict, v: dict) -> str:
@@ -492,10 +529,11 @@ def teacher(pack: dict, findings: list[dict], record: dict, font_dir=None) -> st
     for bk in pack["blocks"]:
         k = bk["kind"]
         name = {"head": "머리", "key": "🔑 입장 열쇠", "recall": "🔁 지난 방 확인", "ox_past": "⭕ 지난 방 OX",
-                "concept": "📘 개념", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "memo": "✏ 메모"}.get(k)
+                "concept": "📘 개념 + ✅ OX 점검", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "gate": "🚪 확인의 문(새 숫자 2)",
+                "boss_more": "⚔ 보스 후보 더", "memo": "✏ 메모"}.get(k)
         if k in ("monster", "extra", "soraid"):
             g = bk["g"]
-            name = g["title"]
+            name = {"hidden": "⚔ 선택 · ", "deep": "🔥 별지 · "}.get(g.get("layer"), "") + g["title"]
             det = " · ".join(f"{s['label']}{s['p'].get('lv', '')}{s['p']['id'].split('-')[-1]}" for s in g["subs"])
             mins = sum(float(s["p"].get("min") or 0) for s in g["subs"])
             rows.append(f"<tr><td>{esc(name)}</td><td>{esc(det)}</td><td>{mins:g}</td></tr>")

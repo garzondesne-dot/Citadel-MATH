@@ -46,7 +46,10 @@ def test_boss_rules(store):
     assert sum(1 for b in p["boss"] if b["b"].get("must")) == 1
     hp = [b["hp"] for b in p["boss"]]
     assert hp == sorted(hp, reverse=True)          # 체력 문항 먼저 → 보너스
-    assert p["blocks"][-2]["kind"] == "boss"      # 보스 뒤에는 메모만
+    kinds = [b["kind"] for b in p["blocks"]]
+    after = p["blocks"][kinds.index("boss") + 1:]   # 보스 뒤 = 🚪 확인 · ⚔ 선택 · 메모 · 🔥 별지 (🌱 본문 문제 없음)
+    assert all(b.get("g", {}).get("layer", "base") != "base" for b in after if b["kind"] in ("monster", "soraid", "extra"))
+    assert "gate" in kinds and "shelter" not in kinds
 
 
 def test_same_seed_same_result(store):
