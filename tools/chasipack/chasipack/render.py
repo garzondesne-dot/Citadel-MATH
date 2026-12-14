@@ -448,8 +448,8 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
         right = parts["right"]
         if right:
             right[0] = right[0].replace('<div class="blk"', '<div class="blk right"', 1)
-        sheet = parts["sheet"] + (parts["end"] if parts["sheet"] else [])   # 별지가 있으면 메모도 별지 끝으로(본문 2쪽 지키기)
-        body = "".join(parts["top"]) + '<div class="cols">' + "".join(parts["left"] + right + ([] if parts["sheet"] else parts["end"])) + "</div>"
+        sheet = parts["sheet"]
+        body = "".join(parts["top"]) + '<div class="cols">' + "".join(parts["left"] + right + parts["end"]) + "</div>"
         if sheet:   # 별지(선택): 새 쪽에서 좌우 2단
             body += f'<div class="sheet"><div class="rh"><div class="sb">{esc(pack["book"].split(" ")[0])}<small>{esc(pack["floor"])}</small></div><div class="tt"><h1>별 지 · {esc(" · ".join(r.split("-")[-1] for r in pack["rooms"]))}방</h1><div class="meta">선택 · ⚔ 도전 구역 · 🔥 심층부 · {esc(pack["title"])}</div></div><div class="nm"><div>학년 &nbsp; 반 &nbsp; 번</div><div>이름</div></div></div><div class="cols">' + "".join(sheet) + "</div></div>"
         return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS), printed
