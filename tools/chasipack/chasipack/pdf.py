@@ -52,8 +52,11 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
     doc = fitz.open(pdf_path)
     pages = [p.get_text() for p in doc]
     info = {"pages": len(doc)}
-    if len(doc) > 2:   # 12-13 선생님 결정: 2쪽 넘는 차시는 3쪽 허용 + 안내(막지 않음)
-        out.append(_f("ℹ", "W1", f"학습지 {len(doc)}쪽 — 2쪽에 넣으려면 「-파도」 나 🔥도전 문제를 빼 보세요"))
+    ax = next((i for i, t in enumerate(pages) if "⏩ 별지" in t), None)
+    if ax is not None:   # 12-14 선생님 결정: 소레이드 별지는 본지 쪽 수에 넣지 않음
+        info["pages"], info["annex"] = ax, len(doc) - ax
+    if info["pages"] > 2:   # 12-13 선생님 결정: 2쪽 넘는 차시는 3쪽 허용 + 안내(막지 않음)
+        out.append(_f("ℹ", "W1", f"학습지 {info['pages']}쪽 — 2쪽에 넣으려면 「-파도」 나 🔥도전 문제를 빼 보세요"))
     # W1 글꼴 · 블록이 쪽을 넘지 않음
     fonts = {f[3] for p in doc for f in p.get_fonts()}
     if not any("Pretendard" in f for f in fonts):
@@ -89,6 +92,7 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
         want = _squash(re.sub(r"\d\u0307", "", str(p["text"] or "")))  # 점 찍은 숫자는 PDF 글 순서에서 따로 빠짐
         want = re.sub(r"\[\[(.*?)\]\]", lambda m: re.sub(r"[,;]", "", m.group(1)), want)   # 행렬은 표로 그림
         want = want.replace("**", "")
+        want = re.sub(r"√\(([^()/]+)\)(?![²³⁴ⁿ^/])", r"√\1", want)   # √(x − 2) 는 괄호 없이 지붕으로 찍힘 (mathfmt)
         want = "".join(texfmt.SUPMAP.get(ch, ch) for ch in want)   # 지수는 <sup> 보통 글자로 찍힘
         if want and want not in full and "/" in want:
             # 쌓은 분수: PDF 글 순서에서 분자 · 분모가 따로 빠짐 → 분수 밖 글 조각과 분자 · 분모가 모두 있으면 통과
@@ -96,7 +100,8 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
                 for n in nodes:
                     if isinstance(n, str): yield n
                     else: yield from pieces(n[1]); yield from pieces(n[2])
-            raw = texfmt._fact(plain(re.sub(r"\d\u0307", "", str(p["text"] or ""))))   # 계승 나눗셈도 쌓음
+            raw = texfmt._fact(plain(re.sub(r"\d\u0307", "", str(p["text"] or ""))))
+            raw = re.sub(r"√\(([^()/]+)\)(?![²³⁴ⁿ^/])", r"√\1", raw)   # 계승 나눗셈도 쌓음
             ps = ["".join(texfmt.SUPMAP.get(ch, ch) for ch in re.sub(r"\s+", "", x).strip("(){}")) for x in pieces(mathfmt.parse(raw))]
             if all(x in full for x in ps if x):
                 continue

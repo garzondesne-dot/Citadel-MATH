@@ -87,6 +87,7 @@ def _right(t, i):
         k += 1
     if k < len(t) and _is_num(t[k]):
         while k < len(t) and _is_num(t[k]): k += 1
+        while k > j + 1 and t[k - 1] in (".", DOT) and not (k < len(t) and t[k].isdigit()): k -= 1   # 「1/5.」 문장 끝 마침표는 분모 아님
     elif k < len(t) and _is_let(t[k]):
         while k < len(t) and (_is_let(t[k]) or _is_num(t[k])): k += 1
     else:
@@ -116,10 +117,15 @@ def parse(t: str):
                 unit = ltxt in UNITS_L and rtxt in UNITS_R
                 path = bool(re.search(r"[A-Za-z_]\.|\.[A-Za-z_]", ltxt + " " + rtxt)) or (t[re_:re_ + 1] != "" and t[re_:re_ + 1] in "/_")
                 if not unit and not path and not (bare(ltxt) and len(ltxt) > 3):
+                    # 단항식 나눗셈 6x²y/2x: 분자에 문자가 있고 분모가 수로 끝나면 뒤 문자까지 분모(12-13 M2 학생 검증)
+                    if re.search(r"[A-Za-z]", ltxt) and re.fullmatch(r"\d+", rtxt or "") and re_ < len(t) and _is_let(t[re_]):
+                        while re_ < len(t) and (_is_let(t[re_]) or _is_num(t[re_]) or t[re_] in SUP): re_ += 1
+                        rtxt = t[i + 1:re_]
                     pre = cur[:ls]
                     fr = ("frac", parse(ltxt), parse(rtxt))
                     if pre.endswith("(") and t[re_:re_ + 1] == ")" and not pre[:-1].rstrip().endswith(("÷", "×", "·")) \
-                            and not re.search(r"[A-Za-z가-힣]$", pre[:-1]):
+                            and not re.search(r"[A-Za-z가-힣]$", pre[:-1]) and (t[re_ + 1:re_ + 2] not in SUP or not t[re_ + 1:re_ + 2]) \
+                            and t[re_ + 1:re_ + 2] != "^":
                         pre = pre[:-1]; re_ += 1            # (½)x → ½x : 교과서처럼 괄호 없이
                     elif re.search(r"\([−-]$", pre) and t[re_:re_ + 1] == ")" and re.match(r"[A-Za-z√(]", t[re_ + 1:re_ + 2] or "") \
                             and not pre[:-2].rstrip().endswith(("÷", "×", "·")):
@@ -144,7 +150,9 @@ def _h(nodes):
     for n in nodes:
         if isinstance(n, str):
             # √9 · √0.04 · √x 도 지붕을 씌워 근호 모양을 한 문제 안에서 같게
-            o.append(re.sub(r"√(\d+(?:\.\d+)?|[a-zA-Z])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)); continue
+            # √(x − 2) · √(−3): 괄호 대신 지붕이 안을 덮게 (괄호 안에 괄호가 없을 때만, 12-13 C1 학생 검증)
+            n = re.sub(r"√\(([^()]+)\)(?![²³⁴ⁿ^])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)
+            o.append(re.sub(r"√(−?\d+(?:\.\d+)?|[a-zA-Z])", r'<span class="sq">√<span class="sqb">\1</span></span>', n)); continue
         f = f'<span class="fr"><span class="nu">{_h(n[1])}</span><span class="sl">/</span><span class="de">{_h(n[2])}</span></span>'
         if o and o[-1].endswith("√"):   # √(1/4): 근호 지붕이 분수 전체를 덮게 (교과서처럼)
             o[-1] = o[-1][:-1]; f = f'<span class="sq">√<span class="sqb">{f}</span></span>'
@@ -178,7 +186,7 @@ def tex(t: str) -> str:
     for n in nodes:
         if isinstance(n, str):
             n = re.sub(r"(\d+(?:\.\d*)?(?:\d" + DOT + r")+\d*)", lambda m: "$" + _texesc(m.group(1)) + "$", n)
-            n = "".join(x if x.startswith("$") else re.sub(r"√(\d+(?:\.\d+)?|[a-zA-Z])", r"$\\sqrt{\1}$", x) for x in re.split(r"(\$[^$]*\$)", n))
+            n = "".join(x if x.startswith("$") else re.sub(r"√(−?\d+(?:\.\d+)?|[a-zA-Z])", r"$\\sqrt{\1}$", x) for x in re.split(r"(\$[^$]*\$)", n))
             o.append(n)
         elif o and o[-1].endswith("√"):
             o[-1] = o[-1][:-1]; o.append("$\\sqrt{" + _t([n]) + "}$")

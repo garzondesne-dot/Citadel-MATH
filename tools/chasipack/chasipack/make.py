@@ -111,6 +111,51 @@ def make(text: str, src_root: str, out_root: str, font_dir: str | None = None, n
         _write(os.path.join(folder, f"{pid}-worksheet.html"), ws_html)
         pdf.print_pdf(os.path.join(folder, f"{pid}-worksheet.html"), files["학습지"])
         w, info = pdf.check_worksheet(files["학습지"], pack, printed)
+        # 2쪽 넘으면 빈 칸 · 정리를 조금씩 줄여 다시 찍기(판형 규칙: 2쪽, 안 되면 3쪽 + 안내)
+        def _shoot():
+            h, p = render.worksheet(pack, font_dir)
+            _write(os.path.join(folder, f"{pid}-worksheet.html"), h)
+            pdf.print_pdf(os.path.join(folder, f"{pid}-worksheet.html"), files["학습지"])
+            return pdf.check_worksheet(files["학습지"], pack, p)
+        nsor = sum(1 for b in pack.get("blocks", []) if str(b.get("kind", "")).startswith("soraid"))
+        bad = lambda ws: any(x["level"] == "⛔" for x in ws)
+        def _fit(w, info, top):
+            # 빈 칸 · 정리를 한 단계씩 줄여 다시 찍기 — 줄였더니 묶음이 쪽을 넘기면(⛔) 한 단계 앞으로
+            while info.get("pages", 0) > 2 and pack.get("fit", 0) < top:
+                pack["fit"] = pack.get("fit", 0) + 1
+                w2, info2 = _shoot()
+                if bad(w2) and not bad(w):
+                    pack["fit"] -= 1
+                    return _shoot()
+                w, info = w2, info2
+            return w, info
+        if info.get("pages", 0) > 2 and render.LAYOUT == "raid":
+            # 2쪽 맞추기 차례(12-14 선생님 결정 「소레이드 1개를 ⏩ 별지로」):
+            # 메모 · 풀이 칸 줄이기(오늘 정리는 둠) → 소레이드를 뒤에서부터 하나씩 별지로 → 그래도 넘치면 더 줄이기
+            top = len(render.FIT_CSS) - 1
+            for na in range(0, nsor + 1):
+                pack["annex"], pack["fit"] = na, 0
+                if na:
+                    w, info = _shoot()
+                w, info = _fit(w, info, 2 if na < nsor else top)
+                if info.get("pages", 0) <= 2 and not bad(w):
+                    break
+            if info.get("pages", 0) > 2 and pack.get("fit"):
+                # 줄여도 2쪽이 안 되면 줄이지 않은 판으로 3쪽(판형 규칙: 넘치는 방은 3쪽 + 안내)
+                keep = pack["fit"]
+                pack["fit"] = 0
+                w0, info0 = _shoot()
+                if info0.get("pages", 9) <= 3 and not bad(w0):
+                    w, info = w0, info0
+                else:
+                    pack["fit"] = keep
+                    w, info = _shoot()
+        if info.get("pages", 0) == 3:
+            w.append({"level": "ℹ", "code": "W1", "msg": "3쪽 — 넘치는 방(판형 규칙: 3쪽 허용 · 안내)", "where": ""})
+        if pack.get("annex"):
+            w.append({"level": "ℹ", "code": "W1", "msg": f"소레이드 {pack['annex']}개 ⏩ 별지로(본지 {info.get('pages')}쪽 + 별지 {info.get('annex', 0)}쪽)", "where": ""})
+        if pack.get("fit"):
+            w.append({"level": "ℹ", "code": "W1", "msg": f"2쪽 맞추기 {pack['fit']}단계 적용(메모 · 풀이 칸 줄임{' · 오늘 정리 뺌' if pack['fit'] >= 3 else ''})", "where": ""})
         findings += w
         an_html = render.answers(pack, font_dir)
         _write(os.path.join(folder, f"{pid}-answers.html"), an_html)

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import math
+import re
 from fractions import Fraction
 
 DIRS = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0), "ne": (.8, -.8), "nw": (-.8, -.8),
@@ -141,19 +142,57 @@ def _axes(xlo, xhi, ylo, yhi, W=260, H=190, xlab="", ylab="", xt=None, yt=None, 
 
 
 def plane(f: dict) -> str:
-    pts = {k: (num(v[0]), num(v[1])) for k, v in f.get("pts", {}).items()}
+    """좌표평면: 점(A:2,4 · ㉠:1,2) + 곡선(y=2*x · y=-x/2 · y=6/x) + 눈금 숫자(12-13 학생 검증: 축 숫자 · 그래프 빠짐)."""
+    raw_pts = dict(f.get("pts", {}))
+    curves = []
+    for tok in f.get("curves", []) or []:
+        m_ = re.match(r"^(.+?):(-?[\d./]+),(-?[\d./]+)$", tok)
+        if m_:
+            raw_pts[m_.group(1)] = [m_.group(2), m_.group(3)]
+        elif tok.replace(" ", "").startswith("y="):
+            curves.append(tok.replace(" ", "")[2:])
+    pts = {k: (num(v[0]), num(v[1])) for k, v in raw_pts.items()}
     m = max([5] + [abs(c) for p in pts.values() for c in p]) + 1
+    m = int(m) if m == int(m) else int(m) + 1
     W = 220
     def T(v): return W / 2 + v * (W / 2 - 10) / m
     o = []
+    step = 1 if m <= 8 else 2
     for i in range(-int(m), int(m) + 1):
         o.append(f'<line x1="{T(i):.1f}" y1="0" x2="{T(i):.1f}" y2="{W}" stroke="#e5e5e5"/>')
         o.append(f'<line x1="0" y1="{T(i):.1f}" x2="{W}" y2="{T(i):.1f}" stroke="#e5e5e5"/>')
     o.append(f'<line x1="0" y1="{W/2}" x2="{W}" y2="{W/2}" stroke="#222"/><line x1="{W/2}" y1="0" x2="{W/2}" y2="{W}" stroke="#222"/>')
+    for i in range(-int(m) + 1, int(m)):
+        if i and i % step == 0:
+            o.append(f'<text x="{T(i):.1f}" y="{W/2+9:.1f}" font-size="7" text-anchor="middle" fill="#555">{i}</text>')
+            o.append(f'<text x="{W/2-3:.1f}" y="{T(-i)+2.5:.1f}" font-size="7" text-anchor="end" fill="#555">{i}</text>')
     o.append(f'<text x="{W-8}" y="{W/2-4}" font-size="10">x</text><text x="{W/2+4}" y="10" font-size="10">y</text><text x="{W/2-10}" y="{W/2+12}" font-size="9">O</text>')
+    for ex in curves:
+        py = re.sub(r"(?<=[\d)])x", "*x", ex.replace("−", "-").replace("^", "**"))
+        if not re.fullmatch(r"[-+*/().\dx ]+", py):
+            continue
+        segs, cur = [], []
+        n = 400
+        for j in range(n + 1):
+            x = -m + 2 * m * j / n
+            try:
+                y = eval(py, {"__builtins__": {}}, {"x": x})
+            except ZeroDivisionError:
+                y = None
+            if y is None or abs(y) > m:
+                if len(cur) > 1:
+                    segs.append(cur)
+                cur = []
+                continue
+            cur.append(f"{T(x):.1f},{T(-y):.1f}")
+        if len(cur) > 1:
+            segs.append(cur)
+        for sg in segs:
+            o.append(f'<polyline points="{" ".join(sg)}" fill="none" stroke="#2c6fb7" stroke-width="1.6"/>')
     for k, (x, y) in pts.items():
         o.append(f'<circle cx="{T(x):.1f}" cy="{T(-y):.1f}" r="2.5" fill="#222"/><text x="{T(x)+4:.1f}" y="{T(-y)-4:.1f}" font-size="11">{esc(k)}</text>')
-    return f'<div class="fig"><svg viewBox="0 0 {W} {W}" width="{W}" height="{W}">' + "".join(o) + "</svg></div>"
+    cap = f'<div class="figcap">{esc(f["cap"])}</div>' if f.get("cap") else ""
+    return f'<div class="fig"><svg viewBox="0 0 {W} {W}" width="{W}" height="{W}">' + "".join(o) + "</svg>" + cap + "</div>"
 
 
 def line(f: dict) -> str:
@@ -228,7 +267,32 @@ def table(f: dict) -> str:
     return f'<div class="fig">{cap}<table class="ftab"><tr>{h}</tr>{rows}</table></div>'
 
 
-KINDS = {"geo": geo, "plane": plane, "line": line, "graph": graph, "hist": hist, "box": box,
+def nline(f: dict) -> str:
+    """부등식 수직선: 「캡션 · 최소,최대 · >4 ≤5 …」 → 조건마다 반직선(○ 빠짐 · ● 포함). 12-13 M2 학생 검증(그림 못 그림)."""
+    parts = [x.strip() for x in str(f.get("raw", "")).split(" · ")]
+    try:
+        lo, hi = [num(x.replace("−", "-")) for x in parts[1].split(",")]
+    except Exception:
+        return f'<div class="fig figmiss">{esc(f.get("raw", ""))}</div>'
+    conds = re.findall(r"(>=|<=|≥|≤|>|<)\s*(-?[\d./]+)", (parts[2] if len(parts) > 2 else "").replace("−", "-"))
+    W, H = 320, 34 + 12 * max(1, len(conds))
+    def X(v): return 14 + (v - lo) * (W - 28) / (hi - lo)
+    base = H - 18
+    o = [f'<line x1="6" y1="{base}" x2="{W-6}" y2="{base}" stroke="#222"/><path d="M{W-6},{base} l-6,-3 v6 z" fill="#222"/>']
+    for i in range(int(lo), int(hi) + 1):
+        o.append(f'<line x1="{X(i):.1f}" y1="{base-4}" x2="{X(i):.1f}" y2="{base+4}" stroke="#222"/><text x="{X(i):.1f}" y="{base+15}" font-size="9" text-anchor="middle">{i}</text>')
+    for n, (op, v) in enumerate(conds):
+        a = num(v); y = base - 10 - 12 * n
+        closed = op in ("≥", "≤", ">=", "<=")
+        x2 = X(hi) if op in (">", "≥", ">=") else X(lo)
+        o.append(f'<line x1="{X(a):.1f}" y1="{base}" x2="{X(a):.1f}" y2="{y}" stroke="#2c6fb7"/>'
+                 f'<line x1="{X(a):.1f}" y1="{y}" x2="{x2:.1f}" y2="{y}" stroke="#2c6fb7" stroke-width="2"/>'
+                 f'<circle cx="{X(a):.1f}" cy="{y}" r="3.2" fill="{"#2c6fb7" if closed else "#fff"}" stroke="#2c6fb7" stroke-width="1.4"/>')
+    cap = f'<div class="figcap">{esc(parts[0])}</div>' if parts and parts[0] else ""
+    return f'<div class="fig"><svg viewBox="0 0 {W} {H}" width="{W}" height="{H}">' + "".join(o) + "</svg>" + cap + "</div>"
+
+
+KINDS = {"nline": nline, "geo": geo, "plane": plane, "line": line, "graph": graph, "hist": hist, "box": box,
          "scatter": scatter, "table": table, "stemleaf": table}
 
 
