@@ -220,6 +220,18 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 """
 
 
+# 교과서 디자인판과 같은 색 띠(12-14 사용자 확정 「우리만의 특징」): CHASIPACK_BAND=1 이면 켬
+BAND_CSS = """
+.cols .blk{position:relative;padding-left:3.2mm!important;border-left:1.6mm solid var(--band,#bbb);border-radius:1mm}
+.blk[data-k=concept]{--band:#1d5fc4}.blk[data-k=concept] .pill{background:#1d5fc4}
+.blk[data-k^=monster],.blk[data-k^=extra],.blk[data-k^=soraid]{--band:#e06a12}.blk[data-k^=monster] .bh,.blk[data-k^=extra] .bh,.blk[data-k^=soraid] .bh{color:#b4500a}
+.blk[data-k^=boss]{--band:#c62f3f}.blk[data-k^=boss] .bh{color:#c62f3f}
+.blk[data-k=key],.blk[data-k=recall],.blk[data-k=ox_past],.blk[data-k=shelter]{--band:#4b3aa8}
+.blk[data-k=summary]{--band:#178a52}.blk[data-k=summary] .pill.sum{background:#178a52}
+.blk[data-k=memo]{--band:#9aa0ad}
+.rh .sb{background:#4b3aa8}.pill{background:#1d5fc4}.goalr b{color:#1d5fc4}
+"""
+
 TEX_CSS = """
 @font-face{font-family:'CPVar';font-style:italic;src:{fontvar}local('Liberation Serif Italic'),local('Times New Roman Italic')}
 .v{font-family:'CPVar','Times New Roman',serif;font-style:italic;font-size:1.08em;padding-right:.04em}
@@ -376,7 +388,8 @@ def _raid_page(pack: dict, parts: dict, steps: list, printed: list, font_dir) ->
     out += tail
     out.append(_summary_html(pack))
     body = "".join(parts["top"]) + '<div class="cols">' + "".join(out + [h for k, bk, h in parts["end"]]) + "</div>"
-    return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS), printed
+    import os as _os
+    return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS + (BAND_CSS if _os.environ.get("CHASIPACK_BAND") else "")), printed
 
 
 LAYOUT = os.environ.get("CHASIPACK_LAYOUT", "raid")   # raid = 2쪽 좌우 2분할(12-13 선생님 채택) · classic = 예전 판형
