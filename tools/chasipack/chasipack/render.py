@@ -435,22 +435,23 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
         if bk.get("zone") == "hidden":
             h = ('<div class="zone"><b>⚔ 도전 구역 · 선택</b> 본문과 보스, 🚪 확인의 문까지 끝낸 사람이 더 풀어요.</div>') + h
         elif bk.get("zone") == "deep":
-            h = ('<div class="zone"><b>🔥 심층부 · 별지 · 선택</b> 도전 구역까지 끝내고 더 깊이 가고 싶은 사람만 풀어요.</div>') + h
+            h = ('<div class="zone"><b>🔥 심층부 · 선택</b> 도전 구역까지 끝내고 더 깊이 가고 싶은 사람만 풀어요.</div>') + h
         dk = k + ("-wave" if isinstance(bk.get("g"), dict) and bk["g"].get("wave") else "")
-        deep = isinstance(bk.get("g"), dict) and bk["g"].get("layer") == "deep"
+        deep = (isinstance(bk.get("g"), dict) and bk["g"].get("layer") in ("hidden", "deep")) or k == "boss_more"
         one = f'<div class="blk" data-k="{dk}">{mk(bno)}{h}{mk(bno, True)}</div>'
-        if deep and bk.get("zone") and not raid:
+        if deep and bk.get("zone") and not raid and not any("sheet" in x for x in blocks_html):
             one = '<div class="sheet"></div>' + one
         blocks_html.append(one)
-        if raid:   # 왼쪽 = 열쇠 · 개념 · OX / 오른쪽 = 🌱 본문 몬스터 · 보스 · 🚪 · ⚔ 도전 구역 / 끝 = 메모 / 별지 = 🔥
+        if raid:   # 왼쪽 = 열쇠 · 개념 · OX / 오른쪽 = 🌱 본문 몬스터 · 보스 · 🚪 / 끝 = 메모 / 별지(선택) = ⚔ 도전 구역 · 🔥 심층부
             parts["sheet" if deep else "left" if k in ("key", "concept", "ox_past") else "end" if k == "memo" else "right"].append(one)
     if raid:
         right = parts["right"]
         if right:
             right[0] = right[0].replace('<div class="blk"', '<div class="blk right"', 1)
-        body = "".join(parts["top"]) + '<div class="cols">' + "".join(parts["left"] + right + parts["end"]) + "</div>"
-        if parts["sheet"]:   # 🔥 별지: 새 쪽에서 좌우 2단
-            body += f'<div class="sheet"><div class="rh"><div class="sb">{esc(pack["book"].split(" ")[0])}<small>{esc(pack["floor"])}</small></div><div class="tt"><h1>🔥 별 지 · {esc(" · ".join(r.split("-")[-1] for r in pack["rooms"]))}방</h1><div class="meta">심층부 · 선택 · {esc(pack["title"])}</div></div><div class="nm"><div>학년 &nbsp; 반 &nbsp; 번</div><div>이름</div></div></div><div class="cols">' + "".join(parts["sheet"]) + "</div></div>"
+        sheet = parts["sheet"] + (parts["end"] if parts["sheet"] else [])   # 별지가 있으면 메모도 별지 끝으로(본문 2쪽 지키기)
+        body = "".join(parts["top"]) + '<div class="cols">' + "".join(parts["left"] + right + ([] if parts["sheet"] else parts["end"])) + "</div>"
+        if sheet:   # 별지(선택): 새 쪽에서 좌우 2단
+            body += f'<div class="sheet"><div class="rh"><div class="sb">{esc(pack["book"].split(" ")[0])}<small>{esc(pack["floor"])}</small></div><div class="tt"><h1>별 지 · {esc(" · ".join(r.split("-")[-1] for r in pack["rooms"]))}방</h1><div class="meta">선택 · ⚔ 도전 구역 · 🔥 심층부 · {esc(pack["title"])}</div></div><div class="nm"><div>학년 &nbsp; 반 &nbsp; 번</div><div>이름</div></div></div><div class="cols">' + "".join(sheet) + "</div></div>"
         return _page(f"{pack['id']} 학습지", body, font_dir, RAID_CSS), printed
     return _page(f"{pack['id']} 학습지", "".join(blocks_html), font_dir), printed
 

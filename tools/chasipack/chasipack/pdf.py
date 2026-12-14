@@ -52,15 +52,16 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
     doc = fitz.open(pdf_path)
     pages = [p.get_text() for p in doc]
     info = {"pages": len(doc)}
-    main = len(doc)   # 🔥 별지(선택)는 본문 쪽수에서 뺌
-    deep = [i for i, bk in enumerate(pack["blocks"], 1) if isinstance(bk.get("g"), dict) and bk["g"].get("layer") == "deep"]
+    main = len(doc)   # 별지(⚔ · 🔥 선택)는 본문 쪽수에서 뺌
+    deep = [i for i, bk in enumerate(pack["blocks"], 1) if bk["kind"] == "boss_more"
+            or (isinstance(bk.get("g"), dict) and bk["g"].get("layer") in ("hidden", "deep"))]
     if deep:
         hit = [i for i, t in enumerate(pages) if f"⟦b{deep[0]}⟧" in t]
         if hit:
-            main = hit[0]
+            main = min(hit)
     info["main_pages"] = main
     if main > 2:   # 12-13 선생님 결정: 2쪽 넘는 차시는 3쪽 허용 + 안내(막지 않음)
-        out.append(_f("ℹ", "W1", f"학습지 본문 {main}쪽 — 2쪽에 넣으려면 「-파도」 나 ⚔ 선택 문제를 빼 보세요"))
+        out.append(_f("ℹ", "W1", f"학습지 본문 {main}쪽 — 2쪽에 넣으려면 「-파도」 를 빼 보세요"))
     # W1 글꼴 · 블록이 쪽을 넘지 않음
     fonts = {f[3] for p in doc for f in p.get_fonts()}
     if not any("Pretendard" in f for f in fonts):
