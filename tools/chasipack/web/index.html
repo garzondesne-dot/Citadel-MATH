@@ -541,10 +541,10 @@ function drawMons() {
     let k = 0;
     const mon = m => {
       const on = m.items.filter(i => !S.uncheck.has(i.id)).length;
-      const nm = m.sec === 'soraid' ? '⛰ 서술 단계 문제 (소레이드)' : `문제 묶음 ${++k}`;
+      const nm = m.sec === 'soraid' ? '👾 몬스터 무리 (졸개 → 대장, 서술 연습 칸)' : `문제 묶음 ${++k}`;
       const dm = m.sec !== 'soraid' && demos.find(d => d.mon === m.no);
       return (dm ? `<div class="exr"><span class="tg" aria-hidden="true">👩‍🏫</span><span class="q"><details><summary><b>예제</b> ${plain(dm.q)}</summary><span class="ans">${plain((dm.a || []).join(' '))}</span></details></span><span class="chip e">선생님 시연</span></div>` : '') +
-        `<div class="mh"><span>${esc(nm)} · ${esc(m.form.replace(/^소레이드\s*·\s*/, ''))}</span><button type="button" data-mon="${esc(rid)}|${m.no}" data-on="${on === m.items.length ? 1 : 0}">${on === m.items.length ? '묶음 빼기' : '묶음 다 넣기'}</button></div>` +
+        `<div class="mh"><span>${esc(nm)} · ${esc(m.form.replace(/^(소레이드|몬스터 무리)\s*·\s*/, ''))}</span><button type="button" data-mon="${esc(rid)}|${m.no}" data-on="${on === m.items.length ? 1 : 0}">${on === m.items.length ? '묶음 빼기' : '묶음 다 넣기'}</button></div>` +
         m.items.map(i => { const inn = !S.uncheck.has(i.id), ly = layerOf(i);
           return `<button type="button" class="itb ${inn ? 'in' : 'out'}" data-it="${esc(i.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="lv">${esc(i.lv)}</span><span class="q">${i.qh || plain(i.q || '…')}</span><span class="chip ${ly}">${LYT[ly]}</span></button>`; }).join('');
     };
@@ -843,7 +843,7 @@ function drawDun() {
   const bar = $('#dbar'); bar.style.width = Math.min(100, m.est / m.minutes * 100) + '%'; bar.classList.toggle('over', m.est > m.target);
   const img = (g, alt) => g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" style="${g.hue ? `filter:hue-rotate(${g.hue}deg)` : ''}">` : `<span class="ic">${alt}</span>`;
   const node = (cls, ic, t, sub, right, ids) => `<${ids ? 'button type="button"' : 'div'} class="node ${cls}" ${ids ? `data-go="${esc(ids[0])}"` : ''}>${ic}<span>${t}<small>${sub}</small></span>${right ? `<span class="r">${right}</span>` : ''}</${ids ? 'button' : 'div'}>`;
-  const mon = g => node((g.ids.includes(hot) ? 'new ' : '') + (g.layer !== 'base' ? 'up' : ''), img(g, g.kind === 'soraid' ? '⛰' : '👾'),
+  const mon = g => node((g.ids.includes(hot) ? 'new ' : '') + (g.layer !== 'base' ? 'up' : ''), img(g, '👾'),
     `${esc(g.name)}${g.wave ? '<span class="wv">🌊 파도</span>' : ''}`, `${esc(g.label)} · ${esc(g.form.replace(/^🌊 파도 · /, '지난 단원 · '))}`, `문제 ${g.ids.length}${g.ids.includes(hot) ? ' ＋' : ''}`, g.ids);
   const base = m.groups.filter(g => g.layer === 'base'), hid = m.groups.filter(g => g.layer === 'hidden'), deep = m.groups.filter(g => g.layer === 'deep');
   let h = '';

@@ -16,6 +16,11 @@ LV_SCORE = {"🌱": 1, "⚔": 2, "🔥": 3}
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 
 
+
+def MURI(t: str) -> str:
+    """보이는 이름(12-15 선생님): 서술 단계 문제 「소레이드」 → 「몬스터 무리」(JSON 키 · sec 값은 그대로)."""
+    return (t or "").replace("소레이드", "몬스터 무리")
+
 def _fno(fid: str) -> int:
     m = re.search(r"-F(\d+)$", fid)
     return int(m.group(1)) if m else 99
@@ -330,7 +335,7 @@ def build(store: Store, sel: Selection) -> dict:
         num += 1
         g["no"] = num
         g["mid"] = f"m{num}"
-        g["form"] = f"🌊 파도 · {g['scope']}" if g.get("wave") else g["items"][0].get("form", "")
+        g["form"] = f"🌊 파도 · {g['scope']}" if g.get("wave") else MURI(g["items"][0].get("form", ""))
         g["lv"] = max((LV_SCORE.get(p.get("lv"), 2) for p in g["items"]), default=2)
         for si, p in enumerate(g["items"], 1):
             p_num = f"({si})" if len(g["items"]) > 1 else ""
@@ -339,7 +344,7 @@ def build(store: Store, sel: Selection) -> dict:
             g["instr"] = _common_instr([print_text(s["p"]) for s in g["subs"]])
         g["label"] = f"몬스터 {num}"          # 앱 칸 자르기 글자(W3) = 「몬스터 n」
         g["kind_name"] = (f"🌊 파도 · {g['scope']} 다시 보기 ({g['room'].split('-')[1]}층 성채 {g['room'].split('-')[2]})"
-                          if g.get("wave") else {"monster": "", "soraid": "소레이드", "extra": "🔥 도전"}[g["kind"]])
+                          if g.get("wave") else {"monster": "", "soraid": "👾 몬스터 무리", "extra": "🔥 도전"}[g["kind"]])
         if g["layer"] != "base" and g["kind"] == "extra":
             g["kind_name"] = ""
     where_of = {}    # 문항 id → "몬스터 2 (3)"

@@ -2,7 +2,7 @@
 
 판단은 꼬리표가 한다(그때그때 정하지 않음):
   R4 개념 = 2단 · R5 블록 안 문항이 모두 답만 쓰는 꼬리표 → 2단, 하나라도 [계산][서술] → 1단 + 계산 1개당 22mm
-  R6 소레이드 = 1단 표(질문 40% · 나의 풀이 60%) · R7 메모 = 남은 공간 점선 하나
+  R6 몬스터 무리(옛 소레이드) = 1단 표(졸개 · 대장 문장, 질문 40% · 나의 풀이 60%) + ✍ 서술 연습 칸 · R7 메모 = 남은 공간 점선 하나
   2단은 세로선 하나 · 1단 풀이 공간에 줄 · 모눈 없음 · 한 블록은 쪽을 넘기지 않음
 칸 자르기 글자(W3): 「몬스터 n」 「전시 확인」 「형성평가」 는 학습지에 정확히 한 번씩만 쓴다.
 블록마다 흰 1px 표시(⟦b3⟧ ⟦/b3⟧)를 넣어 PDF 에서 쪽 넘김을 검사한다(W1).
@@ -146,6 +146,9 @@ table.sr td{border:1px solid #555;vertical-align:top;padding:1.4mm 2mm}
 table.sr td.q{width:40%}
 table.sr td.a{width:60%;height:15mm}
 table.sr td.ctx{background:#f4f4f4}
+table.sr td.q b.mob{white-space:nowrap}table.sr tr.cap td{border-width:2px;background:#fbf6ea}table.sr tr.cap td.q b.mob{color:#8a3a12}
+.srw{border:1px solid #555;border-radius:2mm;padding:1.2mm 2mm 0;margin:-1.6mm 0 3.2mm;break-inside:avoid;page-break-inside:avoid}.srw .srh{font-size:9pt;font-weight:700}.srw .srh span{font-weight:400;color:#555}
+.srw .ln i{display:block;height:7.5mm;border-bottom:1px solid #aaa}.srw .ln i:last-child{border-bottom:0}
 .memo{border:1.3px dashed #888;min-height:34mm;padding:1.5mm 2mm;font-size:9pt;color:#777;break-inside:avoid}
 .spr{position:relative;display:inline-block;flex:none}
 .spr img{width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
@@ -203,7 +206,7 @@ body{font-size:9.5pt;line-height:1.5}
 .cbox .df{font-size:9.4pt;margin-bottom:.8mm}.cbox .e{font-size:8.8pt;color:#444}.cbox .hint{color:#999;font-size:8.4pt;display:block;min-height:9mm}
 .ckr{border:1px dashed #9a9a9a;border-radius:1.6mm;padding:1mm 2mm;font-size:8.8pt;margin-bottom:2.4mm}
 .mbox{border:1.2px solid #6b84a3;border-radius:2mm;padding:1.4mm 2.2mm}
-table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11mm}
+table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11mm}.srw .ln i{height:7mm}
 .cols .memo{min-height:24mm}
 .cols .fig svg,.cols .two .fig svg{max-width:44mm;max-height:34mm}
 .cols .fig{margin:.4mm 1.5mm .4mm 0}
@@ -389,12 +392,19 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             v0 = p["vers"][0]
             trs = [f'<tr><td class="ctx" colspan="2">{fmt(v0.get("ctx", ""))}</td></tr>'] if v0.get("ctx") else []
             printed.append({"id": p["id"], "text": v0.get("ctx", ""), "block": bno, "label": g["label"]})
-            for st in v0.get("steps", []):
+            steps = v0.get("steps", [])
+            for si, st in enumerate(steps):
                 t = st.get("ws") or st.get("q", "")   # 고르기 단계: q 는 보기 뺀 글(앱), ws 는 보기까지 든 인쇄 글
-                trs.append(f'<tr><td class="q"><b>{esc(st.get("label", ""))}</b> {fmt(t)}</td><td class="a"></td></tr>')
+                cap = si == len(steps) - 1          # 몬스터 무리(12-15): 풀이 한 문장 = 졸개, 마지막 결론 = 대장
+                lab = st.get("label", "") or ("대장" if cap else f"졸개 {si + 1}")
+                trs.append(f'<tr{" class=\"cap\"" if cap else ""}><td class="q"><b class="mob">{"👹" if cap else "👾"} {esc(lab)}</b> {fmt(t)}</td><td class="a"></td></tr>')
                 printed.append({"id": p["id"], "text": t, "block": bno})
             fig = figsvg.render(v0.get("fig"))
-            h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">{"⛰ 단계마다 풀이" if raid else "⛰ 산 · 단계마다 나의 풀이"}</span>'
+            # 무리를 다 잡은 뒤 = 졸개부터 대장까지 풀이 전체를 서술형으로 이어 쓰는 빈 연습 칸(늘 붙음, 블록과 한 덩어리)
+            # 규칙표(12-15): 연습 칸은 표 바로 뒤 「따로 한 덩어리」 → 큰 무리 표가 단(칸)을 다 채우면 연습 칸만 다음 자리로 넘어감(빈 쪽 · 블록 잘림 없음)
+            srw_html = ('<div class="srw" data-k="srw"><div class="srh">✍ 서술 연습 <span>졸개 1 부터 대장까지, 풀이를 처음부터 끝까지 문장으로 이어 써 보세요.</span></div>'
+                   '<div class="ln">' + '<i></i>' * 4 + '</div></div>')
+            h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">👾 졸개 → 👹 대장</span>'
                  f'<span class="hp">{p.get("lv", "")}</span></div>{fig}<table class="sr">' + "".join(trs) + "</table>")
         elif k == "gate":
             rows = []
@@ -439,6 +449,8 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
         dk = k + ("-wave" if isinstance(bk.get("g"), dict) and bk["g"].get("wave") else "")
         deep = (isinstance(bk.get("g"), dict) and bk["g"].get("layer") in ("hidden", "deep")) or k == "boss_more"
         one = f'<div class="blk" data-k="{dk}">{mk(bno)}{h}{mk(bno, True)}</div>'
+        if k == "soraid":
+            one += srw_html
         if deep and bk.get("zone") and not raid and not any("sheet" in x for x in blocks_html):
             one = '<div class="sheet"></div>' + one
         blocks_html.append(one)
@@ -498,6 +510,8 @@ def answers(pack: dict, font_dir=None) -> str:
                 if st.get("mode") == "choice" and str(a).isdigit() and st.get("ch") and int(a) < len(st["ch"]):
                     a = "①②③④⑤⑥"[int(a)] + " " + st["ch"][int(a)]
                 out.append(row(f"{g['label']} {st.get('label', '')}", str(a), ("💡 " + st["why"]) if st.get("why") else ""))
+            flow = " → ".join(f"{st.get('label', '')}: {st.get('a', '')}" for st in v.get("steps", []) if st.get("mode") != "choice")
+            out.append(row(f"{g['label']} ✍ 서술 연습", "풀이 흐름 채점", f"졸개 순서대로 이어졌는지 · 결론(대장)까지 썼는지 본다. 흐름: {flow}"))
         elif k in ("boss", "boss_more"):
             for i, b in ((b["no"], b) for b in bk["items"]):
                 v = b["b"]["vers"][0]

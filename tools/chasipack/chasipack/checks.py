@@ -248,7 +248,7 @@ def run(store, pack: dict, history: dict) -> list[dict]:
     for rid in rooms:
         m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g) and g.get("layer", "base") == "base"]
         if len(m) > 1:
-            out.append(_f("⚠", "V7", f"{rid}: 산(소레이드 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
+            out.append(_f("⚠", "V7", f"{rid}: 산(몬스터 무리 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
     gs = [g for g in pack["groups"] if g.get("layer", "base") == "base"]   # ⚔ · 🔥 층은 원래 어려운 것끼리 모임
     for a, b in zip(gs, gs[1:]):
         if is_mountain(a) and is_mountain(b):

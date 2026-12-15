@@ -129,7 +129,7 @@ def item(p: dict, v: dict, cid: str, atype: str) -> dict:
     if cid:
         out["tag"] = cid
     if p.get("form"):
-        out["kind"] = p["form"]
+        out["kind"] = p["form"].replace("소레이드", "몬스터 무리")
     if p.get("lv"):
         out["lv"] = p["lv"]
     if p.get("input"):

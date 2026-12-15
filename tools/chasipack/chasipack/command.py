@@ -133,7 +133,10 @@ def parse(text: str, store=None) -> Selection:
             sel.monsters += [int(x) for x in nxt.split(",") if x]
             i += 2
             continue
-        if lw.startswith("소레이드"):
+        if lw == "몬스터" and nxt.startswith("무리"):   # 「몬스터 무리」 = 소레이드의 보이는 이름
+            lw, i = "소레이드", i + 1
+            nxt = words[i + 1] if i + 1 < len(words) else ""
+        if lw.startswith("소레이드") or lw == "무리":
             sel.soraid = not any(o in lw + nxt for o in OFF_WORDS)
             i += 2 if any(o in nxt for o in ON_WORDS + OFF_WORDS) else 1
             continue
