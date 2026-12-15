@@ -102,6 +102,7 @@ def run(text: str, root: str, history_json: str = "{}") -> str:
                           "boss": [b["id"].split("-")[-1] + ("⭐" if b["b"].get("must") else "") + ("❤" if b["hp"] else "+")
                                    for b in pack["boss"]],
                           "chosen": [x.split("-")[-1] for x in pack["chosen"]]}
+        res["map"] = dungeon_map(pack, st)
         res["counts"] = counts
         res["dungeon_id"] = pack["dungeon"]["id"]
         res["seed"] = sel.seed
@@ -111,6 +112,31 @@ def run(text: str, root: str, history_json: str = "{}") -> str:
     res["findings"] = findings
     res["report"] = report_md(pack, sel, findings, status, {}, {})
     return json.dumps(res, ensure_ascii=False)
+
+
+def dungeon_map(pack: dict, st) -> dict:
+    """화면 「던전」 칸: 학생이 이 차시에서 만나는 길(학습지와 같은 pack 에서 그림)."""
+    img = (lambda i: render.SPRITE_URL(i) if render.SPRITE_URL and i else "")
+    d = pack["dungeon"]
+    prev = pack.get("prev")
+    groups = []
+    for g in pack.get("groups", []):
+        pr = g.get("print") or {}
+        groups.append({"label": g.get("label", ""), "name": g.get("mon_name", ""), "img": img(pr),
+                       "hue": pr.get("hue", 0), "layer": g.get("layer", "base"), "wave": bool(g.get("wave")),
+                       "kind": g.get("kind", ""), "form": g.get("form", ""),
+                       "ids": [p["id"] for p in g.get("items", [])],
+                       "zone": g.get("zone", "")})
+    return {"name": d["name"], "boss": {"name": d.get("boss_name", ""), "img": img(d.get("boss_print")),
+                                        "hp": sum(1 for b in pack.get("boss", []) if b["hp"]),
+                                        "more": sum(1 for b in pack.get("boss", []) if not b["hp"]),
+                                        "ids": [b["id"] for b in pack.get("boss", [])]},
+            "recall": bool(pack.get("recall")), "prev": st.title(prev) if prev and pack.get("recall") else "",
+            "keys": len(pack.get("keys", [])),
+            "concepts": [c.get("title", "") for c in pack.get("concepts", [])],
+            "checks": sum(len(c.get("checks") or []) for c in pack.get("concepts", [])),
+            "gate": len(pack.get("gate", [])), "groups": groups,
+            "est": pack.get("est"), "target": pack.get("target"), "minutes": pack.get("minutes")}
 
 
 def _qh(t: str, n: int = 90) -> str:
