@@ -426,7 +426,7 @@ def build(store: Store, sel: Selection) -> dict:
     keys = []
     if sel.boxes.get("key"):
         if not sel.keys:
-            note("⚠", "FT2", "🔑 열쇠: 원본에 열쇠 칸(K13 key)이 아직 없음 → 「열쇠 M1-1-01-P03,…」로 문항을 직접 고르면 실음")
+            note("⚠", "FT2", "🔑 입장 열쇠: 아래 목록에서 앞 차시 문제를 2~3개 골라 주세요(고르기 전엔 열쇠 칸이 비어요)")
         for kid in sel.keys:
             if not re.match(r"^[MC]\d-\d+-\d{2}-[PF]\d{2}$", kid):
                 note("⛔", "V9", f"열쇠 문항 id 는 방까지 다 쓰기: {kid}")
@@ -463,7 +463,7 @@ def build(store: Store, sel: Selection) -> dict:
         cks += [o for rid in rooms for o in store.rooms[rid].get("ox", []) if o.get("k") == c["id"] and o not in cks]
         c["checks"] = cks[:3]
         if len(c["checks"]) < 2:
-            note("⚠", "FT2", f"{c['id']}: ✅ 개념 OX 점검 {len(c['checks'])}개(3 권장)")
+            note("ℹ", "FT2", f"{c['id']}: ✅ 개념 OX 점검 {len(c['checks'])}개(3 권장)")
         c["check"] = None
         for xid in c.get("symox", []):
             if xid in ox_by_id and ox_by_id[xid] not in ox_today:

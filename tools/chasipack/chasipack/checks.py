@@ -127,7 +127,7 @@ def check_item(p: dict, where: str, is_boss=False) -> list[dict]:
                 break
     # V22 판 수
     if len(vers) < 3:
-        out.append(_f("⚠", "V22", f"{pid}: 숫자 바꾼 판 {len(vers) - 1}개(2개 이상 필요 · 게시판에 안 나옴)", where))
+        out.append(_f("ℹ", "V22", f"{pid}: 숫자 바꾼 판 {len(vers) - 1}개(2개 이상 필요 · 게시판에 안 나옴)", where))
     # V19 생성기 범위
     a0 = str(v0.get("a", ""))
     lim = max(9999, 10 * abs(int(a0.replace("−", "-")))) if INT_RE.match(a0) else 9999
