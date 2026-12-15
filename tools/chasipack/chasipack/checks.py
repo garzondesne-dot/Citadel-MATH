@@ -194,7 +194,10 @@ def run(store, pack: dict, history: dict) -> list[dict]:
         for s in g["subs"]:
             p = s["p"]
             w = f"{g['label']}{s['label']}"
-            out += check_item(p, w)
+            got = check_item(p, w)
+            if pack.get("castle"):   # 🏰 성채 문항은 단원평가 그 자체 → 형성평가 짝(F) 없음이 정상
+                got = [f for f in got if "형성평가 짝 F" not in f["msg"]]
+            out += got
             for k in p.get("k", []):
                 if concept_ids and k not in concept_ids and not any(k.startswith(r) for r in rooms):
                     pass
@@ -245,21 +248,26 @@ def run(store, pack: dict, history: dict) -> list[dict]:
     # V7 산
     def is_mountain(g):   # 산 = 소레이드 또는 모든 소문항이 🔥 인 몬스터
         return g["kind"] == "soraid" or all(s["p"].get("lv") == "🔥" for s in g["subs"])
-    for rid in rooms:
+    for rid in ([] if pack.get("castle") else rooms):
         m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g) and g.get("layer", "base") == "base"]
         if len(m) > 1:
             out.append(_f("⚠", "V7", f"{rid}: 산(몬스터 무리 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
     gs = [g for g in pack["groups"] if g.get("layer", "base") == "base"]   # ⚔ · 🔥 층은 원래 어려운 것끼리 모임
+    cas = pack.get("castle")
+    if cas:   # 🏰 성채: 문항 차례 · 수는 성채 설계 그대로(산 · 마리 수 기준 안 씀)
+        gs = []
     for a, b in zip(gs, gs[1:]):
         if is_mountain(a) and is_mountain(b):
             out.append(_f("⚠", "V7", f"{a['label']} · {b['label']} 어려운 것이 이어짐"))
     # V8 양 · 시간
-    if len(rooms) == 1:
+    if len(rooms) == 1 and not cas:
         nm = sum(1 for g in gs if g["kind"] == "monster")
         if nm != 3:
             out.append(_f("ℹ", "V8", f"몬스터 {nm}마리 (기준 3)"))
-    if pack["est"] > pack["minutes"]:
-        out.append(_f("⚠", "V8", f"예상 {pack['est']}분 > 차시 {pack['minutes']}분"))
+    if cas and cas["mode"] != "expedition":
+        pass   # 의뢰 · 자유 도전 = 수업 밖에서 푸는 것
+    elif pack["est"] > pack["minutes"]:
+        out.append(_f("⚠", "V8", f"예상 {pack['est']}분 > 차시 {pack['minutes']}분" + (" — 문제를 빼거나 「📜 의뢰 게시판」(과제)으로" if cas else "")))
     elif pack["est"] > pack["target"] + 0.5:
         out.append(_f("ℹ", "V8", f"예상 {pack['est']}분 > 권장 {pack['target']}분(여유 {pack['minutes'] - pack['est']:.1f}분)"))
     # V9 전시 · 열쇠

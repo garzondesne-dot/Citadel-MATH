@@ -126,7 +126,7 @@ def dungeon_map(pack: dict, st) -> dict:
                        "hue": pr.get("hue", 0), "layer": g.get("layer", "base"), "wave": bool(g.get("wave")),
                        "kind": g.get("kind", ""), "form": g.get("form", ""),
                        "ids": [p["id"] for p in g.get("items", [])],
-                       "zone": g.get("zone", "")})
+                       "zone": g.get("zone", ""), "locked": bool(g.get("locked")), "open_no": g.get("open_no", 0)})
     return {"name": d["name"], "boss": {"name": d.get("boss_name", ""), "img": img(d.get("boss_print")),
                                         "hp": sum(1 for b in pack.get("boss", []) if b["hp"]),
                                         "more": sum(1 for b in pack.get("boss", []) if not b["hp"]),
@@ -136,7 +136,8 @@ def dungeon_map(pack: dict, st) -> dict:
             "concepts": [c.get("title", "") for c in pack.get("concepts", [])],
             "checks": sum(len(c.get("checks") or []) for c in pack.get("concepts", [])),
             "gate": len(pack.get("gate", [])), "groups": groups,
-            "est": pack.get("est"), "target": pack.get("target"), "minutes": pack.get("minutes")}
+            "est": pack.get("est"), "target": pack.get("target"), "minutes": pack.get("minutes"),
+            "castle": {k: v for k, v in (pack.get("castle") or {}).items() if k != "locked"} or None}
 
 
 def _qh(t: str, n: int = 90) -> str:

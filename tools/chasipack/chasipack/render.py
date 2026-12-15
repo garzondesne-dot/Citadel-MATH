@@ -188,6 +188,9 @@ body{font-size:9.5pt;line-height:1.5}
 .rh .nm{font-size:8.4pt;display:flex;flex-direction:column;justify-content:center;gap:2.2mm}
 .rh .nm div{border-bottom:1px solid #999;padding-bottom:.4mm}
 .goalr{font-size:9pt;padding:0 1mm 1.2mm;border-bottom:1.6px solid #222;margin-bottom:1.6mm}
+.party{border:1.3px dashed #b8962f;background:#fbf6ea;border-radius:2mm;padding:1.6mm 2.4mm;margin:0 0 2.4mm;font-size:9.6pt;break-inside:avoid}.party span{display:block;color:#555;font-size:8.6pt}
+.lockb .mbox{border-style:dashed;border-color:#c9b37a;background:#fffbf1}.lk{font-weight:400;font-size:8.4pt;color:#8a6d1f;margin-left:1.5mm}
+.cboss{border:1.6px solid #b8862b;background:#fdf6e6;border-radius:2mm;padding:1.6mm 2.4mm;break-inside:avoid}.cboss .ln{height:8mm;border-bottom:1px solid #aaa}
 .goalr b{color:#24466b}
 .rc{border:1.2px solid #b7b7b7;border-radius:2mm;padding:1mm 2.4mm;margin-bottom:2mm;font-size:9pt}
 .rc .bh{display:inline-flex;margin:0 2mm 0 0;font-size:9.4pt}
@@ -303,6 +306,14 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
         if k == "head":
             goal = "".join(f"<div>{('①②③④⑤⑥⑦⑧⑨⑩'[i] if i < 10 else f'{i + 1}.')} {fmt(g)}</div>" for i, g in enumerate(pack["goal"])) if pack["goal"] else ""
             std = " · ".join(re.sub(r"\]\s.*", "]", s) for s in pack["std"] if s)
+            cs = pack.get("castle")
+            if raid and cs:   # 🏰 성채: 방식에 맞는 이름(원정 기록지 · 의뢰서 · 자유 도전 안내지)
+                due = f" · 마감 {esc(cs['due'])}" if cs["mode"] == "quest" and cs.get("due") else (" · 마감 ______" if cs["mode"] == "quest" else "")
+                parts["top"].append(
+                    f'{mk(bno)}<div class="rh"><div class="sb">{esc(pack["book"].split(" ")[0])}<small>{esc(pack["floor"])}</small></div>'
+                    f'<div class="tt"><h1>{cs["icon"]} {esc(cs["sheet"])}</h1><div class="meta">{esc(pack["title"])} · {esc(cs["name"])}({esc(cs["use"])}){due} · {esc(cs["scope"])} 성채 · {esc(cs["span"])} 마무리 · ⏱ 약 {pack["est"]:g}분</div></div>'
+                    f'<div class="nm"><div>학년 &nbsp; 반 &nbsp; 번</div><div>이름</div></div></div>{mk(bno, True)}')
+                continue
             if raid:
                 goals = " ".join(f"{('①②③④⑤⑥⑦⑧⑨⑩'[i] if i < 10 else f'{i + 1}.')} {fmt(g)}" for i, g in enumerate(pack["goal"]))
                 nos = " · ".join(r.split("-")[-1] for r in pack["rooms"])
@@ -385,7 +396,10 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             instr += shared
             kn = f' <span class="sub">{fmt(g["kind_name"])}</span>' if g.get("kind_name") else ""
             body = instr + _items_html(rows, two)
-            h = f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}</div>' + (f'<div class="mbox">{body}</div>' if raid else body)
+            lk = f'<span class="lk">🔒 {g["open_no"]}방 배운 뒤 · 지금은 표시만</span>' if g.get("locked") else ""
+            h = f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}{lk}</div>' + (f'<div class="mbox">{body}</div>' if raid else body)
+            if g.get("locked"):
+                h = f'<div class="lockb">{h}</div>'
         elif k == "soraid":
             g = bk["g"]
             p = g["subs"][0]["p"]
@@ -442,6 +456,20 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                  + _items_html(rows, two))
         elif k == "memo":
             h = '<div class="memo">✏ 풀이 · 메모</div>'
+        elif k == "castle_party":   # 🏰 누가 가는가: 원정 = 반 전체 · 의뢰 = 혼자 또는 3~4명 파티 · 자유 = 가고 싶은 용사
+            cs = pack["castle"]
+            line = {"expedition": ("원정대", "우리 반 전체 · 내 이름 ____________", "문제마다 먼저 혼자 → 짝과 맞춰 보기 → 다 같이."),
+                    "quest": ("파티", "① ________ ② ________ ③ ________ ④ ________", "혼자 받아도 되고, 3~4명이 함께 받아도 돼요."),
+                    "free": ("도전자", "____________", "가고 싶은 방만 골라 가요. 푼 방에 ✔ · 다 못 풀어도 괜찮아요.")}[cs["mode"]]
+            h = (f'<div class="party"><b>{line[0]}</b> {line[1]}<span>{line[2]} 💎 보상은 처음 깰 때만 · 다시 만난 문제는 숫자가 바뀌어 나와요'
+                 + (" · 🔒 방은 그 차시를 배운 뒤에 열려요" if cs["locked"] else "") + '</span></div>')
+            if raid:
+                parts["top"].append(f'<div data-k="party">{mk(bno)}{h}{mk(bno, True)}</div>')
+                continue
+        elif k == "castle_boss":   # 👑 성채 보스 = 되돌아보기(문항 아님 · 형성평가 글자 안 씀)
+            h = ('<div class="cboss"><div class="bh">👑 성채 보스 · 되돌아보기</div>'
+                 '<div style="font-size:9pt">틀렸거나 헷갈린 생각 하나를 골라, 왜 틀렸는지 한 문장으로.</div>'
+                 '<div class="ln"></div></div>')
         if bk.get("zone") == "hidden":
             h = ('<div class="zone"><b>⚔ 도전 구역 · 선택</b> 본문과 보스, 🚪 확인의 문까지 끝낸 사람이 더 풀어요.</div>') + h
         elif bk.get("zone") == "deep":
@@ -455,6 +483,11 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             one = '<div class="sheet"></div>' + one
         blocks_html.append(one)
         if raid:   # 왼쪽 = 열쇠 · 개념 · OX / 오른쪽 = 🌱 본문 몬스터 · 보스 · 🚪 / 끝 = 메모 / 별지(선택) = ⚔ 도전 구역 · 🔥 심층부
+            if pack.get("castle"):   # 🏰 성채: 방을 앞 절반 왼쪽 · 뒤 절반 오른쪽, 보스는 오른쪽 끝
+                ng = len(pack["groups"])
+                gi = next((i for i, g in enumerate(pack["groups"]) if bk.get("g") is g), ng)
+                parts["left" if gi < (ng + 1) // 2 else "right"].append(one)
+                continue
             parts["sheet" if deep else "left" if k in ("key", "concept", "ox_past") else "end" if k == "memo" else "right"].append(one)
     if raid:
         right = parts["right"]

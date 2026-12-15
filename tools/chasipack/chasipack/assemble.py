@@ -166,12 +166,18 @@ def build(store: Store, sel: Selection) -> dict:
 
     for u in sel.unknown:
         note("⛔", "C0", f"명령에서 못 읽은 말: 「{u}」 — 잘못 읽은 채로 만들지 않음")
+    cs = [r for r in sel.rooms if r in store.rooms and store.is_castle(r)]
+    if cs:   # 🏰 성채로 짜는 수업(12-15): 성채 하나만 · 차시와 섞지 않음
+        if len(sel.rooms) == 1:
+            from . import castle
+            return castle.build(store, sel, notes)
+        note("⛔", "C0", f"성채 {', '.join(cs)} 는 차시와 섞지 않고 하나씩 따로 만들어요")
     rooms = []
     for rid in sel.rooms:
         if rid not in store.rooms:
             note("⛔", "C0", f"없는 방: {rid}")
         elif store.is_castle(rid):
-            note("⛔", "C0", f"{rid} 는 성채(단원평가) — 차시팩 조립 대상이 아님(규칙은 단원평가 설계 때)")
+            pass
         else:
             rooms.append(rid)
     if not rooms:

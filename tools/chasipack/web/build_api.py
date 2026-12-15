@@ -37,6 +37,8 @@ class Track(dict):
 
 def commands(rid: str) -> list[str]:
     # 웹 화면이 흔히 만드는 명령들(읽는 방이 달라질 수 있는 갈래)
+    if not rid.split("-")[-1].isdigit():   # 🏰 성채 수업(12-15)
+        return [rid, f"{rid} 의뢰", f"{rid} 자유"]
     return [rid, f"{rid} 파도", f"{rid} 🌱 중심 파도", f"{rid} 도전 더하기 +열쇠 +ox지난 +개념체크"]
 
 
@@ -57,7 +59,7 @@ def main():
     meta = {"order": st.order, "titles": {r: st.rooms[r].get("title", "") for r in st.order},
             "floors": {fl: {"folder": fs.folder, "file": fs.file, "sha256": fs.sha256} for fl, fs in st.floors.items()}}
     json.dump(meta, open(os.path.join(out, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    lessons = [r for r in st.order if not st.is_castle(r)]
+    lessons = [r for r in st.order if not st.is_castle(r)] + [r for r in st.order if st.is_castle(r)]   # 성채 = 성채 수업 묶음
     st.titles = dict(meta["titles"])          # 제목만 필요한 방은 묶음에 넣지 않음
     sizes = []
     for rid in lessons:
@@ -68,18 +70,18 @@ def main():
         try:
             for c in commands(rid):
                 webapi.run(c, src); webapi.lesson_info(c, src)
-            cands = {c["id"] for c in assemble.wave_candidates(st, rid)}
+            cands = {c["id"] for c in assemble.wave_candidates(st, rid)} if not st.is_castle(rid) else set()
         finally:
             st.rooms = real
             webapi.reset()
         seen = set(tr.seen) | {rid}
-        prev = st.prev_room(rid)
+        prev = st.prev_room(rid) if not st.is_castle(rid) else None
         if prev:
             seen.add(prev)
         rooms = []
         for r in sorted(seen, key=st.order.index):
             room = clean(st.rooms[r])
-            if st.is_castle(r):
+            if st.is_castle(r) and r != rid:
                 room["problems"] = [p for p in room.get("problems", []) if p["id"] in cands]
                 room.pop("boss", None); room.pop("ox", None); room.pop("traps", None)
                 if not room["problems"]:
@@ -104,6 +106,9 @@ def partial_root(out: str, rids: list[str], meta: dict) -> str:
     for rid in rids:
         b = json.load(open(os.path.join(out, "b", rid + ".json"), encoding="utf-8"))
         for r in b["rooms"]:
+            if r["room"] == rid and not rid.split("-")[-1].isdigit():
+                by[rid] = r          # 성채 자기 묶음 = 전체 문항 · 원래 순서 (화면 useRooms 와 같게)
+                continue
             have = by.setdefault(r["room"], r)
             if have is not r and source.ROOM_RE.match(r["room"]) and not r["room"].split("-")[-1].isdigit():
                 ids = {p["id"] for p in have["problems"]}
@@ -132,13 +137,19 @@ def check(src: str, out: str, lessons: list[str], meta: dict) -> list[str]:
     st = source.load(src)
     bad = []
     for i, rid in enumerate(lessons):
-        nxt = st.next_room(rid)
-        groups = [[rid]] + ([[rid, nxt]] if nxt and i % 5 == 0 else [])
+        nxt = st.next_room(rid) if not st.is_castle(rid) else None
+        groups = [[rid]] + ([[rid, nxt]] if nxt and i % 5 == 0 and not st.is_castle(rid) else [])
+        if st.is_castle(rid):   # 화면은 「진도 <차시>」의 묶음도 같이 받음 → 그 차시 묶음 속 성채 일부와 합쳐도 같아야 함
+            k = st.order.index(rid)
+            pv = [r for r in st.order[:k] if not st.is_castle(r) and st.book_of(r) == st.book_of(rid)]
+            if pv:
+                groups.append([pv[-1], rid])
         for g in groups:
-            cmd0 = g[0] if len(g) == 1 else f"{g[0]}~{g[-1].split('-')[2]}"
+            cas = st.is_castle(g[-1])
+            cmd0 = (g[-1] + (f" 진도 {g[0]}" if len(g) > 1 else "")) if cas else (g[0] if len(g) == 1 else f"{g[0]}~{g[-1].split('-')[2]}")
             part = partial_root(out, g, meta)
             try:
-                for c in [cmd0, f"{cmd0} 파도", f"{cmd0} 🌱 중심 파도 +열쇠 +ox지난"]:
+                for c in ([cmd0, f"{cmd0} 의뢰 마감 12-19", f"{cmd0} 자유"] if cas else [cmd0, f"{cmd0} 파도", f"{cmd0} 🌱 중심 파도 +열쇠 +ox지난"]):
                     webapi.reset(); a = strip(webapi.run(c, src)); ai = webapi.lesson_info(c, src)
                     webapi.reset(); b = strip(webapi.run(c, part)); bi = webapi.lesson_info(c, part)
                     if a != b or ai != bi:

@@ -53,7 +53,8 @@ def choose(sel_dungeon: str, seed: int, used: dict[str, int], avoid: str | None)
 def place(pack: dict, dungeon: str, how: str, seed: int) -> dict:
     T = table()
     d = T["dungeons"][dungeon]
-    room_no = str(int(pack["rooms"][-1].split("-")[-1]))
+    last = pack["rooms"][-1].split("-")[-1]
+    room_no = str(int(last)) if last.isdigit() else last   # 🏰 성채 = 글자(C)
     mons = []
     runes = []
     for p, g in enumerate(pack["groups"]):

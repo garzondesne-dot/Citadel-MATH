@@ -55,6 +55,9 @@ class Selection:
     go_on: bool = False                                  # ⚠ 있어도 계속(3-A)
     wave: str = "off"                                    # 🌊 파도: off · auto(추천 배치) · pick(고른 문항)
     wave_items: list[str] = field(default_factory=list)  # 파도로 끼울 성채 문항 id
+    castle_mode: str = "expedition"                      # 🏰 성채 수업: expedition(원정) · quest(의뢰) · free(자유 도전)
+    progress: str = ""                                   # 🏰 우리 반 진도(배운 마지막 차시 id) — 뒤 문항은 🔒 표시만
+    due: str = ""                                        # 📜 의뢰 마감(예: 12-19)
     text: str = ""
     unknown: list[str] = field(default_factory=list)
 
@@ -117,6 +120,19 @@ def parse(text: str, store=None) -> Selection:
                 sel.rooms += [r for r in store.order if r.startswith(fl + "-") and not store.is_castle(r)]
             i += 2
             continue
+        # 🏰 성채 수업: 방식 · 진도 · 마감 · 성채 문항 id(전체 꼴)
+        if lw in ("원정", "다같이원정", "⚔원정"):
+            sel.castle_mode = "expedition"; i += 1; continue
+        if lw in ("의뢰", "의뢰게시판", "과제", "📜의뢰"):
+            sel.castle_mode = "quest"; i += 1; continue
+        if lw in ("자유", "자유도전", "안내", "🗺자유"):
+            sel.castle_mode = "free"; i += 1; continue
+        if lw == "진도" and re.fullmatch(r"[MC]\d-\d+-\d{2}", nxt.upper()):
+            sel.progress = nxt.upper(); i += 2; continue
+        if lw == "마감" and re.fullmatch(r"\d{1,2}-\d{1,2}", nxt):
+            sel.due = nxt; i += 2; continue
+        if all(re.fullmatch(r"[MC]\d-\d+-[A-Z]-[A-Z]\d{2}", p) for p in w.upper().split(",")):
+            sel.problems += w.upper().split(","); i += 1; continue
         # 문항 id
         if all(ITEM_TOK.match(p) for p in w.upper().split(",")):
             sel.problems += w.upper().split(",")

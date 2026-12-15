@@ -284,7 +284,8 @@ def build(pack: dict, store) -> dict:
         at = _base_type(p)
         keys.append({"id": k["id"], "vers": [item(p, v, "", at) for v in p["vers"][:3]]})
     ox = [o for rid in pack["rooms"] for o in store.rooms[rid].get("ox", [])]
-    no = int(pack["rooms"][0].split("-")[-1])
+    last = pack["rooms"][0].split("-")[-1]
+    no = int(last) if last.isdigit() else 0   # 🏰 성채 = 0(차시 번호 없음, 아래 castle 칸)
     out = {
         "schema": SCHEMA,
         "id": pack["id"], "no": no, "title": pack["title"], "unit": _unit(pack),
@@ -300,6 +301,13 @@ def build(pack: dict, store) -> dict:
         "src": pack["src"],
         "rooms": pack["rooms"],
     }
+    cs = pack.get("castle")
+    if cs:   # 🏰 성채 수업(12-15): 방식 · 진도 · 🔒 해금 차시 · 파티 — 앱이 원정/의뢰 게시판/자유 도전으로 띄움
+        out["castle"] = {"mode": cs["mode"], "name": cs["name"], "scope": cs["scope"], "progress": cs["progress"],
+                         "due": cs["due"], "party": cs["party"], "rule": cs["rule"],
+                         "locked": [{"mid": g["mid"], "id": g["items"][0]["id"], "open": g["open"]}
+                                    for g in pack["groups"] if g.get("locked")],
+                         "reward": "first_clear_only", "replay": "new_version"}
     add_tex(out)
     out["math"] = "tex-katex-v1"
     return out

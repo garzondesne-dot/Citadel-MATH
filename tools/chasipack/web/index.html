@@ -247,6 +247,21 @@ button.node:hover{border-color:rgba(255,255,255,.45)}
 .dfoot{font-size:12px;opacity:.7;margin:10px 0 0;line-height:1.45;position:relative}
 .tg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .tg2 label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);min-height:44px;font-size:15px}
+/* 🏰 성채 수업 */
+.les.cas{background:light-dark(#f4ecdc,#3a2f1d)}.les.cas b{color:#8a6d1f}.les.cas small{color:#8a6d1f}
+body.castle #st4,body.castle #level,body.castle #boxes,body.castle #keybox,body.castle #pair{display:none}
+body.castle label:has(>#pair){display:none}
+.mh2{font-size:14px;font-weight:800;margin:2px 0 6px}
+.cmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.cmd{text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:7px 8px;line-height:1.25;min-height:44px}
+.cmd b{display:block;font-size:14px}.cmd small{display:block;font-size:12px;color:var(--mute)}.cmd i{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:3px}
+.cmd.on{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+.cprog{display:block;font-size:13px;background:light-dark(#eef3fa,#1e2733);border:1px solid light-dark(#c5d4e6,#34465c);border-radius:10px;padding:6px 10px;margin-bottom:8px}
+.cprog select,.cprog input{margin-top:4px;min-height:38px;font-size:14px}.cprog input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:0 10px}
+.cprog small{display:block;color:var(--mute);font-size:11.5px;margin-top:3px}
+.itb.lock{border-style:dashed;border-color:#c9b37a}
+.node.lockn img{filter:grayscale(1) brightness(.6)}.node.party{border-color:rgba(231,182,91,.6)}
+@media(max-width:900px){.cmodes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){header .tb{width:100%}.go{flex:1}#helpbtn{display:none}}
 </style>
 </head>
@@ -330,13 +345,19 @@ const BOXES = [['recall','🔁 지난 차시 확인',true],['key','🔑 입장 �
 const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',memo:'메모'};
 const DUNS = [['auto','🎲 자동 (덜 쓴 것)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
 const S = {books:[], book:null, unit:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1,
-  wave:'auto', wpick:new Map(), info:null, cmdEdited:false, res:null, tab:'worksheet', loaded:new Set(), okWarn:false};
+  wave:'auto', wpick:new Map(), info:null, cmode:'expedition', prog:'', due:'', cmdEdited:false, res:null, tab:'worksheet', loaded:new Set(), okWarn:false};
 BOXES.forEach(([k,,v]) => S.boxes[k] = v);
 let py = null, engReady = null, hist = {};
 try { hist = JSON.parse(localStorage.getItem('chasipack-history') || '{}'); } catch (e) { hist = {}; }
 const lessonsOf = u => u.rooms.filter(r => !r.castle);
 const allRooms = () => S.book ? S.book.floors.flatMap(f => f.rooms) : [];
 const roomById = id => allRooms().find(r => r.id === id);
+const isCastle = id => !/\d$/.test(id || '');
+const CMODE = {expedition: ['⚔', '다 같이 원정', '수업에서 함께 풀기', '반 전체가 한 파티 · TV 로 같이', '원정 기록지', '▶ 수업에 넣기', '성채 원정 · 앱 차시 관리에'],
+  quest: ['📜', '의뢰 게시판', '과제로 내기', '혼자 또는 3~4명 파티 · 마감', '의뢰서', '▶ 의뢰 게시판에 붙이기', '과제 · 앱 의뢰 게시판에'],
+  free: ['🗺', '자유 도전', '안내만 하기', '문만 열어 둠 · 가고 싶은 용사만', '자유 도전 안내지', '▶ 성채 문 열기', '안내만 · 앱 지도에 표시']};
+const cTitle = id => (roomById(id)?.title || id).replace('⛫', '🏰');
+const lbl = id => isCastle(id) ? cTitle(id).split(' · ')[0] : lessonNo(id) + '차시';
 const lessonNo = id => { const u = S.book.floors.find(f => id.startsWith(f.id + '-')); return lessonsOf(u).findIndex(r => r.id === id) + 1; };
 function setEng(t, p) { $('#engt').textContent = t; if (p != null) $('#engb').style.width = Math.round(p * 100) + '%'; }
 
@@ -425,7 +446,7 @@ async function useRooms(ids) {   // 엔진 /src 를 이 차시들의 묶음만�
   const by = new Map();
   for (const i of ids) for (const r0 of BUN.get(i).rooms) {
     const r = by.get(r0.room);
-    if (!r) by.set(r0.room, JSON.parse(JSON.stringify(r0)));
+    if (!r || (r0.room === i && !/-\d{2}$/.test(i))) by.set(r0.room, JSON.parse(JSON.stringify(r0)));   // 성채 자기 묶음 = 전체 · 원래 순서
     else if (!/-\d{2}$/.test(r0.room)) { const s = new Set(r.problems.map(p => p.id)); r.problems.push(...r0.problems.filter(p => !s.has(p.id))); }
   }
   py.runPython("import shutil, os\nshutil.rmtree('/src', ignore_errors=True)\nos.makedirs('/src')");
@@ -504,12 +525,20 @@ function pickBook(id, room) {
 function pickUnit(fid, room) {
   S.unit = S.book.floors.find(f => f.id === fid); $('#unit').value = fid;
   $('#unitgame').textContent = `게임 속 이름: ${S.book.name} · ${S.unit.name}`;
-  $('#lessons').innerHTML = lessonsOf(S.unit).map((r, i) => `<button class="les" data-r="${esc(r.id)}" aria-pressed="false"><b>${i + 1}</b><span>${esc(r.lesson)}<small>게임: ${esc(r.id.split('-')[2])}방</small></span></button>`).join('');
+  const cs = S.unit.rooms.filter(r => r.castle);
+  $('#lessons').innerHTML = lessonsOf(S.unit).map((r, i) => `<button class="les" data-r="${esc(r.id)}" aria-pressed="false"><b>${i + 1}</b><span>${esc(r.lesson)}<small>게임: ${esc(r.id.split('-')[2])}방</small></span></button>`).join('') +
+    cs.map((r, i) => `<button class="les cas" data-r="${esc(r.id)}" aria-pressed="false"><b>🏰</b><span>${esc(cTitle(r.id).replace(/^🏰\s*/, ''))}<small>${cs.length > 1 && i === cs.length - 1 ? '대단원' : '중단원'} 성채 · 도전 문제로 수업 · 과제 · 안내</small></span></button>`).join('');
   setRooms([room || lessonsOf(S.unit)[0].id]);
 }
 function setRooms(rs) {
   S.fx = 'lesson';
   S.rooms = rs; S.uncheck.clear();
+  const cas = isCastle(rs[0]); document.body.classList.toggle('castle', cas);
+  if (cas) {   // 🏰 우리 반 진도 = 지난번 만든 차시(같은 권 · 성채 앞)면 그것, 아니면 「다 배움」
+    let last = null; try { last = JSON.parse(localStorage.getItem('chasipack-last') || 'null'); } catch (e) {}
+    const lr = last && last.room; S.prog = lr && !isCastle(lr) && lr.split('-')[0] === rs[0].split('-')[0] && orderIdx(lr) < orderIdx(rs[0]) && orderIdx(lr) >= 0 ? lr : '';
+    S.due = '';
+  }
   if (pubOn() && curPub()) setTimeout(pubMap); S.keys.clear(); S.wpick.clear(); S.info = null; S.cmdEdited = false; S.okWarn = false;
   document.querySelectorAll('#lessons .les').forEach(b => b.setAttribute('aria-pressed', S.rooms.includes(b.dataset.r)));
   drawMons(); drawKeys(); drawWave(); crumb(); changed(true);
@@ -517,6 +546,7 @@ function setRooms(rs) {
 function toggleRoom(id) {
   const ids = lessonsOf(S.unit).map(r => r.id);
   if (S.rooms.includes(id)) { if (S.rooms.length > 1) setRooms(S.rooms.filter(x => x !== id)); return; }
+  if (isCastle(id) || isCastle(S.rooms[0])) { setRooms([id]); return; }
   if ($('#pair').checked && S.rooms.length === 1 && Math.abs(ids.indexOf(S.rooms[0]) - ids.indexOf(id)) === 1) setRooms([S.rooms[0], id].sort());
   else setRooms([id]);
   if (matchMedia('(max-width:900px)').matches) $('#st3').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -527,7 +557,29 @@ const layerOf = i => i.pb || i.lv === '🌱' ? 'b' : (i.lv === '🔥' ? 'f' : 'x
 const LYT = {b: '본문', x: '⚔ 선택', f: '🔥 별지'};
 const plain = t => esc(String(t || '').replace(/\*\*/g, ''));
 function fullRoom(rid) { const b = API && BUN.get(rid); return b ? b.rooms.find(x => x.room === rid) : null; }
+function castleOpen(p) {   // 이 문항을 풀 개념이 든 마지막 차시
+  const ks = [...new Set((p.k || []).map(k => k.split('-').slice(0, 3).join('-')))].filter(k => orderIdx(k) >= 0);
+  return ks.sort((a, b) => orderIdx(a) - orderIdx(b)).pop() || '';
+}
+function drawCastle(rid) {
+  const r = roomById(rid), full = fullRoom(rid);
+  const qh = new Map(r.mons.flatMap(m => m.items).map(i => [i.id, i]));
+  const probs = (full && full.problems) || r.mons.flatMap(m => m.items).map(i => ({id: i.id, lv: i.lv, k: []}));
+  const ls = allRooms().filter(x => !x.castle && orderIdx(x.id) < orderIdx(rid) && x.id.split('-')[0] === rid.split('-')[0]);
+  const modes = Object.entries(CMODE).map(([k, m]) => `<button type="button" class="cmd${S.cmode === k ? ' on' : ''}" data-cmode="${k}" aria-pressed="${S.cmode === k}"><b>${m[0]} ${m[1]}</b><small>${m[2]}</small><i>${m[3]}</i></button>`).join('');
+  const prog = `<label class="cprog">우리 반 진도 <select id="cprog" aria-label="우리 반 진도"><option value="">이 성채까지 다 배움</option>${ls.slice().reverse().map(x => `<option value="${esc(x.id)}" ${S.prog === x.id ? 'selected' : ''}>${esc(x.id.split('-')[2])}방 「${esc(x.lesson)}」까지</option>`).join('')}</select><small>진도 뒤 문제도 넣을 수 있어요. 학습지 · 앱에 🔒 표시만 되고, 학생 앱은 그 차시를 배우면 저절로 열어요.</small></label>`;
+  const due = S.cmode === 'quest' ? `<label class="cprog">📜 마감 <input id="cdue" type="date" value="${esc(S.due ? `${new Date().getFullYear()}-${S.due.split('-').map(x => x.padStart(2, '0')).join('-')}` : '')}"><small>비워 두면 학습지에 「마감 ____」 칸만 나와요.</small></label>` : '';
+  const pi = orderIdx(S.prog);
+  const items = probs.map(p => {
+    const inn = !S.uncheck.has(p.id), n = +(p.id.match(/(\d+)$/) || [0, 0])[1], op = castleOpen(p), lock = S.prog && op && orderIdx(op) > pi;
+    const i = qh.get(p.id) || {};
+    const tag = op ? (lock ? `<span class="chip f">🔒 ${+op.split('-')[2]}방 배우면 열림</span>` : `<span class="chip b">✓ ${+op.split('-')[2]}방에서 배움</span>`) : '';
+    return `<button type="button" class="itb ${inn ? 'in' : 'out'}${lock ? ' lock' : ''}" data-it="${esc(p.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="lv">${esc(p.lv || i.lv || '')}</span><span class="q"><b>몬스터 ${n}</b> ${i.qh || plain(i.q || '…')}</span>${tag}</button>`;
+  }).join('');
+  return `<p class="mh2">성채를 어떻게 쓸까요?</p><div class="cmodes">${modes}</div>${prog}${due}<div class="mh"><span>${esc(cTitle(rid))} · 문제 ${probs.length}개 (번호는 성채 번호 그대로)</span></div>${items}`;
+}
 function drawMons() {
+  if (isCastle(S.rooms[0])) { $('#mons').innerHTML = drawCastle(S.rooms[0]); updSums(); return; }
   $('#mons').innerHTML = S.rooms.map(rid => {
     const r = roomById(rid), full = fullRoom(rid);
     const cs = (full && full.concepts) || [], demos = (full && full.demos) || [];
@@ -589,7 +641,7 @@ async function loadInfo() {
 /* ── 5 열쇠 ── */
 function drawKeys() {
   $('#keybox').classList.toggle('on', S.boxes.key);
-  if (!S.boxes.key) return;
+  if (!S.boxes.key || isCastle(S.rooms[0])) return;
   const ids = allRooms().filter(r => !r.castle).map(r => r.id); const i0 = ids.indexOf(S.rooms[0]);
   const prev = ids.slice(Math.max(0, i0 - 3), i0).reverse();
   if (API && prev.some(i => !BUN.has(i))) { getBundles(prev).catch(e => setEng(e.message, 0)); }
@@ -601,6 +653,17 @@ function drawKeys() {
 /* ── 명령 만들기 (채팅 명령 버전과 같은 문법) ── */
 function buildCmd() {
   const w = [];
+  if (isCastle(S.rooms[0])) {
+    const rid = S.rooms[0], ids = roomById(rid).mons.flatMap(m => m.items).map(i => i.id);
+    w.push(rid);
+    if (ids.some(i => S.uncheck.has(i))) { const on = ids.filter(i => !S.uncheck.has(i)); w.push(on.length ? on.join(',') : '몬스터 0'); }
+    w.push({expedition: '원정', quest: '의뢰', free: '자유'}[S.cmode]);
+    if (S.prog) w.push('진도 ' + S.prog);
+    if (S.cmode === 'quest' && S.due) w.push('마감 ' + S.due);
+    if (S.dun !== 'auto') w.push('던전 ' + S.dun);
+    if (S.seed !== 1) w.push('씨앗 ' + S.seed);
+    return w.join(' ');
+  }
   const rs = S.rooms.slice().sort();
   w.push(rs.length > 1 ? `${rs[0]}~${rs[rs.length - 1].split('-')[2]}` : rs[0]);
   const rooms = rs.map(roomById);
@@ -811,7 +874,7 @@ function drawResult() {
   if (r.summary) {
     const s = r.summary, pct = Math.min(100, s.est / s.minutes * 100);
     const rr = (r.rooms && r.rooms.length && r.rooms.every(x => roomById(x))) ? r.rooms : S.rooms;
-    h += `<div class="meta"><span><b>${esc(rr.map(x => lessonNo(x) + '차시').join(' + '))} · ${esc(rr.map(x => roomById(x).lesson).join(' + '))}</b></span><span>⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</span></div>` +
+    h += `<div class="meta"><span><b>${isCastle(rr[0]) ? esc(cTitle(rr[0]) + ' · ' + CMODE[S.cmode][1]) : esc(rr.map(x => lessonNo(x) + '차시').join(' + ')) + ' · ' + esc(rr.map(x => roomById(x).lesson).join(' + '))}</b></span><span>⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</span></div>` +
       `<div class="time" aria-label="예상 시간"><i class="${s.est > s.target ? 'over' : ''}" style="width:${pct}%"></i><u style="left:${s.target / s.minutes * 100}%"></u></div>` +
       `<div class="meta"><span>예상 ${s.est}분 · 권장 ${s.target}분(주황 선) · 수업 ${s.minutes}분</span></div>`;
     $('#docktxt').textContent = `${HEAD[r.status] ? HEAD[r.status].split(' ')[0] : ''} 예상 ${s.est}분 · ⛔${cnt('⛔')} ⚠${cnt('⚠')}`;
@@ -838,8 +901,8 @@ function drawDun() {
   const r = S.res, m = r && r.map;
   if (!m) { $('#dmap').innerHTML = `<p class="note" style="color:#cfc8dc">${r && r.status === 'failed' ? '조립하지 못해 던전을 그릴 수 없어요.' : '차시를 고르면 몬스터 · 보스 · 문이 여기에 나와요.'}</p>`; return; }
   const hot = S.lastT && S.lastT.on ? S.lastT.id : null;
-  $('#dname').textContent = `${m.name} · ${S.rooms.map(x => x.split('-')[2] + '방').join(' + ')}`;
-  $('#dtime').textContent = `⏱ 예상 ${m.est} / ${m.minutes}분`;
+  $('#dname').textContent = m.castle ? `🏰 ${m.castle.name} · ${cTitle(S.rooms[0]).replace(/^🏰\s*/, '')}` : `${m.name} · ${S.rooms.map(x => x.split('-')[2] + '방').join(' + ')}`;
+  $('#dtime').textContent = m.castle && m.castle.mode !== 'expedition' ? `⏱ 약 ${m.est}분 (수업 밖)` : `⏱ 예상 ${m.est} / ${m.minutes}분`;
   const bar = $('#dbar'); bar.style.width = Math.min(100, m.est / m.minutes * 100) + '%'; bar.classList.toggle('over', m.est > m.target);
   const img = (g, alt) => g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" style="${g.hue ? `filter:hue-rotate(${g.hue}deg)` : ''}">` : `<span class="ic">${alt}</span>`;
   const node = (cls, ic, t, sub, right, ids) => `<${ids ? 'button type="button"' : 'div'} class="node ${cls}" ${ids ? `data-go="${esc(ids[0])}"` : ''}>${ic}<span>${t}<small>${sub}</small></span>${right ? `<span class="r">${right}</span>` : ''}</${ids ? 'button' : 'div'}>`;
@@ -847,6 +910,22 @@ function drawDun() {
     `${esc(g.name)}${g.wave ? '<span class="wv">🌊 파도</span>' : ''}`, `${esc(g.label)} · ${esc(g.form.replace(/^🌊 파도 · /, '지난 단원 · '))}`, `문제 ${g.ids.length}${g.ids.includes(hot) ? ' ＋' : ''}`, g.ids);
   const base = m.groups.filter(g => g.layer === 'base'), hid = m.groups.filter(g => g.layer === 'hidden'), deep = m.groups.filter(g => g.layer === 'deep');
   let h = '';
+  if (m.castle) {   // 🏰 성채: 누가 가는가 → 방(문항 하나씩) → 👑 되돌아보기
+    const c = m.castle;
+    const who = {expedition: ['🧑‍🤝‍🧑', '원정대 = 반 전체', 'TV 에 방이 하나씩 열리고, 폰마다 같은 문제 · 반 콤보'],
+      quest: ['📜', '의뢰 게시판에 붙음', `혼자 또는 3~4명 파티가 받아 감${c.due ? ' · 마감 ' + c.due : ''} · 다 깨면 의뢰 완료 도장`],
+      free: ['🗺', '성채 문만 열어 둠', '알림 없이 지도에 🏰 표시 · 가고 싶은 용사만 · 기록은 선생님 폰에만']}[c.mode];
+    h += node('party', `<span class="ic">${who[0]}</span>`, `<b>${who[1]}</b>`, who[2], '');
+    h += m.groups.map(g => node((g.ids.includes(hot) ? 'new ' : '') + (g.locked ? 'up lockn' : ''), img(g, '👾'), `${esc(g.name)}${g.locked ? ' 🔒' : ''}`,
+      `${esc(g.label)}${g.locked ? ` · ${g.open_no}방 배운 뒤 열림` : ''}`, `문제 1${g.ids.includes(hot) ? ' ＋' : ''}`, g.ids)).join('');
+    h += node('boss', img({img: m.boss.img}, '👑'), '👑 성채 보스 · 되돌아보기', '틀렸던 생각 하나 → 왜 틀렸는지 한 문장', '');
+    const nl = m.groups.filter(g => g.locked).length;
+    h += `<p class="zl">🔓 배운 차시 기준 해금 그대로: ${m.groups.length - nl}방 열림${nl ? ` · ${nl}방 🔒 (배우면 학생 앱에서 저절로 열림)` : ''}</p><p class="zl">💎 보상은 처음 깰 때만 · 다시 만난 문제는 숫자가 바뀌어 나와요.</p>`;
+    $('#dmap').innerHTML = h;
+    $('.dfoot').textContent = '성채 규칙: ' + (c.rule || '방 하나 = 문제 하나');
+    return;
+  }
+  $('.dfoot').textContent = '⚔ · 🔥 는 🌱 본문과 👑 보스, 🚪 확인의 문을 끝낸 학생이 더 가는 위층이에요. 칸을 누르면 학습지의 그 자리로 가요.';
   if (m.recall) h += node('', '<span class="ic">🔁</span>', '입구 · 지난 차시 확인', esc(m.prev.split(' — ')[0]), '');
   if (m.keys) h += node('', '<span class="ic">🔑</span>', `입장 열쇠 ${m.keys}`, '앞 차시 문제로 문 열기', '');
   if (m.concepts.length) h += node('', '<span class="ic">📘</span>', `개념 ${m.concepts.length} · ✅ OX 점검 ${m.checks}`, esc(m.concepts.join(' · ')) + ' — 예제는 선생님 시연', '');
@@ -883,9 +962,13 @@ function crumb() {
   if (!S.book || !S.rooms.length) return;
   const r = roomById(S.rooms[0]); const pb = pubOn() && curPub();
   const hit = pb && pb.units.flatMap(u => u.lessons.map(l => [u, l])).find(([, l]) => l.ours.includes(S.rooms[0]));
-  $('#crumb').innerHTML = `${esc(S.book.grade + ' ' + S.book.subject)} › ${esc(S.unit.unit)} › <b>${esc(S.rooms.map(x => lessonNo(x) + '차시').join(' + '))} · ${esc(S.rooms.map(x => roomById(x).lesson).join(' + '))}</b>` +
+  $('#crumb').innerHTML = `${esc(S.book.grade + ' ' + S.book.subject)} › ${esc(S.unit.unit)} › <b>${isCastle(r.id) ? esc(cTitle(r.id)) : esc(S.rooms.map(x => lessonNo(x) + '차시').join(' + ')) + ' · ' + esc(S.rooms.map(x => roomById(x).lesson).join(' + '))}</b>` +
     (hit ? ` <span style="color:var(--mute)">(${esc(pb.name)} ${esc(hit[1].name)}${hit[1].page ? ' · p.' + hit[1].page : ''})</span>` : '');
-  $('#sum1').textContent = `${S.book.grade} · ${lessonNo(r.id)}차시`;
+  $('#sum1').textContent = `${S.book.grade} · ${isCastle(r.id) ? cTitle(r.id).split(' · ')[0] : lessonNo(r.id) + '차시'}`;
+  const cm = isCastle(r.id) && CMODE[S.cmode];
+  $('#toapp').firstChild.textContent = cm ? cm[5] : '▶ 수업에 넣기';
+  if (cm || !AU.user) $('#toappsub').textContent = cm ? (AU.user ? cm[6] : '앱 연결 준비 중 · 지금은 앱 팩 파일로') : '앱 연결 준비 중 · 지금은 앱 팩 파일로';
+  $('#dlws').textContent = `📄 인쇄용 ${cm ? cm[4] : '학습지'} 받기`;
 }
 function updDl() {
   const r = S.res; const ok = r && r.worksheet && (r.status === 'done' || (r.status === 'need_ok' && S.okWarn));
@@ -1016,6 +1099,7 @@ document.addEventListener('click', async e => {
   else if (t.dataset.it) { const on = S.uncheck.has(t.dataset.it); if (on) grab(t); on ? S.uncheck.delete(t.dataset.it) : S.uncheck.add(t.dataset.it); S.lastT = {id: t.dataset.it, on}; S.cmdEdited = false; drawMons(); changed(); }
   else if (t.dataset.mon) { const [rid, no] = t.dataset.mon.split('|'); const m = roomById(rid).mons.find(x => String(x.no) === no); const on = t.dataset.on !== '1'; m.items.forEach(i => on ? S.uncheck.delete(i.id) : S.uncheck.add(i.id)); S.lastT = {id: m.items[0].id, on}; S.cmdEdited = false; drawMons(); changed(); }
   else if (t.dataset.go) { goPaper(t.dataset.go); }
+  else if (t.dataset.cmode) { S.cmode = t.dataset.cmode; S.cmdEdited = false; drawMons(); crumb(); changed(); }
   else if (t.id === 'dlpdf') { await printFx('PDF', t); printTab(); }
   else if (t.id === 'toapp') { await printFx('📱 앱으로', t); if (AU.user) await toApp(t); else { S.gotApp = true; await save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); note('앱 바로 넣기는 앱 쪽 연결이 열리면 켜져요. 지금은 받은 앱 팩 파일을 앱 「팩 올리기」에 넣어 주세요.'); } }
   else if (t.id === 'dlapp') { await printFx('📱 앱 팩', t); S.gotApp = true; save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); }
@@ -1027,6 +1111,8 @@ document.addEventListener('change', e => {
   if (t.id === 'unit' && t.value[0] === 'p') { pubUnit(+t.value.slice(1)); }
   else if (t.id === 'unit') { G.picked = G.moved = true; pickUnit(t.value); }
   else if (t.id === 'pair') { if (!t.checked && S.rooms.length > 1) setRooms([S.rooms[0]]); }
+  else if (t.id === 'cprog') { S.prog = t.value; S.cmdEdited = false; drawMons(); changed(); }
+  else if (t.id === 'cdue') { S.due = t.value ? t.value.slice(5).replace(/^0/, '').replace(/-0/, '-') : ''; S.cmdEdited = false; changed(); }
   else if (t.id === 'okwarn') { S.okWarn = t.checked; updDl(); guide(); }
   else if (t.id === 'dun') { S.dun = t.value; S.cmdEdited = false; changed(); }
   else if (t.name === 'wave') { S.wave = t.value; if (S.wave === 'pick' && !S.wpick.size && S.info) S.info.rec.forEach(id => S.wpick.set(id, '')); S.cmdEdited = false; drawWave(); changed(); }
