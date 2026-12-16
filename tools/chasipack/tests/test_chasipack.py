@@ -49,7 +49,7 @@ def test_boss_rules(store):
     kinds = [b["kind"] for b in p["blocks"]]
     after = p["blocks"][kinds.index("boss") + 1:]   # 보스 뒤 = 🚪 확인 · ⚔ 선택 · 메모 · 🔥 별지 (🌱 본문 문제 없음)
     assert all(b.get("g", {}).get("layer", "base") != "base" for b in after if b["kind"] in ("monster", "soraid", "extra"))
-    assert "gate" in kinds and "shelter" not in kinds
+    assert "gate" not in kinds and "shelter" not in kinds
 
 
 def test_same_seed_same_result(store):

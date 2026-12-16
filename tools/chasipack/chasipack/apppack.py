@@ -232,16 +232,31 @@ def build(pack: dict, store) -> dict:
     if pack["recall"] or pack["keys"]:
         steps.append({"kind": "intro", "id": "intro", "title": "전시 확인", "img": "review",
                       "say": " / ".join(l["q"] for l in pack["recall"])})
-    for c in pack["concepts"]:
+    def concept_step(c):
         st = {"kind": "concept", "id": c["cid"], "title": c["title"], "say": c.get("easy", "")}
         ck = c.get("check")
         if ck:
             st["check"] = {"type": "ox", "q": ck["t"], "ch": [], "a": "O" if ck["a"] else "X", "why": ck.get("why", "")}
-        steps.append(st)
+        return st
+    # 12-17: 앱 단계 = 학습지와 같은 교과서 순서(개념 → 몬스터 … 변주), 형성평가 보스가 맨 끝
+    order = [bk for bk in pack["blocks"] if bk["kind"] in ("concept", "monster", "extra", "soraid")]
+    seen_c, seen_g = set(), set()
+    for bk in order:
+        if bk["kind"] == "concept":
+            for c in bk["concepts"]:
+                seen_c.add(c["cid"])
+                steps.append(concept_step(c))
+        else:
+            seen_g.add(bk["g"]["mid"])
+            steps.append({"kind": "monster", "id": bk["g"]["mid"], "title": bk["g"]["title"]})
+    for c in pack["concepts"]:   # 블록에 없던 것(있으면 안 되지만 빠뜨리지 않게)
+        if c["cid"] not in seen_c:
+            steps.append(concept_step(c))
     mons = {}
     cmap = {c["id"]: c["cid"] for c in pack["concepts"]}
     for g in pack["groups"]:
-        steps.append({"kind": "monster", "id": g["mid"], "title": g["title"]})
+        if g["mid"] not in seen_g:
+            steps.append({"kind": "monster", "id": g["mid"], "title": g["title"]})
         if g["kind"] == "soraid":
             vers = chain_vers(g["subs"][0]["p"])
             m = {"title": g["title"], "sprite": g["sprite"], "attack": g["attack"], "chain": True, "vers": vers}

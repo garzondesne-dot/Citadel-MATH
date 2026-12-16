@@ -135,9 +135,26 @@ def dungeon_map(pack: dict, st) -> dict:
             "keys": len(pack.get("keys", [])),
             "concepts": [c.get("title", "") for c in pack.get("concepts", [])],
             "checks": sum(len(c.get("checks") or []) for c in pack.get("concepts", [])),
-            "gate": len(pack.get("gate", [])), "groups": groups,
+            "gate": len(pack.get("gate", [])), "groups": groups, "flow": _flow(pack),
             "est": pack.get("est"), "target": pack.get("target"), "minutes": pack.get("minutes"),
             "castle": {k: v for k, v in (pack.get("castle") or {}).items() if k != "locked"} or None}
+
+
+def _flow(pack: dict) -> list[dict]:
+    """던전 칸 차례 = 학습지 블록 차례(12-17 교과서 순서): 개념 · 👩‍🏫 예제 · 몬스터."""
+    gi = {id(g): i for i, g in enumerate(pack.get("groups", []))}
+    out = []
+    for bk in pack.get("blocks", []):
+        k = bk["kind"]
+        if k == "concept":
+            for j, c in enumerate(bk["concepts"]):
+                out.append({"t": "concept", "step": bk.get("step", 1) + j, "title": c.get("title", ""),
+                            "checks": len(c.get("checks") or [])})
+        elif k == "demo":
+            out.append({"t": "demo", "q": bk["d"].get("q", "")})
+        elif k in ("monster", "extra", "soraid") and id(bk["g"]) in gi:
+            out.append({"t": "mon", "i": gi[id(bk["g"])]})
+    return out
 
 
 def _qh(t: str, n: int = 90) -> str:

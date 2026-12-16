@@ -240,6 +240,7 @@ button.node:hover{border-color:rgba(255,255,255,.45)}
 .node .r{margin-left:auto;font-size:12.5px;opacity:.88;white-space:nowrap;text-align:right}
 .node.boss{border-color:#e7b65b;background:rgba(231,182,91,.14)}
 .node.up{border-style:dashed;opacity:.85}
+.node.demo{border-color:#c9a45a;background:rgba(201,164,90,.10)}
 .node.new{border-color:#ffb08a;background:rgba(255,107,44,.22);box-shadow:0 0 0 3px rgba(255,107,44,.3)}
 .node.gone{opacity:.45}
 .node .wv{font-size:11px;background:#1f6fb2;border-radius:6px;padding:0 5px;margin-left:4px}
@@ -290,7 +291,7 @@ body.castle label:has(>#pair){display:none}
     <div class="lessons" id="lessons"></div>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="pair">두 차시 묶기 (이웃한 차시를 한 장에)</label>
   </div></div></section>
-  <section class="step" id="st3"><div class="legend"><span><i class="tg in">✓</i> 넣음</span><span><i class="tg out">＋</i> 뺌</span><span class="chip b">본문</span><span class="chip x">⚔ 선택</span><span class="chip f">🔥 별지</span><small id="pickn"></small></div><div id="mons"></div></section>
+  <section class="step" id="st3"><div class="legend"><span><i class="tg in">✓</i> 넣음</span><span><i class="tg out">＋</i> 뺌</span><span class="chip e">👩‍🏫 예제 = 선생님 시연</span><small id="pickn"></small></div><div id="mons"></div></section>
   <section class="step fold closed" id="st4"><h2><button type="button" class="fh" aria-expanded="false">🌊 파도 문제 <small id="sum4">지난 단원 어려운 문제를 중간에</small></button></h2><div class="fb"><div>
     <div class="wmode" role="radiogroup" aria-label="파도">
       <label><input type="radio" name="wave" value="auto" checked>추천대로 넣기 <span class="game">(추천 문제 · 추천 자리)</span></label>
@@ -299,8 +300,8 @@ body.castle label:has(>#pair){display:none}
     </div>
     <div class="wc" id="wavelist"></div></div></div></section>
   <section class="step fold closed" id="st5"><h2><button type="button" class="fh" aria-expanded="false">⚙ 추가 기능 <small id="sum5"></small></button></h2><div class="fb"><div>
-    <div class="seg" id="level" role="group" aria-label="수준" style="margin-bottom:8px">
-      <button data-v="mix" aria-pressed="true">🌱 본문 + ⚔ 선택 + 🔥 별지</button><button data-v="basic" aria-pressed="false">🔥 별지 빼기</button><button data-v="plus" aria-pressed="false">🔥 도전 더 넣기</button></div>
+    <div class="seg" id="level" role="group" aria-label="수준" style="margin-bottom:8px" hidden>
+      <button data-v="mix" aria-pressed="true">🌱 + ⚔ + 🔥 모두</button><button data-v="basic" aria-pressed="false">🔥 빼기</button><button data-v="plus" aria-pressed="false">🔥 도전 더 넣기</button></div>
     <div class="tg2" id="boxes"></div>
     <div id="keybox"><p class="note">🔑 입장 열쇠로 쓸 앞 차시 문제 (2~3개 권장)</p><div id="keylist"></div></div>
     <label class="note" style="display:block;margin-top:10px">몬스터 그림(던전)<select id="dun" aria-label="던전"></select></label></div></div></section>
@@ -321,7 +322,7 @@ body.castle label:has(>#pair){display:none}
 </div>
 <section id="dpane"><div class="ch"><span class="n">3</span><b>던전</b><span>이 차시에서 학생이 만나는 길</span></div>
   <div class="dun"><div class="dh"><span id="dname">던전</span><span id="dtime"></span></div><div class="tbar"><i id="dbar"></i></div><div id="dmap"><p class="note" style="color:#cfc8dc">차시를 고르면 몬스터 · 보스 · 문이 여기에 나와요.</p></div>
-  <p class="dfoot">⚔ · 🔥 는 🌱 본문과 👑 보스, 🚪 확인의 문을 끝낸 학생이 더 가는 위층이에요. 칸을 누르면 학습지의 그 자리로 가요.</p></div>
+  <p class="dfoot">교과서 순서 그대로: 개념 → 👩‍🏫 예제 → 몬스터, 끝은 👑 형성평가. 인쇄 학습지는 모두 다 같이 풀어요. 칸을 누르면 학습지의 그 자리로 가요.</p></div>
 </section>
 </main>
 <footer style="text-align:center;font-size:13px;color:var(--mute);padding:14px 0 90px">제작: 모두의 던전 팀</footer>
@@ -554,7 +555,7 @@ function toggleRoom(id) {
 
 /* ── 3 교과서 칸: 개념 STEP → 👩‍🏫 예제(선생님 시연) → 문제(누르면 넣고 빼기) ── */
 const layerOf = i => i.pb || i.lv === '🌱' ? 'b' : (i.lv === '🔥' ? 'f' : 'x');
-const LYT = {b: '본문', x: '⚔ 선택', f: '🔥 별지'};
+const LYT = {b: '🌱 기본', x: '⚔ 도전', f: '🔥 심층'};
 const plain = t => esc(String(t || '').replace(/\*\*/g, ''));
 function fullRoom(rid) { const b = API && BUN.get(rid); return b ? b.rooms.find(x => x.room === rid) : null; }
 function castleOpen(p) {   // 이 문항을 풀 개념이 든 마지막 차시
@@ -597,8 +598,8 @@ function drawMons() {
       const dm = m.sec !== 'soraid' && demos.find(d => d.mon === m.no);
       return (dm ? `<div class="exr"><span class="tg" aria-hidden="true">👩‍🏫</span><span class="q"><details><summary><b>예제</b> ${plain(dm.q)}</summary><span class="ans">${plain((dm.a || []).join(' '))}</span></details></span><span class="chip e">선생님 시연</span></div>` : '') +
         `<div class="mh"><span>${esc(nm)} · ${esc(m.form.replace(/^(소레이드|몬스터 무리)\s*·\s*/, ''))}</span><button type="button" data-mon="${esc(rid)}|${m.no}" data-on="${on === m.items.length ? 1 : 0}">${on === m.items.length ? '묶음 빼기' : '묶음 다 넣기'}</button></div>` +
-        m.items.map(i => { const inn = !S.uncheck.has(i.id), ly = layerOf(i);
-          return `<button type="button" class="itb ${inn ? 'in' : 'out'}" data-it="${esc(i.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="lv">${esc(i.lv)}</span><span class="q">${i.qh || plain(i.q || '…')}</span><span class="chip ${ly}">${LYT[ly]}</span></button>`; }).join('');
+        m.items.map(i => { const inn = !S.uncheck.has(i.id);
+          return `<button type="button" class="itb ${inn ? 'in' : 'out'}" data-it="${esc(i.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="q">${i.qh || plain(i.q || '…')}</span></button>`; }).join('');
     };
     const head = S.rooms.length > 1 ? `<p class="note"><b>${lessonNo(rid)}차시 · ${esc(r.lesson)}</b></p>` : '';
     const body = steps.filter(x => x.ms.length || x.c).map((x, i) => `<div class="stp"><div class="sh"><span class="pill">STEP ${i + 1}</span>${esc(x.c.title || '')}</div>` +
@@ -800,12 +801,11 @@ function fold(id, open) { const sec = $('#' + id); sec.classList.toggle('closed'
 function updSums() {
   if (S.rooms.length) {
     const its = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => !S.uncheck.has(i.id));
-    const c = l => its.filter(i => i.lv === l).length;
-    $('#pickn').textContent = `${its.length}문제 · 🌱${c('🌱')} ⚔${c('⚔')} 🔥${c('🔥')}`;
+    $('#pickn').textContent = `${its.length}문제 · 모두 다 같이`;
   }
   $('#sum4').textContent = S.wave === 'off' ? '넣지 않음' : S.wave === 'auto' ? `추천대로 ${S.info ? S.info.rec.length + '문제' : ''}` : `직접 ${S.wpick.size}문제`;
   const on = BOXES.filter(([k]) => S.boxes[k]).map(([, t]) => t.split(' ')[0]).join(' ');
-  $('#sum5').textContent = ({mix: '본문+선택+별지', basic: '🔥 별지 빼기', plus: '🔥 더 넣기'})[S.level] + ' · ' + on;
+  $('#sum5').textContent = on;
 }
 
 /* ── 처음 오는 선생님 안내 ── */
@@ -906,9 +906,8 @@ function drawDun() {
   const bar = $('#dbar'); bar.style.width = Math.min(100, m.est / m.minutes * 100) + '%'; bar.classList.toggle('over', m.est > m.target);
   const img = (g, alt) => g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" style="${g.hue ? `filter:hue-rotate(${g.hue}deg)` : ''}">` : `<span class="ic">${alt}</span>`;
   const node = (cls, ic, t, sub, right, ids) => `<${ids ? 'button type="button"' : 'div'} class="node ${cls}" ${ids ? `data-go="${esc(ids[0])}"` : ''}>${ic}<span>${t}<small>${sub}</small></span>${right ? `<span class="r">${right}</span>` : ''}</${ids ? 'button' : 'div'}>`;
-  const mon = g => node((g.ids.includes(hot) ? 'new ' : '') + (g.layer !== 'base' ? 'up' : ''), img(g, '👾'),
+  const mon = g => node((g.ids.includes(hot) ? 'new ' : ''), img(g, '👾'),
     `${esc(g.name)}${g.wave ? '<span class="wv">🌊 파도</span>' : ''}`, `${esc(g.label)} · ${esc(g.form.replace(/^🌊 파도 · /, '지난 단원 · '))}`, `문제 ${g.ids.length}${g.ids.includes(hot) ? ' ＋' : ''}`, g.ids);
-  const base = m.groups.filter(g => g.layer === 'base'), hid = m.groups.filter(g => g.layer === 'hidden'), deep = m.groups.filter(g => g.layer === 'deep');
   let h = '';
   if (m.castle) {   // 🏰 성채: 누가 가는가 → 방(문항 하나씩) → 👑 되돌아보기
     const c = m.castle;
@@ -925,16 +924,16 @@ function drawDun() {
     $('.dfoot').textContent = '성채 규칙: ' + (c.rule || '방 하나 = 문제 하나');
     return;
   }
-  $('.dfoot').textContent = '⚔ · 🔥 는 🌱 본문과 👑 보스, 🚪 확인의 문을 끝낸 학생이 더 가는 위층이에요. 칸을 누르면 학습지의 그 자리로 가요.';
+  $('.dfoot').textContent = '교과서 순서 그대로: 개념 → 👩‍🏫 예제 → 몬스터, 끝은 👑 형성평가. 인쇄 학습지는 모두 다 같이 풀어요. 칸을 누르면 학습지의 그 자리로 가요.';
   if (m.recall) h += node('', '<span class="ic">🔁</span>', '입구 · 지난 차시 확인', esc(m.prev.split(' — ')[0]), '');
   if (m.keys) h += node('', '<span class="ic">🔑</span>', `입장 열쇠 ${m.keys}`, '앞 차시 문제로 문 열기', '');
-  if (m.concepts.length) h += node('', '<span class="ic">📘</span>', `개념 ${m.concepts.length} · ✅ OX 점검 ${m.checks}`, esc(m.concepts.join(' · ')) + ' — 예제는 선생님 시연', '');
-  h += base.map(mon).join('');
-  if (m.boss.hp || m.boss.more) h += node('boss', img({img: m.boss.img}, '👑'), `👑 ${esc(m.boss.name)}`, '형성평가 · 이 차시 전체' + (m.boss.more ? ` · 보너스 ${m.boss.more}` : ''), '❤'.repeat(Math.min(6, m.boss.hp)), m.boss.ids);
-  if (m.gate) h += node('', '<span class="ic">🚪</span>', '확인의 문', `본문 문제 ${m.gate}개 · 숫자만 바꿔 한 번 더`, '');
-  if (hid.length || deep.length) h += '<p class="zl">── 다 푼 학생이 더 가는 위층 (학습지 별지) ──</p>';
-  h += hid.length ? hid.map(mon).join('') : node('up', '<span class="ic">⚔</span>', '도전 구역 · 선택', '넣은 ⚔ 문제가 없어요', '0');
-  h += deep.length ? deep.map(mon).join('') : node('up', '<span class="ic">🔥</span>', '심층부 · 선택', '넣은 🔥 문제가 없어요', '0');
+  // 12-17: 학습지와 같은 교과서 순서(flow) — 개념(+OX) → 👩‍🏫 예제 → 몬스터 … → 👑 형성평가
+  for (const f of (m.flow || m.groups.map((g, i) => ({t: 'mon', i})))) {
+    if (f.t === 'concept') h += node('', '<span class="ic">📘</span>', `STEP ${f.step} · ${esc(f.title.split(' — ')[0])}`, `개념 설명${f.checks ? ` · ✅ OX 점검 ${f.checks}` : ''}`, '');
+    else if (f.t === 'demo') h += node('demo', '<span class="ic">👩‍🏫</span>', '예제 · 선생님 시연', plain(f.q).slice(0, 60), '');
+    else h += mon(m.groups[f.i]);
+  }
+  if (m.boss.hp || m.boss.more) h += node('boss', img({img: m.boss.img}, '👑'), `👑 ${esc(m.boss.name)}`, '형성평가 · 오늘 차시 맨 끝' + (m.boss.more ? ` · 보너스 ${m.boss.more}` : ''), '❤'.repeat(Math.min(6, m.boss.hp)), m.boss.ids);
   $('#dmap').innerHTML = h;
   const n = $('#dmap .node.new'); if (n && !RM()) { n.scrollIntoView({block: 'nearest', behavior: 'smooth'}); ani(n, [{transform: 'scale(1.04)'}, {transform: 'none'}], {duration: 600}); }
 }
@@ -951,7 +950,7 @@ function toast() {
   const t = S.lastT; S.lastT = null; if (!t || !S.res || !S.res.map) return;
   const g = S.res.map.groups.find(x => x.ids.includes(t.id));
   const el = shadowPaper()?.querySelector(`.it[data-id="${CSS.escape(t.id)}"]`);
-  const where = g ? (g.layer === 'base' ? '본문' : '별지(선택)') : '';
+  const where = g ? '본문' : '';
   const sub = (el?.querySelector('.n')?.textContent || '').trim(), nm = /몬스터/.test(sub) ? sub : `${g?.label || '문제'} ${sub}`.trim();
   const msg = t.on ? `＋ ${nm} 들어감${where ? ' · ' + where : ''}` : '－ 학습지에서 뺐어요';
   const box = $('#toast'); box.innerHTML = `<span>${esc(msg)}</span>`;

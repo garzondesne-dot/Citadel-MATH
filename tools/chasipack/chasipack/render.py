@@ -122,6 +122,7 @@ body{font-family:'PretendardCP','Pretendard','CPMath','CPMathK','Noto Color Emoj
 .two .it{break-inside:avoid;margin:0 0 2.2mm}
 .one .it{break-inside:avoid;margin:0 0 1mm}
 .it .n{font-weight:700;margin-right:1mm}
+.it .fl{display:block;margin:1mm 0 0 4mm;white-space:nowrap}
 .lv{font-size:8pt;color:#555;margin-right:1mm;white-space:nowrap}
 .ans{white-space:nowrap;color:#444}
 .space{height:22mm}
@@ -220,6 +221,7 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .zone{border:1.6px dashed #8a6d1f;border-radius:2mm;padding:1mm 2.4mm;margin:1mm 0 2mm;font-size:9pt;background:#fbf6e6}
 .zone b{color:#7a5a00}
 .gate{border:1.6px solid #1f6b3a;border-radius:2mm;padding:1.4mm 2.2mm}
+.demo{border:1.3px solid #b8862b;background:#fdf8ec;border-radius:2mm;padding:1mm 2.2mm;font-size:9pt}.demo .dh{color:#7a5a00;margin-right:1mm}.demo .dsub{display:block;font-size:7.6pt;color:#8a7a55}.demo .dl i{display:block;height:5.5mm;border-bottom:1px dotted #aaa}
 .sheet{break-before:page;page-break-before:always}
 """
 
@@ -254,11 +256,72 @@ def _sub_text(g: dict, s: dict) -> str:
     return ws[len(instr):].strip() if instr and ws.startswith(instr) else ws
 
 
+FILL_RE = re.compile(r"^(?:(.*?(?:시오|하여라)\.)\s+)?(\S.*?)[ 　]*　{2,}[ 　]*(→?)\s*$")
+
+
+LABEL_RE = re.compile(r"^(.*?(?:시오|하여라)\.)\s+(\S[^.?]*?:\s*\(\s*[　 ]+\s*\).*)$")
+
+
+def _fill_tail(t: str) -> tuple[str, str]:
+    """「…쓰시오. 23 　약수: 　　　　 →」 꼴: 물음 뒤 채울 줄을 다음 줄로, 빈칸 · 화살표 뒤를 ( ) 칸으로."""
+    m = FILL_RE.match(t or "")
+    if not m:
+        m2 = LABEL_RE.match(t or "")   # 「…쓰시오. 49의 약수: ( ) → 소수 / 합성수: ( )」 → 채울 줄은 다음 줄로
+        return (m2.group(1), m2.group(2)) if m2 else (t, "")
+    tail = re.sub(r"[ 　]+", " ", m.group(2)).strip() + " (　　　　　)" + (" → (　　　　)" if m.group(3) else "")
+    return m.group(1) or "", tail
+
+
+STEM_RE = re.compile(r"^(.{2,40}?)\s*답하시오\.\s+(\S.+)$")
+
+
+def _drop_stem(t: str, has_fig: bool) -> str:
+    """묶음에서 떼어 낸 문항 앞의 「그림에서 l ∥ m 일 때 답하시오.」: 뒤 글이 같은 조건을 다시 말하거나,
+    그림 없이 「그림을 보고」만 남으면 앞머리를 뺌(원고 묶음 머리글이 그대로 붙은 꼴)."""
+    m = STEM_RE.match(t or "")
+    if not m:
+        return t
+    stem, rest = m.groups()
+    core = re.sub(r"^(그림을 보고|그림에서|다음 그림에서|다음을 보고)\s*", "", stem).strip()
+    core = re.sub(r"\s*(일 때|에 대하여|에서)$", "", core).strip()
+    if not core:
+        return t if has_fig else rest
+    return rest if core.replace(" ", "") in rest.replace(" ", "") else t
+
+
+# 원고 서식이 학습지 칸에 그대로 붙은 꼴 (checks V24 가 씀 · 12-16 선생님 「전체 조사해서 다시 안 생기게」)
+RAW_PATS = {
+    "화살표 뒤 빈칸 없음": r"→\s*$",
+    "라벨 뒤 빈칸 없음": r"[가-힣A-Za-z0-9]\s*:\s*(?:→|$)",
+    "괄호 밖 맨 빈칸": r"(?<![\(（])[ ]?　{2,}(?![　 ]*[\)）])",
+    "마크다운 찌꺼기": r"`|^#{1,6}\s|~~|\[\s*\]|\]\(",
+    "원고 메타 표시": r"\bP\d\d\s*·|형평\s*:|\bK\d\s*·|\[(계산|단답|서술)\]",
+    "게임 칸 표시 ★": r"★(?!필수)|게임 칸",
+    "빈 괄호 ()": r"\(\)",
+    "한 글자 줄임 답 「x」": r"「(?!이」)[가-힣]」",
+    "빈 따옴표 「 」": r"「\s*」",
+}
+
+
+def print_issues(text: str, has_fig: bool = False) -> list[str]:
+    """학습지에 실제로 찍힐 꼴(다듬기 뒤)에 남은 원고 서식."""
+    t, tail = _fill_tail(_drop_stem(text, has_fig))
+    t = (t + " " + tail).strip() if tail else t
+    return [k for k, pt in RAW_PATS.items() if re.search(pt, t, re.M)]
+
+
 def _items_html(rows: list[dict], two: bool) -> str:
     """rows: {num, lv, text, fig, tag, extra}"""
     out = []
     for r in rows:
-        t = r["text"]
+        r = {**r, "text": _drop_stem(r["text"], bool(r.get("fig")))}
+        t, tail = _fill_tail(r["text"])
+        if tail and not t:          # 묶음 물음이 위에 따로 있으면 채울 줄만 → 한 줄 그대로
+            r, tail = {**r, "text": tail}, ""
+            t = r["text"]
+        elif tail:
+            r = {**r, "text": t + " " + tail}
+            t = r["text"]
         ans = "" if (_has_blank(t) or r["tag"] in ("OX",) and "(" in t) else ' <span class="ans">→ (　　　　　)</span>'
         if r["tag"] == "OX" and not _has_blank(t):
             ans = ' <span class="ans">( ○ / ✕ )</span>'
@@ -270,7 +333,7 @@ def _items_html(rows: list[dict], two: bool) -> str:
         if not two and r["tag"] in ("계산", "서술"):
             space = '<div class="space"></div>'
         did = f' data-id="{esc(r["id"])}"' if r.get("id") else ""
-        out.append(f'<div class="it"{did}>{pre}<span class="n">{esc(r["num"])}</span>{lv}{fmt(t)}{ans if two or r["tag"] not in ("계산", "서술") else ""}{post}{fig}{space}</div>')
+        out.append(f'<div class="it"{did}>{pre}<span class="n">{esc(r["num"])}</span>{lv}{(fmt(t[:-len(tail)].rstrip()) + '<span class="fl">' + fmt(tail) + '</span>') if tail else fmt(t)}{ans if two or r["tag"] not in ("계산", "서술") else ""}{post}{fig}{space}</div>')
     return f'<div class="{"two" if two else "one"}">' + "".join(out) + "</div>"
 
 
@@ -364,7 +427,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                     for o in cks:
                         printed.append({"id": o["id"], "text": o["t"], "block": bno})
                 if raid:
-                    n = len(cs) + 1
+                    n = bk.get("step", 1) + len(cs)
                     t0, _, t1 = str(c["title"]).partition(" — ")
                     cs.append(f'<div class="cc"><div class="pill">STEP {n} {fmt(t0)}{f"<small>{fmt(t1)}</small>" if t1 else ""}</div>'
                               f'<div class="cbox">{_def_html(c, printed, bno)}<div class="e">{("💬 " + fmt(c["easy"])) if c.get("easy") else '<span class="hint">✏ 설명을 듣고 한 줄로 정리해요</span>'}</div></div>'
@@ -373,14 +436,19 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 cs.append(f'<div class="cc"><div class="t">📘 {fmt(c["title"])}</div>'
                           f'<div class="e">💬 {fmt(c.get("easy", ""))}</div>{ck}</div>')
             h = ('<div class="bh">📘 오늘의 개념</div><div class="two">' + "".join(cs) + "</div>") if not raid else "".join(cs)
+        elif k == "demo":   # 👩‍🏫 교사 예제(12-17): 선생님이 먼저 풀어 보이는 문제 · 학생은 따라 적음
+            d = bk["d"]
+            printed.append({"id": f'{bk["g"]["room"]}-demo{d.get("mon")}', "text": d.get("q", ""), "block": bno})
+            h = (f'<div class="demo"><b class="dh">👩‍🏫 예제</b> {fmt(d.get("q", ""))}'
+                 f'<span class="dsub">선생님 풀이를 보고 따라 적어요</span><div class="dl"><i></i></div></div>')
         elif k in ("monster", "extra"):
             g = bk["g"]
             rows = []
             for s in g["subs"]:
                 t = _sub_text(g, s)
-                rows.append({"id": s["p"]["id"], "num": s["label"] or "", "lv": s["p"].get("lv"), "text": t, "tag": s["p"].get("tag"),
+                rows.append({"id": s["p"]["id"], "num": s["label"] or "", "text": t, "tag": s["p"].get("tag"),
                              "fig": s["p"]["vers"][0].get("fig")})
-                printed.append({"id": s["p"]["id"], "text": t, "block": bno, "label": g["label"]})
+                printed.append({"id": s["p"]["id"], "text": _drop_stem(t, bool(s["p"]["vers"][0].get("fig"))), "block": bno, "label": g["label"]})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             # 같은 그림이 여러 칸에 되풀이되면 묶음 위에 한 번만 그림(쪽 넘김 방지)
             shared = ""
@@ -419,7 +487,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             srw_html = ('<div class="srw" data-k="srw"><div class="srh">✍ 서술 연습 <span>졸개 1 부터 대장까지, 풀이를 처음부터 끝까지 문장으로 이어 써 보세요.</span></div>'
                    '<div class="ln">' + '<i></i>' * 4 + '</div></div>')
             h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">👾 졸개 → 👹 대장</span>'
-                 f'<span class="hp">{p.get("lv", "")}</span></div>{fig}<table class="sr">' + "".join(trs) + "</table>")
+                 f'</div>{fig}<table class="sr">' + "".join(trs) + "</table>")
         elif k == "gate":
             rows = []
             for i, it in enumerate(bk["items"], 1):
@@ -428,7 +496,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                              "post": f' <span class="link">↩ {esc(re.sub(r"몬스터 (\d+)", r"\1번 몬스터 ", it["from"]).strip())} 새 숫자</span>'})
                 printed.append({"id": it["p"]["id"], "text": t, "block": bno})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
-            h = ('<div class="bh">🚪 확인의 문 <span class="sub">보스를 이겼어도 한 번 더 · 숫자만 바뀐 문제</span></div>'
+            h = ('<div class="bh">🚪 확인의 문 <span class="sub">👑 보스 앞 마지막 점검 · 숫자만 바뀐 문제</span></div>'
                  f'<div class="gate">{_items_html(rows, two)}</div>')
         elif k in ("boss", "boss_more"):
             dn = pack["dungeon"]
@@ -471,9 +539,9 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                  '<div style="font-size:9pt">틀렸거나 헷갈린 생각 하나를 골라, 왜 틀렸는지 한 문장으로.</div>'
                  '<div class="ln"></div></div>')
         if bk.get("zone") == "hidden":
-            h = ('<div class="zone"><b>⚔ 도전 구역 · 선택</b> 본문과 보스, 🚪 확인의 문까지 끝낸 사람이 더 풀어요.</div>') + h
+            h = ('<div class="zone"><b>⚔ 도전 구역 · 별지(선택)</b> 선생님이 고를 때만 나눠 줘요. 오늘 학습지와 형성평가를 끝낸 뒤 더 풀어요.</div>') + h
         elif bk.get("zone") == "deep":
-            h = ('<div class="zone"><b>🔥 심층부 · 선택</b> 도전 구역까지 끝내고 더 깊이 가고 싶은 사람만 풀어요.</div>') + h
+            h = ('<div class="zone"><b>🔥 심층부 · 별지(선택)</b> 도전 구역까지 끝내고 더 깊이 가고 싶은 사람만 풀어요.</div>') + h
         dk = k + ("-wave" if isinstance(bk.get("g"), dict) and bk["g"].get("wave") else "")
         deep = (isinstance(bk.get("g"), dict) and bk["g"].get("layer") in ("hidden", "deep")) or k == "boss_more"
         one = f'<div class="blk" data-k="{dk}">{mk(bno)}{h}{mk(bno, True)}</div>'
@@ -488,11 +556,9 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 gi = next((i for i, g in enumerate(pack["groups"]) if bk.get("g") is g), ng)
                 parts["left" if gi < (ng + 1) // 2 else "right"].append(one)
                 continue
-            parts["sheet" if deep else "left" if k in ("key", "concept", "ox_past") else "end" if k == "memo" else "right"].append(one)
+            parts["end" if k == "memo" else "right"].append(one)   # 12-17: 교과서 순서 그대로 한 흐름(좌우 칸은 위에서 아래로 이어 흐름)
     if raid:
         right = parts["right"]
-        if right:
-            right[0] = right[0].replace('<div class="blk"', '<div class="blk right"', 1)
         sheet = parts["sheet"]
         body = "".join(parts["top"]) + '<div class="cols">' + "".join(parts["left"] + right + parts["end"]) + "</div>"
         if sheet:   # 별지(선택): 새 쪽에서 좌우 2단
@@ -522,19 +588,21 @@ def answers(pack: dict, font_dir=None) -> str:
             for i, it in enumerate(bk["items"], 1):
                 out.append(row(f"🚪 확인 {i}.", _show_a(it["p"], it["v"]), it["v"].get("sol", ""), f"<span class='sub'>({esc(it['from'])} 새 숫자)</span>"))
         elif k == "concept" and LAYOUT == "raid" and any(use_def(c) for c in bk["concepts"]):
-            for i, c in enumerate(bk["concepts"], 1):
+            for i, c in enumerate(bk["concepts"], bk.get("step", 1)):
                 if use_def(c):
                     out.append(row(f"📘 STEP {i} 빈칸", " · ".join(str(x) for x in c["def_ans"]), c["def"]))
             if bk.get("show_check"):
                 out += _ck_rows(bk, row)
         elif k == "concept" and bk.get("show_check"):
             out += _ck_rows(bk, row)
+        elif k == "demo":
+            d = bk["d"]
+            out.append(row(f"👩‍🏫 예제 ({bk['g']['label']} 앞)", " ".join(str(x) for x in (d.get("a") or [])), d.get("q", "")))
         elif k in ("monster", "extra"):
             g = bk["g"]
             for s in g["subs"]:
                 v = s["p"]["vers"][0]
-                out.append(row(f"{g['label']} {s['label']}", _show_a(s["p"], v), v.get("sol", ""),
-                               f"<span class='lv'>{s['p'].get('lv', '')}</span>"))
+                out.append(row(f"{g['label']} {s['label']}", _show_a(s["p"], v), v.get("sol", "")))
         elif k == "soraid":
             g = bk["g"]
             v = g["subs"][0]["p"]["vers"][0]
@@ -556,7 +624,7 @@ def answers(pack: dict, font_dir=None) -> str:
 
 def _ck_rows(bk, row):
     out = []
-    for n, c in enumerate(bk["concepts"], 1):
+    for n, c in enumerate(bk["concepts"], bk.get("step", 1)):
         for i, o in enumerate(c.get("checks") or ([c["check"]] if c.get("check") else []), 1):
             out.append(row(f"✅ STEP {n} 점검 {i}.", "○" if o["a"] else "✕", o.get("why", "")))
     return out
@@ -577,12 +645,12 @@ def teacher(pack: dict, findings: list[dict], record: dict, font_dir=None) -> st
     for bk in pack["blocks"]:
         k = bk["kind"]
         name = {"head": "머리", "key": "🔑 입장 열쇠", "recall": "🔁 지난 방 확인", "ox_past": "⭕ 지난 방 OX",
-                "concept": "📘 개념 + ✅ OX 점검", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "gate": "🚪 확인의 문(새 숫자 2)",
-                "boss_more": "⚔ 보스 후보 더", "memo": "✏ 메모"}.get(k)
+                "concept": "📘 개념 + ✅ OX 점검", "demo": "👩‍🏫 교사 예제", "shelter": "⭕ 쉼터 OX", "boss": "👑 보스", "gate": "🚪 확인의 문(새 숫자 2)",
+                "boss_more": "👑 보스 후보 더(⭐보너스)", "memo": "✏ 메모"}.get(k)
         if k in ("monster", "extra", "soraid"):
             g = bk["g"]
-            name = {"hidden": "⚔ 선택 · ", "deep": "🔥 별지 · "}.get(g.get("layer"), "") + g["title"]
-            det = " · ".join(f"{s['label']}{s['p'].get('lv', '')}{s['p']['id'].split('-')[-1]}" for s in g["subs"])
+            name = g["title"]
+            det = " · ".join(f"{s['label']}{s['p']['id'].split('-')[-1]}" for s in g["subs"])
             mins = sum(float(s["p"].get("min") or 0) for s in g["subs"])
             rows.append(f"<tr><td>{esc(name)}</td><td>{esc(det)}</td><td>{mins:g}</td></tr>")
         elif k == "boss":

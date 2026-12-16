@@ -195,6 +195,10 @@ def run(store, pack: dict, history: dict) -> list[dict]:
             p = s["p"]
             w = f"{g['label']}{s['label']}"
             got = check_item(p, w)
+            from . import render as _r   # 학습지 글 꼴 (V24)
+            bad = _r.print_issues(print_text(p), bool((p.get("vers") or [{}])[0].get("fig") or p.get("fig")))
+            if bad:
+                got.append(_f("⚠", "V24", f"{w}: 학습지 글에 원고 서식이 남음({' · '.join(bad)}) — 문항 JSON ws 를 고칠 것", p["id"]))
             if pack.get("castle"):   # 🏰 성채 문항은 단원평가 그 자체 → 형성평가 짝(F) 없음이 정상
                 got = [f for f in got if "형성평가 짝 F" not in f["msg"]]
             out += got
@@ -251,14 +255,14 @@ def run(store, pack: dict, history: dict) -> list[dict]:
     for rid in ([] if pack.get("castle") else rooms):
         m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g) and g.get("layer", "base") == "base"]
         if len(m) > 1:
-            out.append(_f("⚠", "V7", f"{rid}: 산(몬스터 무리 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
+            out.append(_f("ℹ", "V7", f"{rid}: 산(몬스터 무리 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
     gs = [g for g in pack["groups"] if g.get("layer", "base") == "base"]   # ⚔ · 🔥 층은 원래 어려운 것끼리 모임
     cas = pack.get("castle")
     if cas:   # 🏰 성채: 문항 차례 · 수는 성채 설계 그대로(산 · 마리 수 기준 안 씀)
         gs = []
     for a, b in zip(gs, gs[1:]):
         if is_mountain(a) and is_mountain(b):
-            out.append(_f("⚠", "V7", f"{a['label']} · {b['label']} 어려운 것이 이어짐"))
+            out.append(_f("ℹ", "V7", f"{a['label']} · {b['label']} 어려운 것이 이어짐(교과서 순서 그대로)"))
     # V8 양 · 시간
     if len(rooms) == 1 and not cas:
         nm = sum(1 for g in gs if g["kind"] == "monster")
