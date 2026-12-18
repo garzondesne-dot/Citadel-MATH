@@ -1001,6 +1001,16 @@ function updDl() {
   ['#dlws','#dlan','#dlte','#dlapp','#dlpdf','#toapp'].forEach(s => $(s).disabled = !ok);
   if (!ok && r && !r.map) drawDun();
 }
+const PANE_CSS = `#find{background:var(--panel);border-radius:12px;color:var(--ink);font-size:14px}
+#find table{width:100%;border-collapse:collapse}
+#find td,#find th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+#apptxt{white-space:pre;font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--panel);color:var(--ink);padding:12px;border-radius:12px;overflow:auto;max-height:70vh;margin:0}`;
+function plainPane(html) {
+  const host = $('#paperhost'); host.innerHTML = '';
+  const sh = host.shadowRoot || host.attachShadow({mode: 'open'});
+  sh.innerHTML = `<style>${PANE_CSS}</style>${html}`;
+  return sh;
+}
 function drawView() {
   const r = S.res; if (!r) return;
   $('#empty').style.display = 'none';
@@ -1009,10 +1019,11 @@ function drawView() {
   const y = $('#view').scrollTop;
   if (S.tab === 'find') {
     const rows = ['⛔','⚠','ℹ'].flatMap(l => r.findings.filter(f => f.level === l));
-    host.innerHTML = `<div id="find"><table><thead><tr><th></th><th>내용</th></tr></thead><tbody>` + rows.map(f => `<tr><td>${esc(f.level)}</td><td>${esc(f.msg)}</td></tr>`).join('') + '</tbody></table></div>';
-    return;
+    // 학습지 탭이 #paperhost 에 shadow root 를 붙인 뒤에는 바깥(light DOM) 글이 안 보임 → 검사 · 앱 팩도 shadow 안에 그림
+    plainPane(`<div id="find"><table><thead><tr><th></th><th>내용</th></tr></thead><tbody>` + rows.map(f => `<tr><td>${esc(f.level)}</td><td>${esc(f.msg)}</td></tr>`).join('') + '</tbody></table></div>');
+    S.shownTab = S.tab; return;
   }
-  if (S.tab === 'app') { host.innerHTML = '<pre id="apptxt"></pre>'; $('#apptxt').textContent = r.app; return; }
+  if (S.tab === 'app') { plainPane('<pre id="apptxt"></pre>').querySelector('#apptxt').textContent = r.app; S.shownTab = S.tab; return; }
   const prev = S.tab === 'worksheet' ? snapPaper() : null;
   const doc = new DOMParser().parseFromString(r[S.tab], 'text/html');
   const css = [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n').replace(/@page\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '').replace(/\bbody\s*\{/g, '.paper{');
