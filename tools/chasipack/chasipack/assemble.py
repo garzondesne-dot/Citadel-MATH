@@ -461,7 +461,41 @@ def build(store: Store, sel: Selection) -> dict:
     for i, c in enumerate(concepts):
         c["no"] = i + 1
     plan = None
-    if hours > 1 and groups:
+    done = {d if re.match(r"^[MC]\d-", d) else f"{rooms[0]}-{d}" for d in (getattr(sel, "done", None) or [])}
+    if hours > 1 and hour > 1 and done and groups:
+        # 📍 진도 모드(12-19): 앞 시간에 한 문항은 빼고, 남은 것(못 한 문제 포함)을 남은 시간으로 다시 나눔 → 지난 시간은 그대로
+        pk = {p["id"]: p.get("k") or [] for r in rooms for p in store.rooms[r].get("problems", [])}
+        cpos = {c["id"]: i for i, c in enumerate(concepts)}
+        hit = [cpos[k] for d in done for k in pk.get(d, []) if k in cpos]
+        upto = max(hit) if hit else -1
+        ng = []
+        last = max([i for i, g in enumerate(groups) if any(p["id"] in done for p in g["items"])], default=-1)
+        for i, g in enumerate(groups):
+            its = [p for p in g["items"] if p["id"] not in done]
+            if its:
+                if len(its) < len(g["items"]) or i < last:     # 앞 시간 몫이었는데 못 한 것
+                    g = {**g, "items": its, "carry": True}
+                ng.append(g)
+        groups = ng
+        rest = [c for i, c in enumerate(concepts) if i > upto]
+        left = hours - hour + 1
+        if left > 1 and groups:
+            dk = {(r, d.get("mon")) for r in rooms for d in store.rooms[r].get("demos") or []}
+            nb = sum(len(store.rooms[r].get("boss", {}).get("items", [])) for r in rooms) if sel.boxes.get("boss", True) else 0
+            sub = split_hours(groups, rest, left, sel.frame, dk, 0.0, T["boss"] * min(nb, 6) - T["gate"])
+            keep = set(sub["groups"][0])
+            plan = {"summary": sub["summary"], "rest": True}
+            groups = [g for i, g in enumerate(groups) if i in keep]
+            concepts = [c for c in rest if c["id"] in sub["concepts"][0]]
+        else:
+            plan = {"summary": [{"monsters": len(groups), "minutes": 0, "ids": [p["id"] for g in groups for p in g["items"]],
+                                 "concepts": [c["title"].split(" — ")[0] for c in rest]}], "rest": True}
+            concepts = rest
+        # 앞 시간 칸(이미 한 것)을 앞에 붙여 시간 번호를 맞춤: plan[hour-1] = 이번 시간
+        plan["summary"] = [{"monsters": 0, "minutes": 0, "ids": sorted(done), "concepts": [], "done": True}] * (hour - 1) + plan["summary"]
+        cmap = {c["id"]: c["cid"] for c in all_concepts}
+        note("ℹ", "H2", f"이어서: 앞 시간에 한 문제 {len(done)}개를 빼고 남은 것으로 {hour}/{hours}시간을 짰어요")
+    elif hours > 1 and groups:
         dk = {(r, d.get("mon")) for r in rooms for d in store.rooms[r].get("demos") or []}
         nb = sum(len(store.rooms[r].get("boss", {}).get("items", [])) for r in rooms) if sel.boxes.get("boss", True) else 0
         plan = split_hours(groups, concepts, hours, sel.frame, dk, T["recall"], T["boss"] * min(nb, 6) - T["gate"])
@@ -476,6 +510,8 @@ def build(store: Store, sel: Selection) -> dict:
         g["no"] = num
         g["mid"] = f"m{num}"
         g["form"] = f"🌊 파도 · {g['scope']}" if g.get("wave") else MURI(g["items"][0].get("form", ""))
+        if g.get("carry") and not g.get("wave"):
+            g["form"] = "🔁 지난 시간 이어서 · " + g["form"]
         g["lv"] = max((LV_SCORE.get(p.get("lv"), 2) for p in g["items"]), default=2)
         for si, p in enumerate(g["items"], 1):
             p_num = f"({si})" if len(g["items"]) > 1 else ""
@@ -622,7 +658,7 @@ def build(store: Store, sel: Selection) -> dict:
     minutes, target = (45, 35) if lv == "M" else (50, 40)
     yj_all = set().union(*(yuje_ids(store.rooms[r]) for r in rooms)) if rooms else set()
     t_items = sum(pmin(c["p"], yj_all) for c in chosen)
-    mine = {(g["room"], g.get("mon_src")) for g in groups if g["kind"] == "monster"}
+    mine = {(g["room"], g.get("mon_src")) for g in groups if g["kind"] == "monster" and not g.get("carry")}
     n_demo = len([1 for r in rooms for d in store.rooms[r].get("demos") or [] if (r, d.get("mon")) in mine])
     follow = T["demo"] * n_demo
     t_wave = sum(max(float(w["items"][0].get("min") or 0), T["wave"]) for w in waves)
@@ -660,8 +696,9 @@ def build(store: Store, sel: Selection) -> dict:
         put_concepts(len(concepts) - 1)
     for g in groups:
         ks = [cidx[k] for p in g["items"] for k in (p.get("k") or []) if k in cidx]
-        put_concepts(max(ks) if ks else (shown - 1 if shown else 0))
-        if g["kind"] == "monster" and not g.get("wave"):
+        if ks or not g.get("carry"):          # 🔁 지난 시간 이어서 = 개념 · 예제는 앞 시간에 이미 함
+            put_concepts(max(ks) if ks else (shown - 1 if shown else 0))
+        if g["kind"] == "monster" and not g.get("wave") and not g.get("carry"):
             key = (g["room"], g.get("mon_src"))
             if key not in demo_done:
                 demo_done.add(key)

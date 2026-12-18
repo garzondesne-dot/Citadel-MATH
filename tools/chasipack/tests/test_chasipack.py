@@ -82,3 +82,20 @@ def test_hours_auto_and_core(store):
     assert all(len(b["g"]["items"]) == 1 for b in mons)
     assert not any(b["kind"] == "soraid" for b in one["blocks"]) and any(b["kind"] == "boss" for b in one["blocks"])
     assert one["est"] <= one["minutes"]
+
+
+def test_continue_from_done(store):
+    """12-19 진도 모드: 「이어서 <한 문제>」 = 앞 시간에 한 것은 빼고 남은 것(못 한 문제 포함)으로 다음 시간을 짬."""
+    _, h1 = _pack(store, "C2-2-21 2시간 1째")
+    ids1 = h1["hours"]["plan"][0]["ids"]
+    _, h2 = _pack(store, "C2-2-21 2시간 2째")
+    ids2 = h2["hours"]["plan"][1]["ids"]
+    # 앞 시간을 그대로 다 했으면 = 보통 2시간째와 같은 문제
+    _, c2 = _pack(store, "C2-2-21 2시간 2째 이어서 " + ",".join(ids1))
+    got = [p["id"] for g in c2["groups"] for p in g["items"] if not g.get("wave")]
+    assert set(got) == set(ids2) and any(b["kind"] == "boss" for b in c2["blocks"])
+    # 1시간째 마지막 문제를 못 했으면 → 2시간째 맨 앞 「지난 시간 이어서」
+    _, c3 = _pack(store, "C2-2-21 2시간 2째 이어서 " + ",".join(ids1[:-1]))
+    got3 = [p["id"] for g in c3["groups"] for p in g["items"]]
+    assert ids1[-1] in got3 and c3["groups"][0].get("carry")
+    assert not set(ids1[:-1]) & set(got3)

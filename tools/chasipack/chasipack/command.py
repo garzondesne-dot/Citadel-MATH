@@ -63,6 +63,7 @@ class Selection:
     castle_mode: str = "expedition"                      # 🏰 성채 수업: expedition(원정) · quest(의뢰) · free(자유 도전)
     progress: str = ""                                   # 🏰 우리 반 진도(배운 마지막 차시 id) — 뒤 문항은 🔒 표시만
     due: str = ""                                        # 📜 의뢰 마감(예: 12-19)
+    done: list[str] = field(default_factory=list)        # 📍 진도 모드: 앞 시간에 이미 한 문항 id(「이어서 …」) — 남은 것만 남은 시간으로
     text: str = ""
     unknown: list[str] = field(default_factory=list)
 
@@ -134,6 +135,8 @@ def parse(text: str, store=None) -> Selection:
             sel.castle_mode = "free"; i += 1; continue
         if lw == "진도" and re.fullmatch(r"[MC]\d-\d+-\d{2}", nxt.upper()):
             sel.progress = nxt.upper(); i += 2; continue
+        if lw in ("이어서", "한문제") and nxt and all(ITEM_TOK.match(p) or WAVE_TOK.match(p) for p in nxt.upper().split(",")):
+            sel.done += nxt.upper().split(","); i += 2; continue
         if lw == "마감" and re.fullmatch(r"\d{1,2}-\d{1,2}", nxt):
             sel.due = nxt; i += 2; continue
         if all(re.fullmatch(r"[MC]\d-\d+-[A-Z]-[A-Z]\d{2}", p) for p in w.upper().split(",")):

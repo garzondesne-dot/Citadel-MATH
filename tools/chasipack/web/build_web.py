@@ -90,3 +90,7 @@ for b in ("M1", "M2", "M3", "C1", "C2"):
             pubs.setdefault(b, []).append({"name": pb["name"], "units": units})
 json.dump(pubs, open(os.path.join(out, "data", "pubs.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print("출판사 연결표:", {k: [p["name"] for p in v] for k, v in pubs.items()})
+# 📱 학생 폰 미리보기 = 웹 게임 엔진 복사본(/play/)
+import importlib.util as _iu
+_sp = _iu.spec_from_file_location("build_play", os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_play.py"))
+_bp = _iu.module_from_spec(_sp); _sp.loader.exec_module(_bp); _bp.main(out)
