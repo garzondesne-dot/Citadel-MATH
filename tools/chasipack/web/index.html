@@ -156,6 +156,13 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,107,44,.6)}100%{box-shadow:0 0 0 14px rgba(255,107,44,0)}}
 #welcome{position:fixed;inset:0;z-index:60;background:rgba(10,20,26,.55);display:grid;place-items:center;padding:16px}
 #welcome[hidden]{display:none}
+#acct{position:fixed;inset:0;z-index:61;background:rgba(10,20,26,.55);display:grid;place-items:center;padding:16px}#acct[hidden]{display:none}
+#acct .wbox{max-height:90vh;overflow:auto}#acct label{display:grid;gap:4px;margin:8px 0;font-weight:700;font-size:15px}
+#acct input,#acct select,#acct textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;font-weight:400}
+#acct .ck{display:flex;gap:8px;align-items:center;font-weight:400}#acct .err{color:#c0262d}
+.alist{display:grid;gap:8px;margin-top:8px}.arow{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px}
+.arow b{font-size:15px}.arow .st{float:right;font-size:13px;color:var(--mute)}.arow .act{display:flex;gap:6px;margin-top:6px}.arow .act button{min-height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--chip)}
+#mebtn.wait{border-color:#e7b65b}
 .wbox{background:var(--panel);color:var(--ink);border-radius:20px;padding:24px clamp(18px,4vw,32px);max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .wbox h2{margin:0 0 12px;font-size:clamp(22px,3vw,28px);line-height:1.2}
 .wsteps{margin:0;padding:0;list-style:none;counter-reset:w;display:grid;gap:10px}
@@ -270,7 +277,7 @@ body.castle label:has(>#pair),body.castle #hrs{display:none}
 <body>
 <header>
   <div class="brand"><h1>차시팩 만들기</h1><p id="crumb">고르는 대로 학습지 · 던전이 바로 바뀝니다</p></div>
-  <div class="tb"><div id="eng" aria-live="polite"><span id="engt">조립기 준비 중…</span><span class="bar"><i id="engb"></i></span></div><button type="button" id="helpbtn" class="hbtn">처음 사용법</button>
+  <div class="tb"><div id="eng" aria-live="polite"><span id="engt">조립기 준비 중…</span><span class="bar"><i id="engb"></i></span></div><button type="button" id="mebtn" class="hbtn" hidden>👤 내 공간</button><button type="button" id="helpbtn" class="hbtn">처음 사용법</button>
     <button type="button" id="dlws" class="tbtn" disabled>📄 인쇄용 학습지 받기</button>
     <button type="button" id="toapp" class="go" disabled>▶ 수업에 넣기<small id="toappsub">앱 연결 확인 중…</small></button></div>
 </header>
@@ -342,6 +349,8 @@ body.castle label:has(>#pair),body.castle #hrs{display:none}
   <p class="note" id="wnote">지금은 예시로 <b>중1 · 소인수분해 2차시</b> 학습지가 열려 있어요.</p>
   <div class="wbtn"><button type="button" id="wgo" class="pri">내 수업 차시 고르기</button><button type="button" id="wlook">예시부터 둘러보기</button></div>
 </div></div>
+<div id="acct" hidden><div class="wbox" role="dialog" aria-modal="true" aria-labelledby="act"><h2 id="act">👤 내 공간</h2><div id="acctb"></div>
+  <div class="wbtn"><button type="button" id="acctx">닫기</button></div></div></div>
 <div id="dock"><span id="docktxt">차시를 고르세요</span><button id="dockgo" type="button">학습지 보기 ↓</button></div>
 <script src="pyodide/pyodide.js"></script>
 <script>
@@ -1093,22 +1102,87 @@ function saveHist() {
   for (const x of r.rooms) hist[x] = {dungeon: r.dungeon_id, seed: r.seed, counts: r.rooms.length === 1 ? r.counts : null};
   try { localStorage.setItem('chasipack-history', JSON.stringify(hist)); } catch (e) {}
 }
-/* TODO(2027-01-29 이후 공개 전환): 받기 때만 가입 창 — 고르기 · 미리보기 · 고치기는 가입 없이 자유.
-   자리: 아래 gate() 가 false 를 돌려주면 받기를 멈춤. 창 문구 안:
-   「무료로 가입하고 받기 — 만든 학습지가 내 서랍에 모이고, 다음엔 이어서 열려요」 [가입하고 받기] [나중에]
-   지금은 비밀번호 잠금만 쓰고 개인정보를 받지 않으므로 늘 통과.
-   교사 확인 = 관리자 승인만(12-18 결정). 자동 인증(학교 메일 · 교원 인증 서비스)은 쓰지 않음.
-   흐름(공개 전환 때 만들 것, 지금은 아무 화면도 열지 않음):
-   1) 신청 칸: 이름 · 학교급(중/고) · 담당 과목 · 연락 메일 · 「교사입니다」 확인 체크 · 약관 동의.
-      학생 정보는 받지 않음. 보낸 뒤 상태 = pending.
-   2) 승인 대기 화면: 「신청을 받았어요. 관리자가 확인하면 메일로 알려 드려요」 · 그동안 고르기 · 미리보기는 그대로,
-      받기만 대기(gate() 가 false + 안내).
-   3) 관리자 승인 목록(관리자 계정만): 신청 시각 · 학교급 · 과목 · 메모 → [승인] [보류] [거절].
-      승인 = approved(받기 · 수업에 넣기 열림), 거절은 까닭 한 줄과 함께 메일.
-   4) 서버 쪽: 신청 · 상태는 app 계정 서버(D1)에 두고, 이 화면은 /api/me 의 status 만 읽음
-      (approved 면 통과 · pending 이면 대기 안내 · 없으면 신청 칸).
-   gate() 는 그때 위 AU.user(/api/me) 를 써서 { return !!AU.user && AU.user.status === 'approved'; } 꼴로 바꿈. */
-async function gate() { return true; }
+/* 받기 때만 가입 확인 — 고르기 · 미리보기 · 고치기는 가입 없이 자유. 교사 확인 = 관리자 승인만(12-18).
+   서버 = worker.js teacherApi(/api/me · /api/join · /api/key · /api/admin/*), 명단 = 비공개 ITEMS t/<번호>.json.
+   TODO(2027-01-29 이후 공개 전환): 공개 가입 안내 · 약관 · 개인정보 안내 · 메일 알림을 붙이고,
+   앱(app.)이 같은 교사 명단을 읽게 이어 한 번 로그인으로. */
+/* 12-18: 선생님 본인 · 시험할 친구 교사가 쓸 수 있게 관리자 승인 가입을 실제로 켬(사이트 잠금 · noindex 그대로).
+   받기 · 수업에 넣기 = 승인된 선생님만. 고르기 · 미리보기 · 고치기는 그대로 자유. */
+const ME = {t: null, loaded: false};
+async function meLoad() {
+  if (!SITE) { ME.loaded = true; return; }
+  try { const r = await fetch('/api/me', {cache: 'no-store'}); if (r.ok) ME.t = (await r.json()).teacher; } catch (e) {}
+  ME.loaded = true; meBtn();
+}
+function meBtn() {
+  const b = $('#mebtn'); if (!SITE) return; b.hidden = false;
+  const t = ME.t; b.classList.toggle('wait', !!t && t.status !== 'approved');
+  b.textContent = !t ? '👤 가입 신청' : t.status === 'approved' ? `👤 ${sir(t.name)}` : '👤 승인 대기 중';
+}
+const LV = {approved: '승인됨', pending: '승인 대기', hold: '보류', rejected: '거절'};
+async function acct(why) {
+  const t = ME.t, box = $('#acctb');
+  const lead = why ? `<p class="note">${esc(why)}</p>` : '';
+  if (!t) {
+    box.innerHTML = lead + `<p class="note">선생님만 쓸 수 있어요. 신청하면 관리자가 확인한 뒤 열려요. 학생 정보는 받지 않아요.</p>
+      <label>이름 <input id="jn" maxlength="30" autocomplete="name"></label>
+      <label>학교급 <select id="jl"><option value="">고르기</option><option>중학교</option><option>고등학교</option><option>그 밖</option></select></label>
+      <label>담당 과목 <input id="js" maxlength="30" value="수학"></label>
+      <label>연락할 곳 <small class="note">관리자만 봐요 · 승인 소식을 전할 곳</small><input id="jc" maxlength="80"></label>
+      <label>한마디 <small class="note">선택</small><textarea id="jt" maxlength="200" rows="2"></textarea></label>
+      <label class="ck"><input type="checkbox" id="ja"> 저는 교사이며, 이 사이트 내용을 밖에 알리지 않을게요.</label>
+      <p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="jgo">가입 신청</button></div>`;
+  } else if (t.status !== 'approved') {
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b>, 신청을 받았어요. 지금 상태: <b>${LV[t.status] || t.status}</b></p>
+      <p class="note">관리자가 확인하면 이 기기에서 바로 열려요. 그동안에도 차시 고르기 · 학습지 미리보기는 그대로 쓸 수 있어요.</p>
+      <div class="wbtn"><button type="button" id="jre">상태 다시 보기</button></div>`;
+  } else {
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b> · ${esc(t.level || '')} ${esc(t.subject || '')} · 승인됨</p>
+      <p class="note">다른 기기(교실 PC · 집 PC)에서 비밀번호 없이 들어가려면 개인 열쇠 링크를 만들어 그 기기에서 여세요. 새로 만들면 예전 링크는 못 써요. 남에게 보내지 마세요.</p>
+      <div class="wbtn"><button type="button" id="jkey">다른 기기 열쇠 링크 만들기</button>${t.admin ? '<button type="button" id="jadm" class="pri">가입 승인 목록</button>' : ''}<a class="note" href="/__logout" style="align-self:center">이 기기에서 나가기</a></div>
+      <p class="note" id="jkl"></p><div id="jal"></div>`;
+  }
+  $('#acct').hidden = false;
+}
+async function admList() {
+  const el = $('#jal'); el.innerHTML = '<p class="note">불러오는 중…</p>';
+  const r = await fetch('/api/admin/list', {cache: 'no-store'}); const j = await r.json().catch(() => ({}));
+  if (!r.ok) { el.innerHTML = `<p class="err">${esc(j.error || r.status)}</p>`; return; }
+  el.innerHTML = '<div class="alist">' + j.list.map(x => `<div class="arow"><span class="st">${LV[x.status] || x.status}${x.admin ? ' · 관리자' : ''}</span><b>${esc(x.name)}</b> · ${esc(x.level)} ${esc(x.subject)}<br><span class="note">${esc(x.at.slice(0, 16).replace('T', ' '))} · ${esc(x.contact || '')}${x.note ? ' · ' + esc(x.note) : ''}${x.why ? ' · 메모: ' + esc(x.why) : ''}</span>` +
+    (x.admin ? '' : `<div class="act">${['approved', 'hold', 'rejected'].filter(v => v !== x.status).map(v => `<button type="button" data-dec="${v}" data-tid="${esc(x.tid)}">${({approved: '✔ 승인', hold: '⏸ 보류', rejected: '✕ 거절'})[v]}</button>`).join('')}</div>`) + '</div>').join('') + '</div>' +
+    (j.list.length ? '' : '<p class="note">아직 신청이 없어요.</p>');
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,a'); if (!t) return;
+  if (t.id === 'mebtn') { if (ME.t && ME.t.status !== 'approved') await meLoad(); acct(); }
+  else if (t.id === 'acctx') $('#acct').hidden = true;
+  else if (t.id === 'jre') { await meLoad(); acct(); }
+  else if (t.id === 'jgo') {
+    const f = {name: $('#jn').value, level: $('#jl').value, subject: $('#js').value, contact: $('#jc').value, note: $('#jt').value, agree: $('#ja').checked};
+    if (!f.name.trim() || !f.level || !f.agree) { $('#je').textContent = '이름 · 학교급 · 확인 체크를 해 주세요'; return; }
+    t.disabled = true;
+    const r = await fetch('/api/join', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(f)}); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('#je').textContent = j.error || '신청하지 못했어요'; t.disabled = false; return; }
+    ME.t = j.teacher; meBtn(); acct();
+  }
+  else if (t.id === 'jkey') { const r = await fetch('/api/key', {method: 'POST'}); const j = await r.json().catch(() => ({}));
+    $('#jkl').innerHTML = r.ok ? `개인 열쇠 링크: <input readonly value="${esc(j.link)}" style="width:100%" onfocus="this.select()">` : esc(j.error || '만들지 못했어요'); }
+  else if (t.id === 'jadm') admList();
+  else if (t.dataset.dec) { const r = await fetch('/api/admin/decide', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({tid: t.dataset.tid, status: t.dataset.dec})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); alertNote(j.error || r.status); } admList(); }
+});
+function alertNote(m) { const el = $('#jal'); el.insertAdjacentHTML('afterbegin', `<p class="err">${esc(m)}</p>`); }
+const sir = n => /선생님$/.test(n || '') ? n : `${n} 선생님`;
+async function gate() {
+  if (!SITE) return true;   // 아티팩트 · 로컬 미리보기는 그대로
+  if (!ME.loaded) await meLoad();
+  if (ME.t && ME.t.status === 'approved') return true;
+  if (ME.t) await meLoad();
+  if (ME.t && ME.t.status === 'approved') return true;
+  acct(ME.t ? '' : '받기 · 수업에 넣기는 가입한 선생님만 할 수 있어요.');
+  return false;
+}
+meLoad();
 async function save(name, text, type) {
   if (!(await gate())) return;
   saveHist();
@@ -1142,6 +1216,7 @@ document.addEventListener('click', async e => {
   else if (t.dataset.mon) { const [rid, no] = t.dataset.mon.split('|'); const m = roomById(rid).mons.find(x => String(x.no) === no); const on = t.dataset.on !== '1'; m.items.forEach(i => on ? S.uncheck.delete(i.id) : S.uncheck.add(i.id)); S.lastT = {id: m.items[0].id, on}; S.cmdEdited = false; drawMons(); changed(); }
   else if (t.dataset.go) { goPaper(t.dataset.go); }
   else if (t.dataset.cmode) { S.cmode = t.dataset.cmode; S.cmdEdited = false; drawMons(); crumb(); changed(); }
+  else if (['dlpdf','toapp','dlapp','dlws','dlan','dlte'].includes(t.id) && !(await gate())) return;
   else if (t.id === 'dlpdf') { await printFx('PDF', t); printTab(); }
   else if (t.id === 'toapp') { await printFx('📱 앱으로', t); if (AU.user) await toApp(t); else { S.gotApp = true; await save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); note('앱 바로 넣기는 앱 쪽 연결이 열리면 켜져요. 지금은 받은 앱 팩 파일을 앱 「팩 올리기」에 넣어 주세요.'); } }
   else if (t.id === 'dlapp') { await printFx('📱 앱 팩', t); S.gotApp = true; save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); }

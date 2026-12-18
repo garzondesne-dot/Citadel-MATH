@@ -39,6 +39,65 @@ async function rooms(url, env) {
   return json({rooms: [...by.values()], idx});
 }
 
+// ── 교사 가입(12-18 선생님 결정: 관리자 승인만) ──
+// 사이트 비밀번호 안쪽에서만 신청할 수 있음(공개 가입 안내 없음). 승인된 교사는 개인 열쇠 쿠키로도 들어옴.
+// 저장 = 비공개 ITEMS 의 t/<번호>.json (열쇠는 SHA-256 만 둠). 관리자 = admin:true 인 교사(선생님 본인)만.
+const TCOOKIE = 'cp_t';
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async t => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+const rand = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
+const clip = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+async function teacherOf(req, env) {
+  const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(TCOOKIE + '='));
+  if (!c) return null;
+  const [tid, key] = c.slice(TCOOKIE.length + 1).split('.');
+  if (!/^[a-z2-9]{10}$/.test(tid || '') || !key) return null;
+  const t = await env.ITEMS.get('t/' + tid + '.json', {type: 'json'});
+  return t && same(await sha(key), t.kh) ? t : null;
+}
+const pub = t => t ? {tid: t.tid, name: t.name, level: t.level, subject: t.subject, status: t.status, admin: !!t.admin, at: t.at} : null;
+const tcookie = (tid, key) => `${TCOOKIE}=${tid}.${key}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
+async function teacherApi(req, url, env, t) {
+  if (url.pathname === '/api/me') return json({teacher: pub(t)});
+  if (url.pathname === '/api/join' && req.method === 'POST') {
+    if (t) return json({teacher: pub(t)});
+    const f = await req.json().catch(() => ({}));
+    const name = clip(f.name, 30), level = clip(f.level, 10), subject = clip(f.subject, 30), contact = clip(f.contact, 80), note = clip(f.note, 200);
+    if (!name || !level || !f.agree) return json({error: '이름 · 학교급 · 확인 체크가 필요해요'}, 400);
+    const tid = rand(10), key = rand(32);
+    const rec = {tid, name, level, subject, contact, note, status: 'pending', at: new Date().toISOString(), kh: await sha(key)};
+    await env.ITEMS.put('t/' + tid + '.json', JSON.stringify(rec));
+    return new Response(JSON.stringify({teacher: pub(rec)}), {headers: {'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, nofollow', 'set-cookie': tcookie(tid, key)}});
+  }
+  if (url.pathname === '/api/key' && req.method === 'POST') {   // 다른 기기용 새 열쇠(승인된 교사만) — 예전 열쇠는 그때 못 씀
+    if (!t || t.status !== 'approved') return json({error: '승인된 선생님만'}, 403);
+    const key = rand(32); t.kh = await sha(key);
+    await env.ITEMS.put('t/' + t.tid + '.json', JSON.stringify(t));
+    return new Response(JSON.stringify({link: `${url.origin}/__key?k=${t.tid}.${key}`}), {headers: {'content-type': 'application/json;charset=utf-8',
+      'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'set-cookie': tcookie(t.tid, key)}});
+  }
+  if (url.pathname.startsWith('/api/admin/')) {
+    if (!t || !t.admin || t.status !== 'approved') return json({error: '관리자만'}, 403);
+    if (url.pathname === '/api/admin/list') {
+      const l = await env.ITEMS.list({prefix: 't/'});
+      const all = (await Promise.all(l.keys.map(k => env.ITEMS.get(k.name, {type: 'json'})))).filter(Boolean);
+      return json({list: all.map(x => ({...pub(x), contact: x.contact, note: x.note, why: x.why || ''})).sort((a, b) => b.at.localeCompare(a.at))});
+    }
+    if (url.pathname === '/api/admin/decide' && req.method === 'POST') {
+      const f = await req.json().catch(() => ({}));
+      if (!/^[a-z2-9]{10}$/.test(f.tid || '') || !['approved', 'hold', 'rejected', 'pending'].includes(f.status)) return json({error: '잘못된 요청'}, 400);
+      if (f.tid === t.tid) return json({error: '내 계정은 바꿀 수 없어요'}, 400);
+      const x = await env.ITEMS.get('t/' + f.tid + '.json', {type: 'json'});
+      if (!x) return json({error: '없는 신청'}, 404);
+      x.status = f.status; x.why = clip(f.why, 120); x.decided = new Date().toISOString();
+      await env.ITEMS.put('t/' + f.tid + '.json', JSON.stringify(x));
+      return json({ok: true, teacher: pub(x)});
+    }
+  }
+  return null;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -51,9 +110,19 @@ export default {
       if (!same(await token(pw), good)) { await new Promise(r => setTimeout(r, 800)); return page('비밀번호가 달라요'); }
       return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': `${COOKIE}=${good}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`}});
     }
-    if (url.pathname === '/__logout') return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0`}});
+    if (url.pathname === '/__logout') { const h = new Headers({'x-robots-tag': 'noindex, nofollow', location: '/'}); h.append('set-cookie', `${COOKIE}=; Path=/; Max-Age=0`); h.append('set-cookie', `${TCOOKIE}=; Path=/; Max-Age=0`); return new Response(null, {status: 303, headers: h}); }
+    if (url.pathname === '/__key') {   // 승인된 교사의 개인 열쇠 링크(다른 기기) → 쿠키 놓고 처음 화면으로
+      const [tid, key] = (url.searchParams.get('k') || '').split('.');
+      const t = /^[a-z2-9]{10}$/.test(tid || '') && key ? await env.ITEMS.get('t/' + tid + '.json', {type: 'json'}) : null;
+      if (!t || t.status !== 'approved' || !same(await sha(key), t.kh)) { await new Promise(r => setTimeout(r, 800)); return page('열쇠가 맞지 않아요'); }
+      return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': tcookie(tid, key)}});
+    }
     const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(COOKIE + '='));
-    if (!c || !same(c.slice(COOKIE.length + 1), good)) return page();
+    const t = await teacherOf(req, env);
+    // 들어오기 = 사이트 비밀번호 쿠키 또는 승인된 교사 열쇠
+    if (!(c && same(c.slice(COOKIE.length + 1), good)) && !(t && t.status === 'approved')) return page();
+    const tr = url.pathname.startsWith('/api/') && await teacherApi(req, url, env, t);
+    if (tr) return tr;
     if (url.pathname === '/api/rooms') return rooms(url, env);
     let key = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
     if (key.endsWith('/')) key += 'index.html';
