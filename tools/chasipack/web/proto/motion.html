@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>차시팩 움직임 시안</title>
+<meta name="claude:search" content="차시팩 만들기 화면의 움직임 시안. 차시를 고르면 학습지가 펼쳐지고, 문제를 넣으면 카드가 학습지 칸으로 날아가 꽂히고, 지난 단원 문제가 물결과 함께 끼워지고, 검사 도장이 찍히고, 만들기를 누르면 학습지 · 정답 · 교사용이 찍혀 나오는 다섯 장면을 자동으로 보여 준다. 학습지 생성기 화면 프로토타입, 모션 스토리보드.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e3da,#15131a);--panel:light-dark(#fbfaf7,#211e28);--ink:light-dark(#1d1b22,#ece8f2);--mute:light-dark(#6b6673,#a29cad);--line:light-dark(#d6d1c7,#3a3545);--deep:#123c48;--acc:#ff6b2c;--wave:#1f6fb2;--ok:#1d7a33;--chip:light-dark(#efece5,#2b2733)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--deep);color:#f4efe6;padding:16px max(16px,4vw)}
+header h1{margin:0;font-size:clamp(26px,3.6vw,38px);line-height:1.08}
+header p{margin:4px 0 0;color:#bcd3d8;font-size:15px}
+.scenes{display:flex;gap:6px;flex-wrap:wrap;padding:12px max(16px,4vw);background:var(--panel);border-bottom:1px solid var(--line);align-items:center}
+.scenes button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:15px}
+.scenes button[aria-current=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.scenes .play{margin-left:auto;background:var(--acc);color:#fff;border:0;font-weight:800}
+.cap{padding:10px max(16px,4vw) 0;font-size:17px;font-weight:700;min-height:2.6em}
+.cap small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.stage{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(12px,2.5vw,32px);padding:12px max(16px,4vw) 40px;align-items:start;max-width:1240px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.side{background:var(--panel);border-radius:18px;padding:14px;display:grid;gap:10px;box-shadow:0 1px 0 var(--line)}
+.side h2{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.side h2 i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--deep);color:#fff;font-size:13px}
+.les{display:grid;gap:4px}
+.les div{padding:10px 12px;border-radius:12px;background:var(--chip);border:2px solid transparent;font-size:15px;position:relative;overflow:hidden;transition:border-color .3s,background .3s}
+.les div b{color:var(--deep);margin-right:8px}
+.les div.on{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+.ripple{position:absolute;border-radius:50%;background:var(--acc);opacity:.35;width:20px;height:20px;transform:translate(-50%,-50%) scale(0);pointer-events:none}
+.pick{display:grid;gap:4px}
+.pick div{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);font-size:14px}
+.pick .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--deep);display:grid;place-items:center;flex:none;color:#fff;font-size:14px;transition:background .2s}
+.pick .on .box{background:var(--deep)}
+.pick .wv{background:light-dark(#e6f0fa,#1b2733)}
+.pick .wv .box{border-color:var(--wave)}.pick .wv.on .box{background:var(--wave)}
+.time{height:10px;border-radius:5px;background:var(--chip);position:relative;overflow:hidden}
+.time i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.time u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--deep);left:78%}
+.tl{font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
+.go{min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;font-size:17px;position:relative;overflow:hidden}
+.desk{position:relative;min-height:640px;border-radius:22px;background:light-dark(#d9d3c6,#0f0d13);padding:22px clamp(10px,3vw,34px);overflow:hidden}
+.paper{position:relative;overflow:hidden;background:#fff;color:#1c1c1e;border-radius:4px;max-width:520px;margin:0 auto;padding:22px 24px 26px;box-shadow:0 14px 30px rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.12);transform-origin:50% 100%;font-size:13.5px}
+.paper h3{margin:0;font-size:18px;line-height:1.25}
+.paper .meta{font-size:11.5px;color:#666;margin:2px 0 10px}
+.sec{border-top:1.5px solid #1c1c1e;padding:8px 0 4px;margin-top:8px}
+.sec>b{font-size:13px}
+.q{display:flex;gap:8px;padding:5px 0;align-items:baseline;border-bottom:1px dashed #ddd;overflow:hidden}
+.q em{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:#123c48;color:#fff;font-size:11.5px;display:grid;place-items:center;transition:background .3s}
+.q.w{background:linear-gradient(90deg,#e6f0fa,#fff 70%);border-radius:6px;padding-left:4px}
+.q.w em{background:var(--wave)}
+.q .lv{flex:none}
+.lines{height:22px;background:repeating-linear-gradient(#fff 0 10px,#eee 10px 11px)}
+.sk{height:10px;border-radius:5px;background:#eee;margin:6px 0}
+.stamp{position:absolute;right:18px;top:16px;border:4px solid var(--ok);color:var(--ok);border-radius:12px;padding:4px 12px;font-weight:900;font-size:20px;transform:rotate(-12deg);opacity:0;background:rgba(255,255,255,.85)}
+.scan{position:absolute;left:0;right:0;height:46px;top:0;background:linear-gradient(180deg,transparent,rgba(31,111,178,.22),transparent);opacity:0;pointer-events:none}
+.flag{position:absolute;left:-8px;font-size:12px;background:#a66b00;color:#fff;border-radius:6px;padding:1px 6px;opacity:0}
+.fly{position:fixed;z-index:20;pointer-events:none;background:#fff;color:#1c1c1e;border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.wavebg{position:absolute;inset:auto 0 0 0;height:100%;pointer-events:none;opacity:0}
+.out{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:clamp(8px,2vw,20px);flex-wrap:wrap;padding:20px;background:light-dark(#d9d3c6,#0f0d13)}
+.out.on{display:flex}
+.sheet{width:clamp(96px,18vw,150px);aspect-ratio:210/297;background:#fff;border-radius:4px;box-shadow:0 10px 22px rgba(0,0,0,.2);padding:10px;color:#1c1c1e;display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;opacity:0}
+.sheet .sk{height:6px;margin:2px 0}
+.sheet.app{aspect-ratio:9/16;width:clamp(70px,12vw,100px);background:#123c48;color:#fff;border-radius:16px;align-items:center;justify-content:center;text-align:center}
+.slot{position:absolute;top:0;left:50%;width:min(80%,420px);height:16px;transform:translateX(-50%);background:#1d1b22;border-radius:0 0 10px 10px;opacity:0}
+.note{font-size:13px;color:var(--mute);padding:0 max(16px,4vw) 30px;max-width:900px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>차시팩 만들기 · 움직임 시안</h1><p>학습지가 조립되어 나오는 과정을 다섯 장면으로 보여 줍니다. 실제 화면의 뼈대 위에 이 움직임을 입힙니다.</p></header>
+<nav class="scenes" id="nav" aria-label="장면"></nav>
+<div class="cap" id="cap" aria-live="polite"></div>
+<main class="stage">
+  <aside class="side">
+    <h2><i>1</i>중1 · 문자와 식</h2>
+    <div class="les" id="les"><div><b>2</b>식의 값</div><div><b>3</b>일차식과 수의 곱셈 · 나눗셈</div><div><b>4</b>일차식의 덧셈 · 뺄셈</div></div>
+    <h2><i>2</i>문제 넣고 빼기</h2>
+    <div class="pick" id="pick"></div>
+    <div class="tl"><span id="tt">예상 31분</span><span>권장 35분</span></div>
+    <div class="time"><i id="tb" style="width:62%"></i><u></u></div>
+    <button class="go" id="go" type="button">📄 학습지 만들기</button>
+  </aside>
+  <section class="desk" id="desk" aria-label="학습지 미리보기">
+    <div class="paper" id="paper">
+      <div class="scan" id="scan"></div>
+      <div class="stamp" id="stamp">✔ 검사 통과</div>
+      <h3 id="ttl">학습지 미리보기</h3>
+      <div class="meta" id="meta">차시를 고르면 여기에 펼쳐집니다</div>
+      <div id="body"><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:70%"></div></div>
+    </div>
+    <div class="out" id="out"><div class="slot" id="slot"></div></div>
+  </section>
+</main>
+<p class="note">시안 안의 문제 · 차시는 보기용 예시입니다. 실제 화면에서는 선생님이 누를 때마다 같은 움직임이 나오고, 「움직임 줄이기」를 켠 기기에서는 움직임 없이 결과만 바로 바뀝니다.</p>
+<script>
+{
+const $ = s => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
+const anim = (el, k, o) => RM ? Promise.resolve() : el.animate(k, {duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both', ...o}).finished;
+const ITEMS = [['🌱','−3x + 5 의 항을 모두 쓰시오.'],['⚔','계산하시오. (−2) × 7a'],['⚔','계산하시오. −3(2a + 5)'],['🔥','계산하시오. (6y − 9) ÷ (−3/2)']];
+const WAVE = ['⚔','a = −3 일 때 a² − 2a 의 값은?'];
+const SCENES = [
+  ['차시 고르기','누르면 학습지가 바로 펼쳐집니다','종이가 아래에서 올라오고, 제목과 목표가 쓰이고, 칸이 차례로 채워집니다.'],
+  ['문제 넣기','고른 문제가 학습지 칸으로 날아가 꽂힙니다','칸이 벌어지며 자리를 만들고, 번호가 다시 매겨지고, 예상 시간 막대가 늘어납니다.'],
+  ['파도 문제','지난 단원 문제가 물결과 함께 끼워집니다','파란 물결이 학습지를 지나가며 두 문제 사이를 벌리고 「앞 단원 다시 보기」 문제가 들어앉습니다.'],
+  ['자동 검사','검사선이 훑고 지나가며 통과 도장이 찍힙니다','살펴볼 곳이 있으면 그 줄에 노란 깃발이 꽂히고, 모두 통과하면 도장이 쾅 찍힙니다.'],
+  ['만들기','학습지 · 정답 · 교사용 · 앱 팩이 찍혀 나옵니다','프린터 틈에서 종이가 한 장씩 나와 펼쳐지고, 앱 팩은 폰 화면으로 들어갑니다.'],
+];
+let cur = 0, run = 0;
+$('#nav').innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}">${i + 1} ${s[0]}</button>`).join('') + '<button class="play" type="button" id="play">▶ 처음부터 이어 보기</button>';
+const setNav = i => { document.querySelectorAll('#nav [data-i]').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i)); $('#cap').innerHTML = `장면 ${i + 1} · ${SCENES[i][1]}<small>${SCENES[i][2]}</small>`; };
+const qRow = (n, [lv, t], w) => `<div class="q${w ? ' w' : ''}"><em>${n}</em><span class="lv">${lv}</span><span>${t}</span></div>`;
+function drawPick(on, wv) {
+  $('#pick').innerHTML = ITEMS.map((x, i) => `<div class="${on.includes(i) ? 'on' : ''}" data-p="${i}"><span class="box">${on.includes(i) ? '✓' : ''}</span><span>${x[0]} ${x[1]}</span></div>`).join('') +
+    `<div class="wv ${wv ? 'on' : ''}" data-p="w"><span class="box">${wv ? '✓' : ''}</span><span>🌊 ${WAVE[1]}</span></div>`;
+}
+function base(n) {
+  $('#out').className = 'out'; $('#out').innerHTML = '<div class="slot" id="slot"></div>';
+  $('#stamp').style.opacity = 0; $('#paper').style.transform = '';
+  document.querySelectorAll('.fly,.flag').forEach(e => e.remove());
+  document.querySelectorAll('#les div').forEach((d, i) => d.classList.toggle('on', n > 0 && i === 1));
+  if (!n) { $('#ttl').textContent = '학습지 미리보기'; $('#meta').textContent = '차시를 고르면 여기에 펼쳐집니다'; $('#body').innerHTML = '<div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:70%"></div>'; drawPick([0,1,3], false); $('#tb').style.width = '0%'; $('#tt').textContent = '예상 0분'; return; }
+  $('#ttl').textContent = '일차식과 수의 곱셈 · 나눗셈'; $('#meta').textContent = '중1 문자와 식 · 3차시 · 예상 38분 / 수업 45분';
+  const on = n >= 2 ? [0,1,2,3] : [0,1,3], wv = n >= 3;
+  drawPick(on, wv);
+  let rows = on.map((i, k) => qRow(k + 1, ITEMS[i]));
+  if (wv) rows.splice(2, 0, qRow('🌊', WAVE, true));
+  $('#body').innerHTML = `<div class="sec"><b>📘 오늘의 개념</b><div class="lines"></div></div><div class="sec" id="qs"><b>⚔ 문제</b>${rows.join('')}</div><div class="sec"><b>👑 형성평가 보스</b><div class="lines"></div></div>`;
+  const t = 31 + (n >= 2 ? 1.5 : 0) + (wv ? 1.5 : 0);
+  $('#tb').style.width = (t / 45 * 100) + '%'; $('#tt').textContent = `예상 ${t}분`;
+}
+function ripple(el) {
+  const r = document.createElement('span'); r.className = 'ripple'; const b = el.getBoundingClientRect();
+  r.style.left = b.width * .3 + 'px'; r.style.top = b.height / 2 + 'px'; el.appendChild(r);
+  anim(r, [{transform: 'translate(-50%,-50%) scale(0)', opacity: .4}, {transform: 'translate(-50%,-50%) scale(30)', opacity: 0}], {duration: 700}).then(() => r.remove());
+}
+async function flyTo(fromEl, toEl, html) {
+  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+  const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = html; document.body.appendChild(f);
+  f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; f.style.width = a.width + 'px';
+  const dx = b.left - a.left, dy = b.top - a.top;
+  await anim(f, [{transform: 'translate(0,0) scale(1) rotate(0)'}, {transform: `translate(${dx * .5}px,${dy * .5 - 80}px) scale(1.06) rotate(-3deg)`, offset: .5}, {transform: `translate(${dx}px,${dy}px) scale(.96) rotate(0)`}], {duration: 750, easing: 'cubic-bezier(.5,0,.3,1)'});
+  f.remove();
+}
+const S = [
+  async my => { // 1 차시 고르기
+    base(0); await wait(500); if (my !== run) return;
+    const row = document.querySelectorAll('#les div')[1]; ripple(row); row.classList.add('on'); await wait(350);
+    base(1);
+    await anim($('#paper'), [{transform: 'translateY(60px) rotateX(18deg)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 650});
+    const secs = [...document.querySelectorAll('#body > *')];
+    secs.forEach((s, i) => anim(s, [{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {delay: 120 * i, duration: 420}));
+    const t = $('#ttl').textContent; $('#ttl').textContent = '';
+    for (const ch of t) { if (my !== run) return; $('#ttl').textContent += ch; await wait(28); }
+  },
+  async my => { // 2 문제 넣기
+    base(1); await wait(500); if (my !== run) return;
+    const src = document.querySelector('#pick [data-p="2"]'); ripple(src);
+    src.classList.add('on'); src.querySelector('.box').textContent = '✓';
+    const rows = [...document.querySelectorAll('#qs .q')], tgt = rows[2];
+    const slot = document.createElement('div'); slot.className = 'q'; slot.style.height = '0px'; slot.style.padding = '0'; tgt.before(slot);
+    anim(slot, [{height: '0px'}, {height: '33px'}], {duration: 450});
+    await flyTo(src, slot, `${ITEMS[2][0]} ${ITEMS[2][1]}`); if (my !== run) return;
+    slot.outerHTML = qRow(3, ITEMS[2]);
+    const nr = [...document.querySelectorAll('#qs .q')];
+    nr.forEach((q, i) => { const e = q.querySelector('em'); if (e.textContent !== String(i + 1)) { e.textContent = i + 1; anim(e, [{transform: 'scale(1.6)', background: '#ff6b2c'}, {transform: 'scale(1)'}], {duration: 500}); } });
+    anim(nr[2], [{background: '#fff1e9'}, {background: '#fff'}], {duration: 1200});
+    $('#tb').style.width = (32.5 / 45 * 100) + '%'; $('#tt').textContent = '예상 32.5분';
+  },
+  async my => { // 3 파도
+    base(2); await wait(500); if (my !== run) return;
+    const src = document.querySelector('#pick [data-p="w"]'); ripple(src); src.classList.add('on'); src.querySelector('.box').textContent = '✓';
+    const qs = $('#qs'), b = qs.getBoundingClientRect();
+    const sweep = document.createElement('div'); sweep.style.cssText = `position:absolute;left:0;right:0;top:${qs.offsetTop}px;height:${qs.offsetHeight}px;background:linear-gradient(90deg,transparent,rgba(31,111,178,.25) 40%,rgba(31,111,178,.35) 50%,transparent);pointer-events:none`;
+    $('#paper').appendChild(sweep);
+    anim(sweep, [{transform: 'translateX(-100%)'}, {transform: 'translateX(100%)'}], {duration: 900, easing: 'ease-in-out'}).then(() => sweep.remove());
+    const rows = [...document.querySelectorAll('#qs .q')];
+    const slot = document.createElement('div'); slot.className = 'q'; slot.style.height = '0px'; slot.style.padding = '0'; rows[2].before(slot);
+    anim(rows[0], [{transform: 'none'}, {transform: 'translateY(-3px)'}, {transform: 'none'}], {duration: 600});
+    anim(slot, [{height: '0px'}, {height: '33px'}], {duration: 500, delay: 250});
+    await flyTo(src, slot, `🌊 ${WAVE[1]}`); if (my !== run) return;
+    slot.outerHTML = qRow('🌊', WAVE, true);
+    const w = document.querySelector('#qs .q.w');
+    anim(w, [{boxShadow: '0 0 0 0 rgba(31,111,178,.6)'}, {boxShadow: '0 0 0 14px rgba(31,111,178,0)'}], {duration: 900, iterations: 2});
+    $('#tb').style.width = (34 / 45 * 100) + '%'; $('#tt').textContent = '예상 34분 · 🌊 앞 단원 1문제';
+  },
+  async my => { // 4 검사
+    base(3); await wait(500); if (my !== run) return;
+    const sc = $('#scan'), h = $('#paper').offsetHeight;
+    sc.style.opacity = 1;
+    const rows = [...document.querySelectorAll('#qs .q')];
+    const p = anim(sc, [{transform: 'translateY(0)'}, {transform: `translateY(${h - 40}px)`}], {duration: 1400, easing: 'linear'});
+    rows.forEach((r, i) => setTimeout(() => { if (my !== run) return; anim(r, [{background: 'rgba(29,122,51,.18)'}, {background: 'transparent'}], {duration: 600}); }, RM ? 0 : 450 + i * 150));
+    await p; sc.style.opacity = 0; if (my !== run) return;
+    const st = $('#stamp'); st.style.opacity = 1;
+    await anim(st, [{transform: 'rotate(-12deg) scale(2.2)', opacity: 0}, {transform: 'rotate(-12deg) scale(.92)', opacity: 1, offset: .7}, {transform: 'rotate(-12deg) scale(1)', opacity: 1}], {duration: 420, easing: 'cubic-bezier(.3,0,.2,1)'});
+    anim($('#paper'), [{transform: 'translateY(0)'}, {transform: 'translateY(3px)'}, {transform: 'none'}], {duration: 220});
+  },
+  async my => { // 5 만들기
+    base(3); $('#stamp').style.opacity = 1; await wait(500); if (my !== run) return;
+    const go = $('#go'); ripple(go); await anim(go, [{transform: 'scale(1)'}, {transform: 'scale(.96)'}, {transform: 'scale(1)'}], {duration: 260});
+    await anim($('#paper'), [{transform: 'none', opacity: 1}, {transform: 'translateY(-40px) scale(.7)', opacity: 0}], {duration: 450, easing: 'ease-in'});
+    if (my !== run) return;
+    const out = $('#out'); out.classList.add('on');
+    const L = [['학습지','#123c48'],['정답','#1d7a33'],['교사용 한 장','#a66b00']];
+    out.insertAdjacentHTML('beforeend', L.map(([t, c]) => `<div class="sheet"><span style="color:${c}">${t}</span><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div></div>`).join('') + '<div class="sheet app">📱<br>앱 팩</div>');
+    anim($('#slot'), [{opacity: 0}, {opacity: 1}], {duration: 200});
+    const sh = [...out.querySelectorAll('.sheet')];
+    for (const [i, s] of sh.entries()) {
+      if (my !== run) return;
+      await anim(s, [{transform: 'translateY(-160px) scaleY(.1)', opacity: 1, transformOrigin: '50% 0'}, {transform: 'translateY(0) scaleY(1)', opacity: 1, transformOrigin: '50% 0'}], {duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.15)'});
+      anim(s, [{transform: 'rotate(0)'}, {transform: `rotate(${(i - 1.5) * 2}deg)`}], {duration: 300});
+    }
+  },
+];
+async function play(i, chain) {
+  const my = ++run; cur = i; setNav(i);
+  await S[i](my);
+  if (chain && my === run && i < S.length - 1) { await wait(1600); if (my === run) play(i + 1, true); }
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'play') play(0, true); else play(+b.dataset.i, false); });
+base(0); setNav(0); play(0, true);
+}
+</script>
+</body>
+</html>

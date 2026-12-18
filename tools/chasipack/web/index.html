@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- TODO(2027-01-29 이후 공개 전환): robots noindex 빼기 · 제작자 표기 · 소개 넣기 -->
+<title>차시팩 만들기</title>
+<meta name="claude:search" content="모두의 던전 차시팩 만들기 화면. 선생님이 학년 · 단원 · 차시를 고르면 학습지가 바로 미리보기로 나오고, 문제를 넣고 빼거나 지난 단원의 어려운 문제(파도)를 끼우고 입장 열쇠 · OX · 형성평가 보스 같은 기능을 켜고 끌 때마다 학습지가 곧바로 바뀐다. 학습지 · 정답 · 교사용 한 장 · 앱 팩을 받는다. 수업 학습지 생성기, 문제지 조립기, 워크시트 메이커와 비슷하다.">
+<style>@font-face{font-family:Pretendard;src:url(fonts/Pretendard-Regular.woff2) format("woff2");font-weight:400}@font-face{font-family:Pretendard;src:url(fonts/Pretendard-Bold.woff2) format("woff2");font-weight:700}@font-face{font-family:Pretendard;src:url(fonts/Pretendard-ExtraBold.woff2) format("woff2");font-weight:800}@font-face{font-family:CPMath;src:url(fonts/CPMath.woff2) format("woff2");unicode-range:U+2200-22FF,U+2190-21FF,U+2150-215F,U+1D00-1DBF,U+2715,U+2016,U+27C2,U+2032-2033}@font-face{font-family:CPMathK;src:url(fonts/CPMathK.woff2) format("woff2");unicode-range:U+3200-32FF,U+2460-24FF,U+6642}</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#16141b);--panel:light-dark(#fbfaf7,#211e28);--ink:light-dark(#1d1b22,#ece8f2);--mute:light-dark(#6b6673,#a29cad);--line:light-dark(#d6d1c7,#3a3545);--deep:#123c48;--acc:#ff6b2c;--wave:#1f6fb2;--ok:#1d7a33;--warn:#a66b00;--bad:#c0262d;--chip:light-dark(#efece5,#2b2733)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,'Pretendard Variable',CPMath,CPMathK,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--deep);color:#f4efe6;padding:14px max(16px,3vw);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.1;font-weight:800}
+header p{margin:2px 0 0;color:#bcd3d8;font-size:14px}
+#eng{font-size:14px;color:#d9e8ea;display:flex;gap:10px;align-items:center}
+#eng .bar{width:120px;height:8px;background:#0b2a33;border-radius:4px;overflow:hidden}
+#eng .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);min-height:calc(100vh - 80px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#side{background:var(--panel);border-right:1px solid var(--line);padding:8px max(14px,1.6vw) 40px}
+.step{padding:14px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border:0}
+.step>h2{font-size:16px;margin:0 0 8px;font-weight:800;display:flex;align-items:center;gap:8px}
+.step>h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--deep);color:#fff;font-size:14px;flex:none}
+.step>h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:auto}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip);line-height:1.2}
+.seg button small{display:block;font-size:12px;opacity:.75}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:0 10px}
+.lessons{display:grid;gap:4px;max-height:300px;overflow:auto;padding-right:4px;margin-top:8px}
+.les{display:flex;gap:10px;align-items:center;padding:8px 10px;border:2px solid transparent;border-radius:10px;background:var(--chip);min-height:48px;text-align:left;width:100%}
+.les[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+.les b{font-variant-numeric:tabular-nums;font-size:15px;flex:none;width:2.2em;text-align:center;color:var(--deep)}
+.les span{font-size:15px;line-height:1.3}
+.les small{display:block;color:var(--mute);font-size:12px}
+.game{color:var(--mute);font-size:12px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button{text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--chip);line-height:1.3}
+.modes button b{display:block;font-size:15px}.modes button small{color:var(--mute);font-size:12px}
+.modes button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+#pubs{margin-top:10px}#pubs .lab{font-size:13px;color:var(--mute);margin:0 0 6px}
+.cprt{margin-top:8px;padding:9px 11px;border:1px solid light-dark(#b9d3c4,#3d5a4a);background:light-dark(#f0f8f3,#1d2a23);border-radius:10px;font-size:13px;line-height:1.45}
+.cprt small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.les .pg,.plh .pg{margin-left:auto;flex:none;color:var(--mute);font-size:12px}
+.pl{display:grid;gap:3px;margin-bottom:6px}.plh{display:flex;gap:10px;align-items:center;padding:4px 10px 0;font-weight:700;font-size:14px}
+.plh b{width:2.2em;text-align:center;color:var(--deep)}.les.sub{margin-left:1.4em;width:calc(100% - 1.4em);min-height:44px}.les.sub b{font-size:12px;color:var(--mute)}
+.les .to{display:block;color:var(--ok,#1f7a4d);font-size:12px}
+#pubmap{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:light-dark(#eef3f4,#1f2a2e);font-size:14px}
+#pubmap.on{display:block}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,500px) minmax(0,1fr)}.lessons{max-height:380px}}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .1em;font-size:.92em;position:relative}
+.fr>.nu{border-bottom:1px solid currentColor;padding:0 .15em}.fr>.de{padding:0 .15em}
+.fr>.sl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sq{white-space:nowrap}.sq>.sqb{display:inline-block;border-top:1px solid currentColor;padding:.02em .05em 0;margin-left:-.04em;line-height:1.1}
+.rd{position:relative}.rd::after{content:'';position:absolute;left:50%;top:.05em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:currentColor}
+.mon{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.mon>label{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--chip);font-weight:600;font-size:15px;min-height:44px}
+.mon ul{list-style:none;margin:0;padding:4px 10px 8px}
+.mon li label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0;line-height:1.35}
+.lv{flex:none;width:1.5em}
+.ly{flex:none;font-size:11px;color:#8a6d1f;border:1px solid #e0cf9a;border-radius:8px;padding:0 5px;margin-right:6px;white-space:nowrap}.ly.b{color:#1f6b3a;border-color:#a9d3b5}
+.q{color:var(--mute)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--deep);flex:none;margin:1px 0 0}
+.wmode{display:grid;gap:6px;margin-bottom:8px}
+.wmode label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);min-height:44px;font-size:15px}
+.wc{display:grid;gap:6px}
+.wc .it{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.wc .it.on{border-color:var(--wave);background:light-dark(#eaf3fb,#1b2733)}
+.wc .it label{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}
+.wc .it select{min-height:38px;font-size:14px}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--wave);border-radius:6px;padding:0 6px;margin-left:4px}
+.wh{font-size:13px;font-weight:700;color:var(--wave);margin:8px 0 2px}
+#keybox{margin-top:8px;display:none}#keybox.on{display:block}
+#keylist{max-height:180px;overflow:auto;font-size:14px}
+#keylist label{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
+#checks{font-size:14px;display:grid;gap:4px}
+#checks .row{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;background:var(--chip)}
+#checks .row b{flex:none}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.dl button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700}
+.dl button.pri{grid-column:1/-1;background:var(--acc);color:#fff;border:0;font-size:17px;min-height:54px}
+.dl button:disabled{opacity:.5;cursor:not-allowed}
+details.adv summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:8px 10px;font-size:15px;resize:vertical}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+#out{padding:12px max(14px,2vw) 90px;display:flex;flex-direction:column;gap:10px;position:relative}
+@media(min-width:901px){#out{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}}
+#status{border-radius:14px;padding:12px 14px;background:var(--panel);border:2px solid var(--line)}
+#status h3{margin:0 0 2px;font-size:18px;line-height:1.3}
+#status.done{border-color:var(--ok)}#status.done h3{color:var(--ok)}
+#status.need_ok{border-color:var(--warn)}#status.need_ok h3{color:var(--warn)}
+#status.blocked,#status.failed{border-color:var(--bad)}#status.blocked h3,#status.failed h3{color:var(--bad)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+.time{margin:8px 0 2px;height:12px;border-radius:6px;background:var(--chip);position:relative;overflow:hidden}
+.time i{position:absolute;inset:0 auto 0 0;background:var(--deep);transition:width .25s}
+.time i.over{background:var(--warn)}
+.time u{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
+#busy{position:absolute;right:max(14px,2vw);top:14px;font-size:13px;background:var(--deep);color:#fff;border-radius:999px;padding:3px 10px;opacity:0;transition:opacity .15s;pointer-events:none}
+#busy.on{opacity:1}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{min-height:42px;padding:0 14px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--chip)}
+.tabs button[aria-selected=true]{background:#fff;color:#1d1b22;font-weight:700}
+#view{background:light-dark(#cfcac0,#0f0d13);border-radius:0 12px 12px 12px;padding:12px;overflow:auto;min-height:60vh;transition:opacity .15s}
+#view.stale{opacity:.55}
+#paperhost{margin:0 auto}
+#find{background:var(--panel);border-radius:12px;color:var(--ink);font-size:14px}
+#find table{width:100%;border-collapse:collapse}
+#find td,#find th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+#apptxt{white-space:pre;font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--panel);color:var(--ink);padding:12px;border-radius:12px;overflow:auto;max-height:70vh;margin:0}
+.empty{display:grid;place-items:center;text-align:center;color:#3d3a44;min-height:50vh;gap:10px;padding:20px}
+.empty img{width:128px;height:128px;image-rendering:pixelated}
+#dock{display:none}
+@media(max-width:900px){
+  #dock{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:5;gap:8px;align-items:center;background:var(--deep);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+  #dock span{flex:1;font-size:14px;line-height:1.3}
+  #dock button{min-height:44px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;padding:0 14px}
+  #side{padding-bottom:20px}
+}
+
+.fh{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;font-weight:800}
+.fh:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.fh small{font-weight:600;color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
+.fh::after{content:'';width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s;margin:0 4px 4px 6px;flex:none}
+.fold.closed .fh::after{transform:rotate(-45deg);margin-bottom:0}
+.fb{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
+.fb>*{overflow:hidden}
+.fold.closed .fb{grid-template-rows:0fr}
+.fold .fb{min-height:0}
+#view{position:relative}
+#scanbar{position:absolute;left:0;right:0;top:0;height:70px;background:linear-gradient(180deg,transparent,rgba(31,111,178,.18),transparent);pointer-events:none;opacity:0;z-index:3}
+#busy.on~#view #scanbar,#view.stale #scanbar{opacity:1;animation:scan 1.1s linear infinite}
+@keyframes scan{from{transform:translateY(-70px)}to{transform:translateY(60vh)}}
+#stamp{position:absolute;right:26px;top:22px;z-index:4;border:4px solid currentColor;border-radius:12px;padding:3px 12px;font-weight:900;font-size:19px;transform:rotate(-10deg);background:rgba(255,255,255,.88);opacity:0;pointer-events:none;color:var(--ok)}
+#stamp.warn{color:var(--warn)}#stamp.bad{color:var(--bad)}
+.ghostfly{position:fixed;z-index:50;pointer-events:none;background:#fff;color:#1c1c1e;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.35;box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:320px}
+.ghostfly.wv{background:#eaf3fb;border:2px solid var(--wave)}
+.psheet{position:fixed;z-index:50;pointer-events:none;width:120px;aspect-ratio:210/297;background:#fff;border-radius:4px;box-shadow:0 12px 26px rgba(0,0,0,.28);padding:10px;display:flex;flex-direction:column;gap:6px;font:700 12px/1.3 Pretendard,system-ui,sans-serif;color:#123c48}
+.psheet i{display:block;height:5px;border-radius:3px;background:#e6e6e6}
+.time i{transition:width .6s cubic-bezier(.2,.8,.2,1),background .3s}
+@media(prefers-reduced-motion:reduce){#scanbar{display:none}.fb,.fh::after{transition:none}}
+
+.hbtn{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#f4efe6;font-size:14px}
+#guide{position:sticky;top:0;z-index:4;margin:0 calc(-1*max(14px,1.6vw));padding:10px max(14px,1.6vw);background:light-dark(#fff6ef,#2d2420);border-bottom:1px solid var(--line);display:grid;gap:1px;font-size:14px}
+#guide b{font-size:15px;color:light-dark(#a8420f,#ffb084)}
+#guide span{color:var(--mute)}
+.pulse{animation:pulse 1.6s ease-out 3}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,107,44,.6)}100%{box-shadow:0 0 0 14px rgba(255,107,44,0)}}
+#welcome{position:fixed;inset:0;z-index:60;background:rgba(10,20,26,.55);display:grid;place-items:center;padding:16px}
+#welcome[hidden]{display:none}
+#acct{position:fixed;inset:0;z-index:61;background:rgba(10,20,26,.55);display:grid;place-items:center;padding:16px}#acct[hidden]{display:none}
+#acct .wbox{max-height:90vh;overflow:auto}#acct label{display:grid;gap:4px;margin:8px 0;font-weight:700;font-size:15px}
+#acct input,#acct select,#acct textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;font-weight:400}
+#acct .ck{display:flex;gap:8px;align-items:center;font-weight:400}#acct .err{color:#c0262d}
+.alist{display:grid;gap:8px;margin-top:8px}.arow{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px}
+.arow b{font-size:15px}.arow .st{float:right;font-size:13px;color:var(--mute)}.arow .act{display:flex;gap:6px;margin-top:6px}.arow .act button{min-height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--chip)}
+#mebtn.wait{border-color:#e7b65b}
+.wbox{background:var(--panel);color:var(--ink);border-radius:20px;padding:24px clamp(18px,4vw,32px);max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.wbox h2{margin:0 0 12px;font-size:clamp(22px,3vw,28px);line-height:1.2}
+.wsteps{margin:0;padding:0;list-style:none;counter-reset:w;display:grid;gap:10px}
+.wsteps li{counter-increment:w;display:grid;grid-template-columns:36px minmax(0,1fr);gap:2px 10px;align-items:start}
+.wsteps li::before{content:counter(w);grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:800}
+.wsteps span{color:var(--mute);font-size:15px}
+.wbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.wbtn button{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700}
+.wbtn .pri{background:var(--acc);color:#fff;border:0}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;outline:3px solid var(--acc)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ── 세 칸 화면(12-15): 교과서 → 학습지 → 던전 ── */
+header{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);padding:10px max(16px,1.6vw);gap:8px 18px;position:relative;z-index:6}
+header h1{font-size:clamp(20px,2vw,24px);color:light-dark(#24466b,#a9c6e8)}
+header p{color:var(--mute);font-size:15px}#crumb b{color:var(--ink)}
+.tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#eng{color:var(--mute);font-size:13px}#eng .bar{width:80px;background:var(--chip)}
+.hbtn{color:var(--ink);border-color:var(--line)}
+.tbtn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700}
+.go{min-height:52px;padding:4px 22px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:17px;line-height:1.15;box-shadow:0 3px 0 #c84a1c}
+.go small{display:block;font-weight:400;font-size:12px;opacity:.92}
+.go:disabled,.tbtn:disabled{opacity:.5;cursor:not-allowed}
+.ch{display:flex;align-items:center;gap:8px;margin:4px 2px 10px;font-size:14px;color:var(--mute)}
+.ch b{font-size:19px;color:var(--ink)}
+.ch .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:light-dark(#24466b,#3d6aa0);color:#fff;font-weight:800;font-size:14px;flex:none}
+main{grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "out" "dun"}
+#side{grid-area:side}#out{grid-area:out}#dpane{grid-area:dun}
+@media(min-width:901px){main{grid-template-columns:minmax(0,440px) minmax(0,1fr);grid-template-areas:"side out" "dun out";align-items:start}}
+@media(min-width:1280px){
+  main{grid-template-columns:minmax(380px,460px) minmax(0,1fr) minmax(320px,400px);grid-template-areas:"side out dun";height:calc(100vh - 74px);min-height:0}
+  #side,#out,#dpane{height:100%;overflow:auto}
+  #out{position:static;max-height:none;display:flex;flex-direction:column}
+  #view{flex:1;min-height:0}
+}
+#side{padding-top:0}
+.step{padding:10px 0}
+.step>h2{margin:0}
+#st1 .fh{font-size:15px}
+.lessons{max-height:240px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--mute);margin:0 0 8px}
+.legend .tg{width:18px;height:18px;font-size:12px;border-radius:5px;font-style:normal;display:inline-grid;vertical-align:-3px}
+.legend small{margin-left:auto;font-size:12px}
+.chip{font-size:11px;border-radius:6px;padding:0 6px;border:1px solid #cfe5d7;color:#1f6b3a;flex:none;white-space:nowrap;line-height:1.6}
+.chip.x{border-color:#ead9b0;color:#8a6d1f}.chip.f{border-color:#f0c4b4;color:#b4421c}.chip.e{border-color:#c5d4e6;color:light-dark(#24466b,#a9c6e8)}
+.stp{margin:0 0 14px}
+.stp .sh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:light-dark(#24466b,#a9c6e8);margin-bottom:4px}
+.stp .pill{background:light-dark(#24466b,#3d6aa0);color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;flex:none}
+.stp .def{font-size:13.5px;color:var(--mute);border-left:3px solid var(--line);padding:1px 0 1px 10px;margin:0 0 6px;line-height:1.45}
+.mh{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:8px 0 2px}
+.mh button{margin-left:auto;font-size:12px;border:1px solid var(--line);background:transparent;border-radius:8px;padding:1px 8px;min-height:26px;color:var(--mute)}
+.itb,.exr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:10px;padding:6px 9px;margin:4px 0;font-size:13.5px;line-height:1.35;background:var(--panel);min-height:42px;transition:background .2s,border-color .2s,opacity .2s}
+.itb .q,.exr .q{flex:1}
+.itb .lv{width:1.4em;text-align:center;flex:none}
+.tg{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
+.tg.in,.itb.in .tg{background:#1f8a4c;color:#fff}
+.tg.out,.itb.out .tg{border:1.5px dashed #b8c0c9;color:#8b939d;background:transparent}
+.itb.out{background:var(--chip);color:var(--mute)}
+.itb:hover{border-color:var(--acc)}
+.itb.hot{border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,107,44,.2)}
+.exr{background:light-dark(#eef3fa,#1e2733);border-color:light-dark(#c5d4e6,#34465c);cursor:default}
+.exr .tg{background:light-dark(#24466b,#3d6aa0);color:#fff;font-size:14px}
+.exr details summary{cursor:pointer;list-style:none}.exr details summary::-webkit-details-marker{display:none}
+.exr .ans{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+#toast{position:sticky;top:8px;z-index:20;height:0;display:flex;justify-content:center;align-items:flex-start;pointer-events:none;overflow:visible}
+#toast span{flex:none;position:relative;z-index:20}
+#toast span{background:#1d2430;color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;transform:translateY(-4px);opacity:0;transition:opacity .25s,transform .25s}
+#toast span.on{opacity:1;transform:none}
+#dpane{padding:12px max(14px,1.4vw) 40px 0}
+@media(max-width:1279px){#dpane{padding:12px max(14px,1.6vw) 30px}}
+.dun{position:relative;border-radius:16px;padding:14px 16px 12px;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#3a2f55 0%,#1c1729 55%,#120f1b 100%);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dun::before{content:'';position:absolute;inset:0;border-radius:16px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 22px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 44px);pointer-events:none}
+.dh{display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.92;margin-bottom:6px;position:relative}
+.tbar{height:8px;background:rgba(255,255,255,.14);border-radius:4px;margin-bottom:12px;overflow:hidden;position:relative}
+.tbar i{display:block;height:100%;width:0;background:#7ed39b;transition:width .6s cubic-bezier(.2,.8,.2,1)}.tbar i.over{background:#f0b45b}
+#dmap{position:relative}
+.node{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);border-radius:12px;padding:5px 10px;margin:0 0 6px;font-size:14px;line-height:1.3;min-height:50px;transition:background .3s,border-color .3s,box-shadow .3s}
+button.node:hover{border-color:rgba(255,255,255,.45)}
+.node img{width:44px;height:44px;image-rendering:pixelated;flex:none;object-fit:contain}
+.node .ic{width:44px;height:44px;display:grid;place-items:center;font-size:24px;flex:none}
+.node small{display:block;opacity:.72;font-size:12px}
+.node .r{margin-left:auto;font-size:12.5px;opacity:.88;white-space:nowrap;text-align:right}
+.node.boss{border-color:#e7b65b;background:rgba(231,182,91,.14)}
+.node.up{border-style:dashed;opacity:.85}
+.chip.hr{background:#eef0f6;color:#556}.chip.hr.on{background:#24466b;color:#fff}
+.node.demo{border-color:#c9a45a;background:rgba(201,164,90,.10)}
+.node.new{border-color:#ffb08a;background:rgba(255,107,44,.22);box-shadow:0 0 0 3px rgba(255,107,44,.3)}
+.node.gone{opacity:.45}
+.node .wv{font-size:11px;background:#1f6fb2;border-radius:6px;padding:0 5px;margin-left:4px}
+.zl{font-size:12px;opacity:.75;margin:10px 0 4px;letter-spacing:.3px;position:relative}
+.dfoot{font-size:12px;opacity:.7;margin:10px 0 0;line-height:1.45;position:relative}
+.tg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.tg2 label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip);min-height:44px;font-size:15px}
+/* 🏰 성채 수업 */
+.les.cas{background:light-dark(#f4ecdc,#3a2f1d)}.les.cas b{color:#8a6d1f}.les.cas small{color:#8a6d1f}
+body.castle #st4,body.castle #level,body.castle #boxes,body.castle #keybox,body.castle #pair{display:none}
+body.castle label:has(>#pair),body.castle #hrs{display:none}
+#hrn button.hrec small::after{content:" · 추천";color:#c2410c;font-weight:800}
+.mh2{font-size:14px;font-weight:800;margin:2px 0 6px}
+.cmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.cmd{text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:7px 8px;line-height:1.25;min-height:44px}
+.cmd b{display:block;font-size:14px}.cmd small{display:block;font-size:12px;color:var(--mute)}.cmd i{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:3px}
+.cmd.on{border-color:var(--acc);background:light-dark(#fff1e9,#3a2a22)}
+.cprog{display:block;font-size:13px;background:light-dark(#eef3fa,#1e2733);border:1px solid light-dark(#c5d4e6,#34465c);border-radius:10px;padding:6px 10px;margin-bottom:8px}
+.cprog select,.cprog input{margin-top:4px;min-height:38px;font-size:14px}.cprog input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:0 10px}
+.cprog small{display:block;color:var(--mute);font-size:11.5px;margin-top:3px}
+.itb.lock{border-style:dashed;border-color:#c9b37a}
+.node.lockn img{filter:grayscale(1) brightness(.6)}.node.party{border-color:rgba(231,182,91,.6)}
+@media(max-width:900px){.cmodes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){header .tb{width:100%}.go{flex:1}#helpbtn{display:none}}
+/* ── 12-19 수업 계획: 📍 진도 모드 · 🗂 고르기 모드 ── */
+#pn{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:22px max(14px,3vw) 40px}
+#pn .pn-top{display:flex;gap:12px;align-items:stretch;max-width:1500px;margin:0 auto 16px;flex-wrap:wrap}
+#pn .pn-tabs{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+#pn .pn-tabs button{flex:1;min-width:220px;text-align:left;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--panel);font-weight:800;font-size:18px}
+#pn .pn-tabs button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#pn .pn-tabs button[aria-pressed=true]{border-color:var(--deep);background:var(--deep);color:#fff}
+#pn .pn-tabs button[aria-pressed=true] small{color:#cfe0e6}
+#pn .pn-x{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 16px;font-weight:700}
+.pn-card{background:var(--panel);border-radius:22px;box-shadow:0 10px 40px #0000000f;padding:22px 26px;max-width:1500px;margin:0 auto 18px}
+.pn-card h2{margin:0 0 4px;font-size:clamp(22px,2.4vw,30px);font-weight:800}
+.pn-card .note{margin:0 0 12px}
+.pn-units{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pn-units button{border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:8px 14px;font-weight:700}
+.pn-units button[aria-pressed=true]{border:2px solid var(--deep);background:var(--panel)}
+.pn-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pn-chip{position:relative;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px 18px;min-height:96px;font-weight:700;line-height:1.3}
+.pn-chip i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--chip);font-style:normal;font-size:14px;margin-bottom:6px}
+.pn-chip small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:4px}
+.pn-chip.done{background:light-dark(#eef6ef,#1d2a22)}.pn-chip.done i{background:var(--ok);color:#fff}
+.pn-chip.here{border:2px solid var(--ok)}
+.pn-chip.next{border:2px dashed var(--acc);background:light-dark(#fff4ec,#2c2018)}.pn-chip.next i{background:var(--acc);color:#fff}
+.pn-chip u{position:absolute;left:10px;bottom:-10px;text-decoration:none;font-size:11px;font-weight:800;color:#fff;background:var(--ok);border-radius:8px;padding:1px 8px}
+.pn-chip.next u{background:var(--acc)}
+.pn-chip:hover{border-color:var(--deep)}
+.pn-go{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.pn-big{border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;font-size:18px;padding:14px 22px;line-height:1.25}
+.pn-big small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.pn-big:disabled{opacity:.45;cursor:not-allowed}
+.pn-sub{border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:10px 16px;font-weight:700}
+.pn-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px}
+@media(max-width:900px){.pn-grid{grid-template-columns:minmax(0,1fr)}}
+.pn-tree{max-height:min(64vh,720px);overflow:auto;border-top:2px solid var(--deep)}
+.pn-fl{border-bottom:1px solid var(--line)}
+.pn-fl>b{display:flex;justify-content:space-between;align-items:center;padding:10px 6px;font-size:16px}
+.pn-fl>b small{font-size:12px;background:var(--chip);border-radius:8px;padding:2px 8px;font-weight:700}
+.pn-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 6px 8px 22px;min-height:44px}
+.pn-row .ck{width:22px;height:22px;border-radius:6px;border:2px solid #bdb5a8;display:grid;place-items:center;flex:none;font-size:13px;color:#fff}
+.pn-row[aria-pressed=true]{background:light-dark(#fff4ec,#2c2018)}.pn-row[aria-pressed=true] .ck{background:var(--acc);border-color:var(--acc)}
+.pn-row[aria-pressed=true] .no{color:var(--acc)}
+.pn-row .no{width:4em;flex:none;font-weight:700}
+.pn-row .tt{flex:1}
+.pn-row .h{font-size:12px;font-weight:700;background:var(--chip);border-radius:8px;padding:2px 8px;flex:none}
+.pn-row.cas .h{background:light-dark(#fff1d6,#3a2c12);color:var(--warn)}
+.pn-row:disabled{opacity:.4;cursor:not-allowed}
+.pn-tab2{display:flex;border-bottom:1px solid var(--line);margin-bottom:12px}
+.pn-tab2 button{flex:1;border:0;background:none;padding:10px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent}
+.pn-tab2 button[aria-pressed=true]{color:var(--deep);border-color:var(--acc)}
+.pn-tot{font-size:40px;font-weight:800;line-height:1.1}.pn-tot small{font-size:15px;font-weight:700;color:var(--mute)}
+.pn-hrs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.pn-hrs button{flex:1;min-width:84px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px;font-weight:800;line-height:1.2}
+.pn-hrs button small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.pn-hrs button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}.pn-hrs button[aria-pressed=true] small{color:#cfe0e6}
+.pn-tt{border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin:12px 0;max-height:300px;overflow:auto}
+.pn-tt div{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.pn-tt div:last-child{border:0}
+.pn-tt i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--deep);color:#fff;font-style:normal;font-weight:800;font-size:13px;flex:none}
+.pn-tt span{flex:1}.pn-tt small{color:var(--mute);font-weight:700;font-size:12px;flex:none}
+.pn-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pn-kinds button{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:10px 14px;font-weight:800}
+.pn-kinds button small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.pn-kinds button[aria-pressed=true]{border:2px solid var(--deep);background:light-dark(#eef4f6,#1b2a30)}
+.pn-kinds button:disabled{opacity:.5;cursor:not-allowed}
+/* 왼쪽 「수업 길 · 시간표」 */
+#pathcard{padding:12px 0;border-bottom:1px solid var(--line)}
+#pathcard[hidden]{display:none}
+#pathcard .ph{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#pathcard .ph b{font-size:16px;font-weight:800}
+#pathcard .ph button{margin-left:auto;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:4px 10px;font-size:13px;font-weight:700}
+#pathcard .pl2{max-height:330px;overflow:auto;display:grid;gap:6px;padding-right:2px}
+.ps{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel);font-size:14px}
+.ps .t{display:flex;gap:6px;align-items:center}
+.ps .t i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;font-style:normal;font-weight:800;font-size:12px;flex:none}
+.ps .t b{flex:1;line-height:1.3}
+.ps .t small{color:var(--mute);font-size:12px}
+.ps .a{display:flex;gap:6px;margin-top:6px}
+.ps .a button{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:700}
+.ps.now{border:2px solid var(--acc);background:light-dark(#fff4ec,#2c2018)}.ps.now .t i{background:var(--acc)}
+.ps.todo .t i{background:#8a8494}
+.ps .fix{margin-top:6px;font-size:12.5px;background:light-dark(#fff8e6,#33290f);border:1px solid light-dark(#f1dfb0,#5a4718);border-radius:8px;padding:3px 8px}
+.pban{margin-top:6px;font-size:13px;background:light-dark(#eef4f6,#1b2a30);border:1px solid light-dark(#cfe0e6,#2d4650);border-radius:10px;padding:6px 10px}
+.pban button{border:0;background:none;color:var(--acc);font-weight:800;padding:0 0 0 6px}
+.padd{width:100%;border:2px dashed #cfc7bb;background:none;border-radius:12px;padding:10px;font-weight:800;color:var(--deep);line-height:1.3}
+.padd small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+body.planned #modes,body.planned #books,body.planned #pubs,body.planned #pubnone,body.planned #unit,body.planned #unitgame,body.planned #lessons,body.planned label:has(>#pair),body.planned #hrat{display:none}
+
+/* 📱 학생 폰 미리보기(웹 게임 엔진 실제 입력 화면) */
+.pvb{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;margin-left:auto;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.pvb:hover{border-color:var(--deep)}
+#pv{position:fixed;inset:0;z-index:62;background:rgba(10,20,26,.6);display:flex;align-items:center;justify-content:center;gap:22px;padding:14px;flex-wrap:wrap}
+#pv[hidden]{display:none}
+#pv .pvside{background:var(--panel);border-radius:18px;padding:16px 18px;width:min(340px,100%);display:grid;gap:10px}
+#pv .pvside h3{margin:0;font-size:18px}
+#pv .pvside .q{font-size:14px;color:var(--mute);max-height:120px;overflow:auto}
+#pv .phone{width:390px;height:min(800px,calc(100dvh - 40px));max-width:100%;border-radius:38px;border:10px solid #111;background:#000;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#pv iframe{width:100%;height:100%;border:0;background:#0d0f14}
+#pv .seg button{flex:1 1 45%}
+@media(max-width:760px){#pv{align-content:flex-start;overflow:auto;gap:10px}#pv .phone{order:-1;width:100%;height:68dvh;border-width:6px;border-radius:26px}#pv .pvside{padding:12px}#pv .pvside .q,#pv .pvside>p.note,#pv .pvside h3{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>차시팩 만들기</h1><p id="crumb">고르는 대로 학습지 · 던전이 바로 바뀝니다</p></div>
+  <div class="tb"><div id="eng" aria-live="polite"><span id="engt">조립기 준비 중…</span><span class="bar"><i id="engb"></i></span></div><button type="button" id="mebtn" class="hbtn" hidden>👤 내 공간</button><button type="button" id="helpbtn" class="hbtn">처음 사용법</button>
+    <button type="button" id="dlws" class="tbtn" disabled>📄 인쇄용 학습지 받기</button>
+    <button type="button" id="toapp" class="go" disabled>▶ 수업에 넣기<small id="toappsub">앱 연결 확인 중…</small></button></div>
+</header>
+<main>
+<aside id="side">
+  <div id="guide" role="status" aria-live="polite"><b id="gnow">조립기를 준비하는 중이에요</b><span id="gnext">처음 한 번만 10~30초 걸려요</span></div>
+  <section id="pathcard" hidden aria-label="수업 길"></section>
+  <div class="ch"><span class="n">1</span><b>교과서</b><span>누르면 넣고, 다시 누르면 빼요</span></div>
+  <section class="step fold" id="st1"><h2><button type="button" class="fh" aria-expanded="true">📚 차시 고르기 <small id="sum1"></small></button></h2><div class="fb"><div>
+    <div class="modes" id="modes" role="group" aria-label="고르는 순서">
+      <button type="button" data-mode="pub" aria-pressed="false"><b>우리 학교 교과서 순서</b><small>쓰는 교과서 단원 · 차시로 고르기</small></button>
+      <button type="button" data-mode="own" aria-pressed="true"><b>모두의 던전 교과서 순서</b><small>모두의 던전 차시로 고르기</small></button>
+    </div>
+    <div class="seg" id="books" role="group" aria-label="학년" style="margin-top:10px"></div>
+    <p class="note" id="pubnone" hidden>이 학년은 출판사 교과서 차례를 준비하고 있어요. 지금은 모두의 던전 순서로 보여 드려요.</p>
+    <div id="pubs" hidden><p class="lab">우리 학교 교과서 (출판사)</p><div class="seg" id="publist" role="group" aria-label="출판사"></div>
+      <div class="cprt">✅ <b>저작권 걱정 없어요.</b> 출판사 교과서의 <b>단원 순서</b>에 맞춰 모두의 던전이 <b>직접 만든 문제</b>를 배열해요. 출판사 교과서의 본문 · 문제 · 그림은 사용하지 않아요.<small>출판사 이름은 순서를 찾기 위한 표시일 뿐이며, 해당 출판사와 제휴하거나 승인받은 서비스가 아니에요.</small></div></div>
+    <select id="unit" aria-label="단원" style="margin-top:8px"></select>
+    <p class="note" id="unitgame"></p>
+    <div class="lessons" id="lessons"></div>
+    <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="pair">두 차시 묶기 (이웃한 차시를 한 장에)</label>
+    <div id="hrs"><p class="note" style="margin:10px 0 4px"><b>⏱ 수업 짜기</b> 이 차시를 몇 시간에 나눠 할까요?</p>
+      <div class="seg" id="hrn" role="group" aria-label="몇 시간"><button data-h="1" aria-pressed="false">1시간<small>핵심만</small></button><button data-h="2" aria-pressed="true">2시간<small>모두</small></button><button data-h="3" aria-pressed="false">3시간<small>모두</small></button></div>
+      <div id="hrmore" hidden><div class="seg" id="hrfr" role="group" aria-label="수업 틀" style="margin-top:6px"><button data-fr="concept" aria-pressed="true">개념 나눠 가기<small>추천 · 시간마다 개념 → 예제 → 몬스터</small></button><button data-fr="rush" aria-pressed="false">진도 먼저, 문제 몰아<small>1시간째에 개념 모두 · 뒤 시간은 문제</small></button></div>
+      <div class="seg" id="hrat" role="group" aria-label="몇 시간째" style="margin-top:6px"></div></div>
+      <p class="note" id="hr1" hidden>1시간 = 몬스터마다 첫 문제 + 👑 형성평가. 나머지 문제 · 몬스터 무리는 ＋로 넣을 수 있어요.</p><div>
+      <p class="note" id="hrplan"></p></div></div>
+  </div></div></section>
+  <section class="step" id="st3"><div class="legend"><span><i class="tg in">✓</i> 넣음</span><span><i class="tg out">＋</i> 뺌</span><span class="chip e">👩‍🏫 예제 = 선생님 시연</span><small id="pickn"></small></div><div id="mons"></div></section>
+  <section class="step fold closed" id="st4"><h2><button type="button" class="fh" aria-expanded="false">🌊 파도 문제 <small id="sum4">지난 단원 어려운 문제를 중간에</small></button></h2><div class="fb"><div>
+    <div class="wmode" role="radiogroup" aria-label="파도">
+      <label><input type="radio" name="wave" value="auto" checked>추천대로 넣기 <span class="game">(추천 문제 · 추천 자리)</span></label>
+      <label><input type="radio" name="wave" value="pick">직접 고르기 <span class="game">(문제 · 자리 정하기)</span></label>
+      <label><input type="radio" name="wave" value="off">넣지 않기</label>
+    </div>
+    <div class="wc" id="wavelist"></div></div></div></section>
+  <section class="step fold closed" id="st5"><h2><button type="button" class="fh" aria-expanded="false">⚙ 추가 기능 <small id="sum5"></small></button></h2><div class="fb"><div>
+    <div class="seg" id="level" role="group" aria-label="수준" style="margin-bottom:8px" hidden>
+      <button data-v="mix" aria-pressed="true">🌱 + ⚔ + 🔥 모두</button><button data-v="basic" aria-pressed="false">🔥 빼기</button><button data-v="plus" aria-pressed="false">🔥 도전 더 넣기</button></div>
+    <div class="tg2" id="boxes"></div>
+    <div id="keybox"><p class="note">🔑 입장 열쇠로 쓸 앞 차시 문제 (2~3개 권장)</p><div id="keylist"></div></div>
+    <label class="note" style="display:block;margin-top:10px">몬스터 그림(던전)<select id="dun" aria-label="던전"></select></label></div></div></section>
+  <section class="step fold closed" id="st6"><h2><button type="button" class="fh" aria-expanded="false">🔎 자동 검사 <small id="sum6"></small></button></h2><div class="fb"><div id="checks"><p class="note">차시를 고르면 검사 결과가 여기에 나옵니다.</p></div></div></section>
+  <section class="step fold closed" id="st7"><h2><button type="button" class="fh" aria-expanded="false">📦 그 밖에 받기 · 고급 <small>정답 · 교사용 · 앱 팩 파일</small></button></h2><div class="fb"><div>
+    <div class="dl"><button id="dlan" disabled>정답</button><button id="dlte" disabled>교사용 한 장</button><button id="dlapp" disabled style="grid-column:1/-1">📱 앱 팩 파일로 받기 (앱 「팩 올리기」에)</button><button id="dlpdf" disabled hidden style="grid-column:1/-1">🖨 지금 보는 탭 PDF 로 저장 · 인쇄</button></div>
+    <p class="note">받은 학습지를 열고 인쇄(Ctrl+P · 폰은 공유 → 인쇄) → 「PDF 로 저장」. A4 · 머리글/바닥글 끄기.</p>
+    <details class="adv"><summary>명령 한 줄로 고치기</summary><textarea id="cmd" aria-label="명령" spellcheck="false"></textarea>
+      <p class="note">채팅 명령 버전과 같은 문법. 고친 뒤 잠시 기다리면 미리보기가 바뀝니다. <button id="reroll" type="button">🎲 OX · 그림 다시 뽑기</button></p></details>
+  </div></div></section>
+</aside>
+<div id="out">
+  <div class="ch"><span class="n">2</span><b>학습지</b><span>넣은 자리가 바로 보여요</span></div>
+  <div id="busy">바꾸는 중…</div>
+  <div id="status" class="idle"><h3>차시를 고르면 학습지가 바로 나옵니다</h3><div class="meta" id="smeta">처음 한 번은 조립기를 내려받느라 10~30초 걸립니다.</div></div>
+  <div id="pubmap" aria-live="polite"></div><div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view"><div id="scanbar"></div><div id="toast" aria-live="polite"></div><div id="stamp" aria-hidden="true"></div><div class="empty" id="empty"><img id="emptyimg" alt=""><div>학습지 미리보기</div></div><div id="paperhost"></div></div>
+</div>
+<section id="dpane"><div class="ch"><span class="n">3</span><b>던전</b><span>이 차시에서 학생이 만나는 길</span></div>
+  <div class="dun"><div class="dh"><span id="dname">던전</span><span id="dtime"></span></div><div class="tbar"><i id="dbar"></i></div><div id="dmap"><p class="note" style="color:#cfc8dc">차시를 고르면 몬스터 · 보스 · 문이 여기에 나와요.</p></div>
+  <p class="dfoot">교과서 순서 그대로: 개념 → 👩‍🏫 예제 → 몬스터, 끝은 👑 형성평가. 인쇄 학습지는 모두 다 같이 풀어요. 칸을 누르면 학습지의 그 자리로 가요.</p></div>
+</section>
+</main>
+<footer style="text-align:center;font-size:13px;color:var(--mute);padding:14px 0 90px">제작: 모두의 던전 팀</footer>
+<div id="pn" hidden role="dialog" aria-modal="true" aria-label="수업 계획"><div class="pn-top"><div class="pn-tabs" role="group" aria-label="만드는 방식"><button type="button" data-pnflow="prog" aria-pressed="true">📍 진도 모드<small>우리 반 진도에서 다음 한 시간씩 이어 만들기</small></button><button type="button" data-pnflow="pick" aria-pressed="false">🗂 고르기 모드<small>여러 차시를 골라 시간표 짜기 · 단원평가 · 숙제</small></button></div><button type="button" class="pn-x" data-pn="close">둘러보기 ✕</button></div><div id="pnbody"></div></div>
+<div id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pvt"><div class="pvside"><h3 id="pvt">📱 학생 폰에서 보이는 모습</h3><p class="note" style="margin:0">앱 게임 화면 그대로예요. 직접 눌러 풀어 보세요. 맞히면 새 숫자로 다시 나와요.</p><div class="q" id="pvq"></div>
+  <p class="lab" style="margin:0;font-weight:800">입력 방식</p><div class="seg" id="pvin" role="group" aria-label="입력 방식"><button type="button" data-pvin="0" aria-pressed="true">자동<small>몬스터 차례대로</small></button><button type="button" data-pvin="1" aria-pressed="false">① 보기 고르기</button><button type="button" data-pvin="2" aria-pressed="false">② 틀 + 숫자 칩</button><button type="button" data-pvin="3" aria-pressed="false">③ 틀 + 키패드</button><button type="button" data-pvin="4" aria-pressed="false">④ 식 전체 쓰기</button></div>
+  <div class="wbtn" style="display:flex;gap:8px"><button type="button" id="pvnew">🎲 새 숫자</button><button type="button" id="pvx" class="pri">닫기</button></div></div><div class="phone"><iframe id="pvf" title="학생 폰 미리보기"></iframe></div></div>
+<div id="welcome" hidden><div class="wbox" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <h2 id="wt">교과서 → 학습지 → 던전, 한 화면에서</h2>
+  <ol class="wsteps">
+    <li><b>차시 고르기</b><span>① 교과서 칸에서 학년 · 단원 · 차시를 누르면 ② 학습지와 ③ 던전이 바로 나와요.</span></li>
+    <li><b>넣고 빼기</b><span>개념 STEP 아래 문제를 누르면 넣고, 다시 누르면 빠져요. 학습지 · 던전이 그 자리에서 바뀌어요.</span></li>
+    <li><b>수업에 넣기</b><span>검사 도장이 찍히면 위 「▶ 수업에 넣기」, 종이는 「인쇄용 학습지 받기」.</span></li>
+  </ol>
+  <p class="note" id="wnote">지금은 예시로 <b>중1 · 소인수분해 2차시</b> 학습지가 열려 있어요.</p>
+  <div class="wbtn"><button type="button" id="wgo" class="pri">내 수업 차시 고르기</button><button type="button" id="wlook">예시부터 둘러보기</button></div>
+</div></div>
+<div id="acct" hidden><div class="wbox" role="dialog" aria-modal="true" aria-labelledby="act"><h2 id="act">👤 내 공간</h2><div id="acctb"></div>
+  <div class="wbtn"><button type="button" id="acctx">닫기</button></div></div></div>
+<div id="dock"><span id="docktxt">차시를 고르세요</span><button id="dockgo" type="button">학습지 보기 ↓</button></div>
+<script src="pyodide/pyodide.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BOXES = [['recall','🔁 지난 차시 확인',true],['key','🔑 입장 열쇠',false],['ox_past','⭕ 지난 차시 OX',false],['boss','👑 형성평가 보스',true],['memo','✏ 풀이 · 메모',true]];
+const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',memo:'메모'};
+const DUNS = [['auto','🎲 자동 (덜 쓴 것)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
+const S = {hours:1, hour:1, frame:'concept', books:[], book:null, unit:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1,
+  wave:'auto', wpick:new Map(), info:null, cmode:'expedition', prog:'', due:'', cmdEdited:false, res:null, tab:'worksheet', loaded:new Set(), okWarn:false};
+BOXES.forEach(([k,,v]) => S.boxes[k] = v);
+let py = null, engReady = null, hist = {};
+try { hist = JSON.parse(localStorage.getItem('chasipack-history') || '{}'); } catch (e) { hist = {}; }
+const lessonsOf = u => u.rooms.filter(r => !r.castle);
+const allRooms = () => S.book ? S.book.floors.flatMap(f => f.rooms) : [];
+const roomById = id => allRooms().find(r => r.id === id);
+const isCastle = id => !/\d$/.test(id || '');
+const CMODE = {expedition: ['⚔', '다 같이 원정', '수업에서 함께 풀기', '반 전체가 한 파티 · TV 로 같이', '원정 기록지', '▶ 수업에 넣기', '성채 원정 · 앱 차시 관리에'],
+  quest: ['📜', '의뢰 게시판', '과제로 내기', '혼자 또는 3~4명 파티 · 마감', '의뢰서', '▶ 의뢰 게시판에 붙이기', '과제 · 앱 의뢰 게시판에'],
+  free: ['🗺', '자유 도전', '안내만 하기', '문만 열어 둠 · 가고 싶은 용사만', '자유 도전 안내지', '▶ 성채 문 열기', '안내만 · 앱 지도에 표시']};
+const cTitle = id => (roomById(id)?.title || id).replace('⛫', '🏰');
+const lbl = id => isCastle(id) ? cTitle(id).split(' · ')[0] : lessonNo(id) + '차시';
+const lessonNo = id => { const u = S.book.floors.find(f => id.startsWith(f.id + '-')); return lessonsOf(u).findIndex(r => r.id === id) + 1; };
+function setEng(t, p) { $('#engt').textContent = t; if (p != null) $('#engb').style.width = Math.round(p * 100) + '%'; }
+
+async function fetchBytes(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const rd = r.body.getReader(); const parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; onp && onp(n); }
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+
+async function boot() {
+  S.books = (await (await fetch('data/books.json')).json()).books;
+  try { const r = await fetch('data/pubs.json'); if (r.ok) PUBS = await r.json(); } catch (e) { PUBS = {}; }
+  if (!Object.keys(PUBS).length) $('#modes').closest('.step').hidden = true;
+  $('#books').innerHTML = S.books.map(b => `<button data-b="${esc(b.id)}" aria-pressed="false">${esc(b.grade)}<small>${esc(b.subject)}</small></button>`).join('');
+  $('#boxes').innerHTML = BOXES.map(([k,t]) => `<label><input type="checkbox" data-k="${k}" ${S.boxes[k]?'checked':''}>${esc(t)}</label>`).join('');
+  $('#dun').innerHTML = DUNS.map(([v,t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+  $('#emptyimg').src = 'sprites/d01-v1-0.webp';
+  engReady = startEngine();
+  // 홈 「시작하기」에서 온 주소: ?book=M1&room=M1-1-01&guide=1 → 1 · 2단계를 골라 둠
+  const q = new URLSearchParams(location.search);
+  const qb = S.books.find(b => b.id === q.get('book'));
+  const qr = qb && /^[A-Z]\d-\d+-\d+$/.test(q.get('room') || '') && qb.floors.some(f => f.rooms.some(r => r.id === q.get('room') && !r.castle)) ? q.get('room') : null;
+  let last = null; try { last = JSON.parse(localStorage.getItem('chasipack-last') || 'null'); } catch (e) {}
+  if (qb) { G.picked = true; pickBook(qb.id, qr || undefined); }
+  else if (last && S.books.some(b => b.id === last.book)) { G.picked = true; pickBook(last.book, nextLesson(last.book, last.room)); G.back = true; }
+  else pickBook('M1', 'M1-1-02');
+  let seen = null; try { seen = localStorage.getItem('chasipack-welcomed'); } catch (e) {}
+  if (qb && q.get('guide') === '1') { ['st4', 'st5', 'st6'].forEach(id => fold(id, false)); welcome(true, 'deep'); }
+  else if (!seen && !last) welcome(true);
+  guide();
+  pnInit(!!qb);
+}
+
+async function startEngine() {
+  try {
+    setEng('조립기 내려받는 중…', .05);
+    const base = new URL('pyodide/', location.href).href;
+    const b64 = await (await fetch(base + 'python_stdlib.b64.txt')).text();
+    const bin = Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));
+    py = await loadPyodide({indexURL: base, stdLibURL: URL.createObjectURL(new Blob([bin], {type: 'application/zip'}))});
+    setEng('조립기 코드 올리는 중…', .5);
+    const files = await (await fetch('data/py.json')).json();
+    py.FS.mkdirTree('/eng/chasipack/data'); py.FS.mkdirTree('/src');
+    const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); };
+    for (const f of files) py.FS.writeFile('/eng/chasipack/' + f, await get('py/chasipack/' + f.replace(/\.py$/, '.txt')));
+    py.FS.writeFile('/eng/chasipack/data/dungeons.json', await (await fetch('py/chasipack/data/dungeons.json')).text());
+    await py.runPythonAsync(`import sys\nsys.path.insert(0,'/eng')\nfrom chasipack import webapi, render\nrender.SPRITE_URL = lambda i: 'sprites/' + i['src'].rsplit('/',1)[-1].rsplit('.',1)[0] + '-' + str(i['row']) + '.webp'`);
+    setEng('조립기 준비됨', 1); guide();
+  } catch (e) { setEng('조립기를 못 불러옴: ' + e.message, 0); throw e; }
+}
+
+/* 정식 사이트(서버판): 문항은 고른 차시 묶음만 /api/rooms 로 받음. 아티팩트 시안은 예전처럼 층 파일 통째로 */
+const API = '__API_MODE__' === '1';
+const BUN = new Map(); let META = null, written = '';
+const orderIdx = id => allRooms().findIndex(r => r.id === id);
+async function getBundles(ids) {
+  const need = [...new Set(ids)].filter(i => !BUN.has(i));
+  if (!need.length) return;
+  setEng('차시 문제 받는 중…', .5);
+  await Promise.all(need.map(async i => {
+    const r = await fetch('api/rooms?ids=' + encodeURIComponent(i), {credentials: 'same-origin', cache: 'no-store'});
+    if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('로그인이 풀렸어요. 새로 고침 뒤 비밀번호를 넣어 주세요');
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || '차시 자료 ' + r.status);
+    BUN.set(i, j);
+  }));
+  for (const i of need) for (const x of BUN.get(i).idx) { const r = roomById(x.id); if (r) r.mons = x.mons; }
+  setEng('조립기 준비됨', 1);
+  if (need.some(i => S.rooms.includes(i))) drawMons();
+  drawKeys();
+}
+function cmdRooms(cmd) {
+  const ids = allRooms().filter(r => !r.castle).map(r => r.id), out = new Set();
+  for (const m of cmd.matchAll(/([A-Z]\d-\d+)-(\d{2})(?:~(\d{2}))?/g)) {
+    const a = `${m[1]}-${m[2]}`, i = ids.indexOf(a), j = m[3] ? ids.indexOf(`${m[1]}-${m[3]}`) : -1;
+    if (j > i && i >= 0) ids.slice(i, j + 1).forEach(x => out.add(x)); else out.add(a);
+  }
+  return [...out].filter(x => ids.includes(x));
+}
+async function useRooms(ids) {   // 엔진 /src 를 이 차시들의 묶음만으로 새로 씀 (build_api.partial_root 와 같은 합치기)
+  ids = [...new Set(ids)].sort((a, b) => orderIdx(a) - orderIdx(b));
+  if (ids.length > 8) throw new Error('한 번에 8차시까지 만들 수 있어요');
+  await getBundles(ids);
+  if (ids.join() === written) return;
+  if (!META) META = await (await fetch('data/meta.json')).json();
+  const by = new Map();
+  for (const i of ids) for (const r0 of BUN.get(i).rooms) {
+    const r = by.get(r0.room);
+    if (!r || (r0.room === i && !/-\d{2}$/.test(i))) by.set(r0.room, JSON.parse(JSON.stringify(r0)));   // 성채 자기 묶음 = 전체 · 원래 순서
+    else if (!/-\d{2}$/.test(r0.room)) { const s = new Set(r.problems.map(p => p.id)); r.problems.push(...r0.problems.filter(p => !s.has(p.id))); }
+  }
+  py.runPython("import shutil, os\nshutil.rmtree('/src', ignore_errors=True)\nos.makedirs('/src')");
+  const fl = new Map();
+  for (const r of by.values()) { const f = r.room.split('-').slice(0, 2).join('-'); if (!fl.has(f)) fl.set(f, []); fl.get(f).push(r); }
+  for (const [f, rs] of fl) { const d = '/src/' + META.floors[f].folder; py.FS.mkdirTree(d); py.FS.writeFile(`${d}/${f}-all.json`, JSON.stringify({rooms: rs})); }
+  py.FS.writeFile('/src/_meta.json', JSON.stringify(META));
+  py.runPython('webapi.reset()');
+  written = ids.join();
+}
+
+async function loadBookData(b) {
+  if (S.loaded.has(b.id)) return;
+  const total = b.files.reduce((a, f) => a + f.size, 0); let got = 0;
+  for (const f of b.files) {
+    const base = got;
+    const bytes = await fetchBytes('data/' + f.folder + '.json', n => setEng(`문제 자료 받는 중 ${((base + n) / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`, (base + n) / total));
+    got += bytes.length;
+    py.FS.mkdirTree('/src/' + f.folder);
+    py.FS.writeFile('/src/' + f.folder + '/' + f.folder.replace(/-v[\d.]+$/, '') + '-all.json', bytes);
+  }
+  S.loaded.add(b.id); setEng('조립기 준비됨', 1);
+}
+
+/* ── 0 · 우리 학교 교과서(출판사) 순서 ── 연결표 = 단원 이름 · 차시 · 쪽수만 */
+let PUBS = {};
+const P = {mode: 'own', pub: {}, ui: 0};
+try { P.mode = localStorage.getItem('chasipack-mode') || 'own'; P.pub = JSON.parse(localStorage.getItem('chasipack-pub') || '{}'); } catch (e) {}
+const pubsFor = b => PUBS[b] || [];
+const curPub = () => pubsFor(S.book.id).find(x => x.name === P.pub[S.book.id]);
+const pubOn = () => P.mode === 'pub' && pubsFor(S.book.id).length > 0;
+function renderPub() {
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === P.mode));
+  const on = pubOn(); $('#pubs').hidden = !on; $('#unit').hidden = false; $('#pubnone').hidden = !(P.mode === 'pub' && !on);
+  if (!on) { $('#pubmap').classList.remove('on'); return; }
+  $('#publist').innerHTML = pubsFor(S.book.id).map(x => `<button type="button" data-pub="${esc(x.name)}" aria-pressed="${x.name === P.pub[S.book.id]}">${esc(x.name)}</button>`).join('');
+  const pb = curPub();
+  if (!pb) { $('#unit').hidden = true; $('#unitgame').textContent = ''; $('#lessons').innerHTML = '<p class="note">↑ 우리 학교 교과서(출판사)를 고르면 그 교과서 단원 · 차시가 나와요.</p>'; $('#pubmap').classList.remove('on'); return; }
+  $('#unit').innerHTML = pb.units.map((u, i) => `<option value="p${i}">${esc(u.name)}</option>`).join('');
+  const i = pb.units.findIndex(u => u.lessons.some(l => l.ours.includes(S.rooms[0])));
+  pubUnit(i < 0 ? 0 : i);
+}
+function pubUnit(i) {
+  const pb = curPub(); P.ui = i; $('#unit').value = 'p' + i; $('#unitgame').textContent = `${pb.name} 교과서 차례 순서 · 문제는 모두 모두의 던전이 만든 것`;
+  const u = pb.units[i];
+  // 출판사 소단원 하나 = 머리줄, 그 아래 같은 내용의 모두의 던전 차시(수업 한 시간씩)
+  $('#lessons').innerHTML = u.lessons.map((l, j) => {
+    const mine = l.ours.filter(id => roomById(id));
+    const rows = mine.map((id, k) => `<button class="les sub" data-r="${esc(id)}" aria-pressed="${S.rooms.includes(id)}"><b>${mine.length > 1 ? (k + 1) + '/' + mine.length : '▸'}</b><span>${esc(roomById(id).lesson)}<small>모두의 던전 ${lessonNo(id)}차시 · 게임 ${esc(id.split('-')[2])}방</small></span></button>`).join('');
+    return `<div class="pl"><div class="plh"><b>${j + 1}</b><span>${esc(l.name)}</span><span class="pg">${l.page ? 'p.' + l.page : ''}</span></div>${rows || '<p class="note" style="margin:2px 0 6px 2.6em">다른 학년 내용이에요</p>'}</div>`;
+  }).join('');
+  pubMap();
+}
+function pubMap() {
+  const pb = pubOn() && curPub(); const el = $('#pubmap');
+  if (!pb) { el.classList.remove('on'); return; }
+  const hit = pb.units.flatMap(u => u.lessons.map(l => [u, l])).find(([, l]) => l.ours.includes(S.rooms[0]));
+  if (!hit) { el.classList.remove('on'); return; }
+  el.innerHTML = `📘 <b>${esc(pb.name)}</b> ${esc(hit[0].name)} · ${esc(hit[1].name)}${hit[1].page ? ` (p.${hit[1].page})` : ''} <span style="color:var(--mute)">↔ 모두의 던전 ${esc(S.rooms.map(id => roomById(id)?.lesson || id).join(' + '))}</span>`;
+  el.classList.add('on');
+}
+/* 둘째 방문: 지난번 받은 차시의 다음 차시 */
+function nextLesson(bid, rid) {
+  const b = S.books.find(x => x.id === bid); const ls = b.floors.flatMap(f => f.rooms.filter(r => !r.castle)).map(r => r.id);
+  const i = ls.indexOf(rid); return i < 0 ? undefined : ls[Math.min(i + 1, ls.length - 1)];
+}
+/* ── 1 · 2 학년 · 단원 · 차시 ── */
+function pickBook(id, room) {
+  S.book = S.books.find(b => b.id === id);
+  document.querySelectorAll('#books button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === id));
+  $('#unit').innerHTML = S.book.floors.map((f, i) => `<option value="${esc(f.id)}">${i + 1}. ${esc(f.unit)}</option>`).join('');
+  const r = room ? roomById(room) : lessonsOf(S.book.floors[0])[0];
+  pickUnit(r.id.split('-').slice(0, 2).join('-'), r.id);
+  renderPub();
+}
+function pickUnit(fid, room) {
+  S.unit = S.book.floors.find(f => f.id === fid); $('#unit').value = fid;
+  $('#unitgame').textContent = `게임 속 이름: ${S.book.name} · ${S.unit.name}`;
+  const cs = S.unit.rooms.filter(r => r.castle);
+  $('#lessons').innerHTML = lessonsOf(S.unit).map((r, i) => `<button class="les" data-r="${esc(r.id)}" aria-pressed="false"><b>${i + 1}</b><span>${esc(r.lesson)}<small>게임: ${esc(r.id.split('-')[2])}방</small></span></button>`).join('') +
+    cs.map((r, i) => `<button class="les cas" data-r="${esc(r.id)}" aria-pressed="false"><b>🏰</b><span>${esc(cTitle(r.id).replace(/^🏰\s*/, ''))}<small>${cs.length > 1 && i === cs.length - 1 ? '대단원' : '중단원'} 성채 · 도전 문제로 수업 · 과제 · 안내</small></span></button>`).join('');
+  setRooms([room || lessonsOf(S.unit)[0].id]);
+}
+function setRooms(rs) {
+  S.fx = 'lesson';
+  S.rooms = rs; S.uncheck.clear(); S.done = [];
+  // 12-18 카드 A: 시간 수 = 이 차시를 다 하는 데 드는 시간(대개 2시간). 1시간을 고르면 핵심만(몬스터마다 첫 문제)
+  S.hours = isCastle(rs[0]) ? 1 : Math.max(1, ...rs.map(id => roomById(id)?.hrs || 2)); S.hrAuto = !isCastle(rs[0]);
+  if (S.wave === 'off' && S.waveOff1) { S.wave = 'auto'; S.waveOff1 = false; }
+  S.hour = 1; hrDefault(); drawHrs();
+  const cas = isCastle(rs[0]); document.body.classList.toggle('castle', cas);
+  if (cas) {   // 🏰 우리 반 진도 = 지난번 만든 차시(같은 권 · 성채 앞)면 그것, 아니면 「다 배움」
+    let last = null; try { last = JSON.parse(localStorage.getItem('chasipack-last') || 'null'); } catch (e) {}
+    const lr = last && last.room; S.prog = lr && !isCastle(lr) && lr.split('-')[0] === rs[0].split('-')[0] && orderIdx(lr) < orderIdx(rs[0]) && orderIdx(lr) >= 0 ? lr : '';
+    S.due = '';
+  }
+  if (pubOn() && curPub()) setTimeout(pubMap); S.keys.clear(); S.wpick.clear(); S.info = null; S.cmdEdited = false; S.okWarn = false;
+  document.querySelectorAll('#lessons .les').forEach(b => b.setAttribute('aria-pressed', S.rooms.includes(b.dataset.r)));
+  drawMons(); drawKeys(); drawWave(); crumb(); changed(true);
+}
+function toggleRoom(id) {
+  const ids = lessonsOf(S.unit).map(r => r.id);
+  if (S.rooms.includes(id)) { if (S.rooms.length > 1) setRooms(S.rooms.filter(x => x !== id)); return; }
+  if (isCastle(id) || isCastle(S.rooms[0])) { setRooms([id]); return; }
+  if ($('#pair').checked && S.rooms.length === 1 && Math.abs(ids.indexOf(S.rooms[0]) - ids.indexOf(id)) === 1) setRooms([S.rooms[0], id].sort());
+  else setRooms([id]);
+  if (matchMedia('(max-width:900px)').matches) $('#st3').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+/* ── 3 교과서 칸: 개념 STEP → 👩‍🏫 예제(선생님 시연) → 문제(누르면 넣고 빼기) ── */
+const layerOf = i => i.pb || i.lv === '🌱' ? 'b' : (i.lv === '🔥' ? 'f' : 'x');
+const LYT = {b: '🌱 기본', x: '⚔ 도전', f: '🔥 심층'};
+const plain = t => esc(String(t || '').replace(/\*\*/g, ''));
+function fullRoom(rid) { const b = API && BUN.get(rid); return b ? b.rooms.find(x => x.room === rid) : null; }
+function castleOpen(p) {   // 이 문항을 풀 개념이 든 마지막 차시
+  const ks = [...new Set((p.k || []).map(k => k.split('-').slice(0, 3).join('-')))].filter(k => orderIdx(k) >= 0);
+  return ks.sort((a, b) => orderIdx(a) - orderIdx(b)).pop() || '';
+}
+function drawCastle(rid) {
+  const r = roomById(rid), full = fullRoom(rid);
+  const qh = new Map(r.mons.flatMap(m => m.items).map(i => [i.id, i]));
+  const probs = (full && full.problems) || r.mons.flatMap(m => m.items).map(i => ({id: i.id, lv: i.lv, k: []}));
+  const ls = allRooms().filter(x => !x.castle && orderIdx(x.id) < orderIdx(rid) && x.id.split('-')[0] === rid.split('-')[0]);
+  const modes = Object.entries(CMODE).map(([k, m]) => `<button type="button" class="cmd${S.cmode === k ? ' on' : ''}" data-cmode="${k}" aria-pressed="${S.cmode === k}"><b>${m[0]} ${m[1]}</b><small>${m[2]}</small><i>${m[3]}</i></button>`).join('');
+  const prog = `<label class="cprog">우리 반 진도 <select id="cprog" aria-label="우리 반 진도"><option value="">이 성채까지 다 배움</option>${ls.slice().reverse().map(x => `<option value="${esc(x.id)}" ${S.prog === x.id ? 'selected' : ''}>${esc(x.id.split('-')[2])}방 「${esc(x.lesson)}」까지</option>`).join('')}</select><small>진도 뒤 문제도 넣을 수 있어요. 학습지 · 앱에 🔒 표시만 되고, 학생 앱은 그 차시를 배우면 저절로 열어요.</small></label>`;
+  const due = S.cmode === 'quest' ? `<label class="cprog">📜 마감 <input id="cdue" type="date" value="${esc(S.due ? `${new Date().getFullYear()}-${S.due.split('-').map(x => x.padStart(2, '0')).join('-')}` : '')}"><small>비워 두면 학습지에 「마감 ____」 칸만 나와요.</small></label>` : '';
+  const pi = orderIdx(S.prog);
+  const items = probs.map(p => {
+    const inn = !S.uncheck.has(p.id), n = +(p.id.match(/(\d+)$/) || [0, 0])[1], op = castleOpen(p), lock = S.prog && op && orderIdx(op) > pi;
+    const i = qh.get(p.id) || {};
+    const tag = op ? (lock ? `<span class="chip f">🔒 ${+op.split('-')[2]}방 배우면 열림</span>` : `<span class="chip b">✓ ${+op.split('-')[2]}방에서 배움</span>`) : '';
+    return `<button type="button" class="itb ${inn ? 'in' : 'out'}${lock ? ' lock' : ''}" data-it="${esc(p.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="lv">${esc(p.lv || i.lv || '')}</span><span class="q"><b>몬스터 ${n}</b> ${i.qh || plain(i.q || '…')}</span>${tag}${API ? `<span class="pvb" data-pv="${esc(p.id)}" role="button" tabindex="0" title="학생 폰으로 보기" aria-label="학생 폰으로 보기">📱</span>` : ''}</button>`;
+  }).join('');
+  return `<p class="mh2">성채를 어떻게 쓸까요?</p><div class="cmodes">${modes}</div>${prog}${due}<div class="mh"><span>${esc(cTitle(rid))} · 문제 ${probs.length}개 (번호는 성채 번호 그대로)</span></div>${items}`;
+}
+function drawMons() {
+  if (isCastle(S.rooms[0])) { $('#mons').innerHTML = drawCastle(S.rooms[0]); updSums(); return; }
+  $('#mons').innerHTML = S.rooms.map(rid => {
+    const r = roomById(rid), full = fullRoom(rid);
+    const cs = (full && full.concepts) || [], demos = (full && full.demos) || [];
+    const kOf = new Map(((full && full.problems) || []).map(p => [p.id, (p.k || [])[0]]));
+    const ms = [...r.mons.filter(m => m.sec !== 'soraid'), ...r.mons.filter(m => m.sec === 'soraid')];
+    const steps = cs.map(c => ({c, ms: []})); const rest = {c: null, ms: []};
+    for (const m of ms) {
+      const k = kOf.get(m.items[0]?.id); const st = steps.find(x => x.c.id === k) || steps[steps.length - 1] || rest;
+      st.ms.push(m);
+    }
+    let k = 0;
+    const mon = m => {
+      const on = m.items.filter(i => !S.uncheck.has(i.id)).length;
+      const nm = m.sec === 'soraid' ? '👾 몬스터 무리 (졸개 → 대장, 서술 연습 칸)' : `문제 묶음 ${++k}`;
+      const dm = m.sec !== 'soraid' && demos.find(d => d.mon === m.no);
+      return (dm ? `<div class="exr"><span class="tg" aria-hidden="true">👩‍🏫</span><span class="q"><details><summary><b>예제</b> ${plain(dm.q)}</summary><span class="ans">${plain((dm.a || []).join(' '))}</span></details></span><span class="chip e">선생님 시연</span></div>` : '') +
+        `<div class="mh"><span>${esc(nm)} · ${esc(m.form.replace(/^(소레이드|몬스터 무리)\s*·\s*/, ''))}</span><button type="button" data-mon="${esc(rid)}|${m.no}" data-on="${on === m.items.length ? 1 : 0}">${on === m.items.length ? '묶음 빼기' : '묶음 다 넣기'}</button></div>` +
+        m.items.map(i => { const inn = !S.uncheck.has(i.id);
+          return `<button type="button" class="itb ${inn ? 'in' : 'out'}" data-it="${esc(i.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="q">${i.qh || plain(i.q || '…')}</span>${i.opt ? '<span class="chip e">유제</span>' : ''}${hourOf(i.id) ? `<span class="chip hr${hourOf(i.id) === S.hour ? ' on' : ''}">${hourOf(i.id)}시간째</span>` : ''}${API ? `<span class="pvb" data-pv="${esc(i.id)}" role="button" tabindex="0" title="학생 폰으로 보기" aria-label="학생 폰으로 보기">📱</span>` : ''}</button>`; }).join('');
+    };
+    const head = S.rooms.length > 1 ? `<p class="note"><b>${lessonNo(rid)}차시 · ${esc(r.lesson)}</b></p>` : '';
+    const body = steps.filter(x => x.ms.length || x.c).map((x, i) => `<div class="stp"><div class="sh"><span class="pill">STEP ${i + 1}</span>${esc(x.c.title || '')}</div>` +
+        (x.c.lead || x.c.easy ? `<p class="def">${plain(x.c.lead || x.c.easy)}</p>` : '') + x.ms.map(mon).join('') + '</div>').join('') +
+      (rest.ms.length ? `<div class="stp">${API && !full ? '<p class="note">개념 · 예제를 받는 중…</p>' : ''}${rest.ms.map(mon).join('')}</div>` : '');
+    return head + body;
+  }).join('');
+  updSums();
+}
+
+/* ── 4 파도 ── */
+function drawWave() {
+  setTimeout(updSums);
+  document.querySelectorAll('input[name=wave]').forEach(x => x.checked = x.value === S.wave);
+  const box = $('#wavelist');
+  if (S.wave === 'off') { box.innerHTML = '<p class="note">개념 → 문제 차례대로만 나옵니다.</p>'; return; }
+  if (!S.info) { box.innerHTML = '<p class="note">후보를 찾는 중…</p>'; return; }
+  const c = S.info.cands;
+  if (!c.length) { box.innerHTML = '<p class="note">이 차시 앞에서 배운 단원 문제가 아직 없습니다(학년의 첫 단원 앞부분). 파도 없이 만듭니다.</p>'; return; }
+  const rec = new Set(S.info.rec);
+  const base = (S.info.groups || []).filter(g => !g.wave).length;
+  const posOpts = v => `<option value="">자리: 추천</option>` + Array.from({length: base + 1}, (_, k) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${k === 0 ? '맨 앞' : `문제 칸 ${k} 뒤`}</option>`).join('');
+  const sel = S.wave === 'auto' ? new Map([...rec].map(id => [id, ''])) : S.wpick;
+  const item = x => { const on = sel.has(x.id);
+    return `<div class="it ${on ? 'on' : ''}"><label><input type="checkbox" data-w="${esc(x.id)}" ${on ? 'checked' : ''}><span class="lv">${esc(x.lv)}</span><span>${x.qh || esc((x.q || '…').replace(/\*\*/g, ''))}${rec.has(x.id) ? '<span class="rec">추천</span>' : ''}<br><span class="game">🔓 ${esc(x.open || '')} 배우면 열림 · ${esc(x.unit)} 단원평가 · 약 ${x.min}분</span></span></label>` +
+      (on && S.wave === 'pick' ? `<select data-wpos="${esc(x.id)}" aria-label="자리">${posOpts(sel.get(x.id))}</select>` : '') + '</div>'; };
+  const mid = c.filter(x => x.scope === '중단원'), big = c.filter(x => x.scope === '대단원');
+  box.innerHTML = (S.wave === 'auto' ? `<p class="note">추천 ${rec.size}문제를 문제 칸 사이 고른 자리에 끼웁니다. 바꾸려면 「직접 고르기」.</p>` : '') +
+    `<p class="note">🔓 풀 개념을 다 배운 단원평가 문제만 후보로 보여요 (앞 차시를 배우면 저절로 열림).</p>` + (mid.length ? `<div class="wh">이번 단원 (앞 차시에서 배운 것)</div>` + mid.map(item).join('') : '') +
+    (big.length ? `<div class="wh">앞 단원</div>` + big.map(item).join('') : '');
+}
+async function loadInfo() {
+  if (!py) return;
+  py.globals.set('CMDI', S.rooms.join(','));
+  try { S.info = JSON.parse(await py.runPythonAsync('webapi.lesson_info(CMDI, "/src")')); } catch (e) { S.info = {cands: [], rec: []}; }
+  if (S.wave === 'pick' && !S.wpick.size) S.info.rec.forEach(id => S.wpick.set(id, ''));
+  drawWave();
+  // 12-18 카드 A: 시간 수 기본값 = 다 하는 데 드는 시간(엔진 계산). 선생님이 고르기 전까지만 따라감
+  if (S.hrAuto && S.info.hrs && S.info.hrs !== S.hours) { setHours(S.info.hrs); S.hrAuto = true; }
+  else drawHrs();
+}
+
+/* ── 5 열쇠 ── */
+function drawKeys() {
+  $('#keybox').classList.toggle('on', S.boxes.key);
+  if (!S.boxes.key || isCastle(S.rooms[0])) return;
+  const ids = allRooms().filter(r => !r.castle).map(r => r.id); const i0 = ids.indexOf(S.rooms[0]);
+  const prev = ids.slice(Math.max(0, i0 - 3), i0).reverse();
+  if (API && prev.some(i => !BUN.has(i))) { getBundles(prev).catch(e => setEng(e.message, 0)); }
+  $('#keylist').innerHTML = prev.length ? prev.map(rid => { const r = roomById(rid);
+    return `<p class="note"><b>${esc(r.lesson)}</b></p>` + r.mons.filter(m => m.sec !== 'soraid').flatMap(m => m.items).map(i => `<label><input type="checkbox" data-key="${esc(i.id)}" ${S.keys.has(i.id) ? 'checked' : ''}><span>${esc(i.lv)} ${i.qh || esc((i.q || '…').replace(/\*\*/g, '').slice(0, 70))}</span></label>`).join(''); }).join('')
+    : '<p class="note">학년의 첫 차시라 앞 차시가 없습니다.</p>';
+}
+
+/* ── 명령 만들기 (채팅 명령 버전과 같은 문법) ── */
+function buildCmd() {
+  const w = [];
+  if (isCastle(S.rooms[0])) {
+    const rid = S.rooms[0], ids = roomById(rid).mons.flatMap(m => m.items).map(i => i.id);
+    w.push(rid);
+    if (ids.some(i => S.uncheck.has(i))) { const on = ids.filter(i => !S.uncheck.has(i)); w.push(on.length ? on.join(',') : '몬스터 0'); }
+    w.push({expedition: '원정', quest: '의뢰', free: '자유'}[S.cmode]);
+    if (S.prog) w.push('진도 ' + S.prog);
+    if (S.cmode === 'quest' && S.due) w.push('마감 ' + S.due);
+    if (S.dun !== 'auto') w.push('던전 ' + S.dun);
+    if (S.seed !== 1) w.push('씨앗 ' + S.seed);
+    return w.join(' ');
+  }
+  const rs = S.rooms.slice().sort();
+  w.push(rs.length > 1 ? `${rs[0]}~${rs[rs.length - 1].split('-')[2]}` : rs[0]);
+  const rooms = rs.map(roomById);
+  if (rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id) !== (S.hours === 1 && !isCore(i, m)))))) {
+    const ids = rooms.flatMap(r => r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).map(i => i.id));
+    if (S.level === 'plus') ids.push(...rooms.flatMap(r => r.extra));
+    w.push(ids.length ? ids.join(',') : '몬스터 0');
+  }
+  if (S.hours > 1) w.push(`${S.hours}시간`, `${S.hour}째`, ...(S.frame === 'rush' ? ['몰아'] : []));
+  else w.push('1시간');
+  if (S.hours > 1 && S.hour > 1 && S.done && S.done.length) w.push('이어서', S.done.join(','));
+  if (S.level === 'basic') w.push('🌱 중심');
+  if (S.level === 'plus') w.push('도전 더하기');
+  if (S.wave === 'auto') w.push('파도');
+  else if (S.wave === 'pick' && S.wpick.size) w.push('파도 ' + [...S.wpick].map(([id, at]) => id + (at !== '' ? '@' + at : '')).join(','));
+  for (const [k,, def] of BOXES) { if (k !== 'key' && S.boxes[k] !== def) w.push((S.boxes[k] ? '+' : '-') + BOXWORD[k]); }
+  if (S.boxes.key) w.push(S.keys.size ? '열쇠 ' + [...S.keys].join(',') : '+열쇠');
+  if (S.dun !== 'auto') w.push('던전 ' + S.dun);
+  if (S.seed !== 1) w.push('씨앗 ' + S.seed);
+  return w.join(' ');
+}
+
+
+/* ── 움직임: 학습지가 조립되는 모습 ── */
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
+const ani = (el, k, o) => (RM() || !el?.animate) ? Promise.resolve() : el.animate(k, {duration: 450, easing: EASE, fill: 'none', ...o}).finished.catch(() => {});
+const shadowPaper = () => $('#paperhost').shadowRoot?.querySelector('.paper');
+function snapPaper() {
+  const p = shadowPaper(); if (!p || S.shownTab !== 'worksheet') return null;
+  const pr = p.getBoundingClientRect(), z = parseFloat(p.style.zoom) || 1, m = new Map();
+  p.querySelectorAll('.it[data-id]').forEach(el => { const r = el.getBoundingClientRect(); m.set(el.dataset.id, {top: r.top, y: (r.top - pr.top) / z, h: r.height / z, html: el.outerHTML, n: el.querySelector('.n')?.textContent}); });
+  const ks = [...p.querySelectorAll('.blk[data-k$="-wave"]')].map(b => [...b.querySelectorAll('.it[data-id]')].map(e => e.dataset.id).join());
+  return {m, ks, rooms: S.rooms.join()};
+}
+async function flyFrom(src, el, wave) {
+  if (RM() || !src) return;
+  const b = el.getBoundingClientRect(); if (!b.height) return;
+  const f = document.createElement('div'); f.className = 'ghostfly' + (wave ? ' wv' : ''); f.textContent = src.text;
+  document.body.appendChild(f);
+  const a = src.rect; f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; f.style.width = Math.min(320, a.width) + 'px';
+  const dx = b.left - a.left, dy = b.top - a.top;
+  el.style.visibility = 'hidden';
+  await ani(f, [{transform: 'translate(0,0) rotate(0)', opacity: 1}, {transform: `translate(${dx * .55}px,${dy * .5 - 70}px) rotate(-3deg) scale(1.04)`, offset: .5}, {transform: `translate(${dx}px,${dy}px) scale(.94)`, opacity: .9}], {duration: 700, easing: 'cubic-bezier(.5,0,.3,1)'});
+  f.remove(); el.style.visibility = '';
+  ani(el, [{transform: 'scale(1.03)', background: '#fff1e9'}, {transform: 'none', background: 'transparent'}], {duration: 900});
+}
+function fxPaper(prev) {
+  const p = shadowPaper(); if (!p || RM()) return;
+  const lesson = !prev || prev.rooms !== S.rooms.join() || S.fx === 'lesson';
+  S.fx = null;
+  if (lesson) {
+    ani(p, [{transform: 'translateY(50px) rotateX(14deg)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 600});
+    [...p.querySelectorAll('.blk')].slice(0, 14).forEach((b, i) => ani(b, [{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {delay: 140 + i * 70, duration: 420, fill: 'backwards'}));
+    S.stampNext = true; return;
+  }
+  const z = parseFloat(p.style.zoom) || 1;
+  const now = new Map();
+  p.querySelectorAll('.it[data-id]').forEach(el => now.set(el.dataset.id, el));
+  const src = S.src; S.src = null;
+  // 바뀐 곳이 미리보기 밖이면 그 자리로 먼저 옮겨 보여 줌
+  const nw = [...p.querySelectorAll('.blk[data-k$="-wave"]')].find(b => !prev.ks.includes([...b.querySelectorAll('.it[data-id]')].map(e => e.dataset.id).join()));
+  const focus = (src && now.get(src.id)) || nw || [...now.entries()].find(([id]) => !prev.m.has(id))?.[1];
+  if (focus) {
+    const v = $('#view'), vr = v.getBoundingClientRect(), fr = focus.getBoundingClientRect();
+    if (fr.top < vr.top + 20 || fr.bottom > vr.bottom - 20) v.scrollTop += fr.top - vr.top - vr.height * .35;
+  }
+  const pr = p.getBoundingClientRect();
+  for (const [id, el] of now) {
+    const o = prev.m.get(id);
+    if (o) {
+      const dy = o.y - (el.getBoundingClientRect().top - pr.top) / z;
+      if (Math.abs(dy) > 2) ani(el, [{transform: `translateY(${dy}px)`}, {transform: 'none'}], {duration: 480});
+      const n = el.querySelector('.n');
+      if (n && o.n !== n.textContent) ani(n, [{transform: 'scale(1.7)', color: '#ff6b2c'}, {transform: 'none'}], {duration: 520});
+    } else if (src && src.id === id && !matchMedia('(max-width:900px)').matches) flyFrom(src, el, src.wave);
+    else if (src && src.id === id) { ani(el, [{background: '#fff1e9', transform: 'scale(1.04)'}, {background: 'transparent', transform: 'none'}], {duration: 1100}); dockPing(`학습지에 넣었어요 · ${el.querySelector('.n')?.textContent || ''}`); }
+    else ani(el, [{opacity: 0, transform: 'scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 420});
+  }
+  // 빠진 문제: 제자리에서 접히며 사라짐
+  for (const [id, o] of prev.m) {
+    if (now.has(id)) continue;
+    const g = document.createElement('div'); g.innerHTML = o.html; const ge = g.firstElementChild;
+    ge.style.cssText = `position:absolute;left:12mm;right:12mm;top:${o.y}px;margin:0;pointer-events:none;background:#fff;z-index:2`;
+    p.style.position = 'relative'; p.appendChild(ge);
+    ani(ge, [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateX(-24px) scale(.96)'}], {duration: 420}).then(() => ge.remove());
+  }
+  // 새로 끼운 파도 칸: 물결이 지나가고 둘레가 퍼짐
+  p.querySelectorAll('.blk[data-k$="-wave"]').forEach(b => {
+    const key = [...b.querySelectorAll('.it[data-id]')].map(e => e.dataset.id).join();
+    if (prev.ks.includes(key)) return;
+    const sw = document.createElement('div');
+    sw.style.cssText = `position:absolute;left:0;right:0;top:${(b.getBoundingClientRect().top - pr.top) / z}px;height:${b.offsetHeight}px;background:linear-gradient(90deg,transparent,rgba(31,111,178,.28) 45%,rgba(31,111,178,.38) 50%,transparent);pointer-events:none;z-index:2`;
+    p.style.position = 'relative'; p.style.overflow = 'hidden'; p.appendChild(sw);
+    ani(sw, [{transform: 'translateX(-100%)'}, {transform: 'translateX(100%)'}], {duration: 950, easing: 'ease-in-out'}).then(() => sw.remove());
+    ani(b, [{boxShadow: '0 0 0 0 rgba(31,111,178,.55)'}, {boxShadow: '0 0 0 14px rgba(31,111,178,0)'}], {duration: 900, delay: 400, iterations: 2});
+  });
+}
+function dockPing(t) {
+  const d = $('#docktxt'); if (!d) return; const was = d.textContent; d.textContent = '✚ ' + t;
+  ani($('#dock'), [{transform: 'translateY(0)'}, {transform: 'translateY(-6px)'}, {transform: 'none'}], {duration: 380});
+  clearTimeout(S.dockT); S.dockT = setTimeout(() => { if (d.textContent.startsWith('✚')) d.textContent = was; }, 2200);
+}
+function fxStamp(r) {
+  const st = $('#stamp'), n = k => r.findings.filter(f => f.level === k).length;
+  const key = r.status + n('⛔') + n('⚠');
+  if (!S.stampNext && key === S.lastStamp) return;
+  S.stampNext = false; S.lastStamp = key;
+  st.className = r.status === 'done' ? '' : r.status === 'need_ok' ? 'warn' : 'bad';
+  st.textContent = r.status === 'done' ? '✔ 검사 통과' : r.status === 'need_ok' ? `⚠ 살펴볼 곳 ${n('⚠')}` : `⛔ 고칠 곳 ${n('⛔')}`;
+  st.style.opacity = 1;
+  if (RM()) return;
+  ani(st, [{transform: 'rotate(-10deg) scale(2.2)', opacity: 0}, {transform: 'rotate(-10deg) scale(.92)', opacity: 1, offset: .7}, {transform: 'rotate(-10deg) scale(1)', opacity: 1}], {duration: 420, delay: 350, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'backwards'})
+    .then(() => ani(shadowPaper(), [{transform: 'translateY(0)'}, {transform: 'translateY(3px)'}, {transform: 'none'}], {duration: 200}));
+}
+async function printFx(label, btn) {
+  if (RM()) return;
+  const v = $('#view').getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const s = document.createElement('div'); s.className = 'psheet'; s.innerHTML = `${esc(label)}<i style="width:90%"></i><i style="width:70%"></i><i style="width:80%"></i><i style="width:55%"></i>`;
+  document.body.appendChild(s);
+  const x0 = v.left + v.width / 2 - 60, y0 = Math.max(8, v.top + 10);
+  s.style.left = x0 + 'px'; s.style.top = y0 + 'px';
+  await ani(s, [{transform: 'translateY(-120px) scaleY(.1)', transformOrigin: '50% 0'}, {transform: 'none', transformOrigin: '50% 0'}], {duration: 480, easing: 'cubic-bezier(.2,.9,.3,1.15)'});
+  await ani(s, [{transform: 'none', opacity: 1}, {transform: `translate(${b.left + b.width / 2 - x0 - 60}px,${b.top - y0 - 40}px) scale(.25) rotate(8deg)`, opacity: .2}], {duration: 520, easing: 'cubic-bezier(.5,0,.6,1)'});
+  s.remove();
+  ani(btn, [{transform: 'scale(1)'}, {transform: 'scale(1.06)'}, {transform: 'none'}], {duration: 300});
+}
+function countTo(el, to, suf) {
+  const from = parseFloat(el.dataset.v || to); el.dataset.v = to;
+  if (RM() || from === to) { el.textContent = to + suf; return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / 500); el.textContent = (Math.round((from + (to - from) * (1 - (1 - k) ** 3)) * 2) / 2) + suf; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+/* 단계 접기 · 요약 */
+function fold(id, open) { const sec = $('#' + id); sec.classList.toggle('closed', !open); sec.querySelector('.fh').setAttribute('aria-expanded', open); }
+function updSums() {
+  if (S.rooms.length) {
+    const its = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => !S.uncheck.has(i.id));
+    const op = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => S.uncheck.has(i.id)).length;
+    $('#pickn').textContent = `${its.length}문제 · 모두 다 같이` + (op ? ` · ${op}문제 더 넣을 수 있음` : '');
+  }
+  $('#sum4').textContent = S.wave === 'off' ? '넣지 않음' : S.wave === 'auto' ? `추천대로 ${S.info ? S.info.rec.length + '문제' : ''}` : `직접 ${S.wpick.size}문제`;
+  const on = BOXES.filter(([k]) => S.boxes[k]).map(([, t]) => t.split(' ')[0]).join(' ');
+  $('#sum5').textContent = on;
+}
+
+/* ── 처음 오는 선생님 안내 ── */
+const G = {picked: false, got: false};
+function guide() {
+  let now, next, target = null;
+  if (!py) { now = '조립기를 준비하는 중이에요'; next = '처음 한 번만 10~30초 걸려요. 그동안 학년 · 단원을 골라 두셔도 돼요.'; }
+  else if (!S.res) { now = '학습지를 만드는 중이에요'; next = '곧 가운데(폰은 아래)에 학습지, 오른쪽에 던전이 나와요.'; }
+  else if (G.got) { now = '받았어요 ✔'; next = '받은 파일을 열고 인쇄(Ctrl+P) → 「PDF 로 저장」. 다음: 위 「▶ 수업에 넣기」로 앱 수업에도 넣어 보세요.'; target = S.gotApp ? null : '#toapp'; }
+  else if (S.res.status === 'blocked' || S.res.status === 'failed') { now = '⛔ 고칠 곳이 있어요'; next = '아래 🔎 자동 검사에서 무엇이 걸렸는지 보고, 문제를 빼거나 다른 차시를 골라 보세요.'; target = '#st6'; }
+  else if (S.res.status === 'need_ok' && !S.okWarn) { now = '⚠ 살펴볼 곳이 있어요'; next = '아래 🔎 자동 검사를 읽고 「살펴봤어요」를 누르면 받을 수 있어요.'; target = '#st6'; }
+  else if (pubOn() && !curPub()) { now = '우리 학교 교과서를 골라 주세요'; next = '📚 차시 고르기에서 출판사 단추를 누르면 그 교과서 차례대로 차시가 나와요.'; target = '#publist'; }
+  else if (G.back && !G.moved) { now = '지난번 다음 차시를 열어 두었어요'; next = '맞으면 그대로 위 「▶ 수업에 넣기」나 「인쇄용 학습지 받기」, 아니면 📚 차시를 눌러 바꾸세요.'; target = '#toapp'; }
+  else if (!G.picked) { now = '지금은 예시 학습지예요'; next = '📚 학년 · 단원 · 차시를 내 수업에 맞게 누르세요.'; target = '#books'; }
+  else { now = '학습지가 나왔어요 ✔ 검사 통과'; next = '문제를 누르면 넣고 빠지고, 학습지 · 던전이 바로 바뀌어요. 다 되면 위 「▶ 수업에 넣기」.'; target = '#toapp'; }
+  $('#gnow').textContent = now; $('#gnext').textContent = next;
+  if (target !== G.target) { G.target = target; document.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse')); const t = target && $(target); if (t) { void t.offsetWidth; t.classList.add('pulse'); } }
+}
+function welcome(show, mode) {
+  if (show && mode === 'deep') {
+    // 홈에서 차시를 골라 온 경우: 차시 확인 → 학습지 받기 → 인쇄 · 앱 팩
+    const r = roomById(S.rooms[0]);
+    $('#wt').textContent = '고른 차시 학습지가 벌써 준비돼요';
+    $('.wsteps').innerHTML = `<li><b>차시 확인</b><span>${esc(S.book.grade + ' ' + S.book.subject)} · ${esc(S.unit.unit)} · ${lessonNo(r.id)}차시 「${esc(r.lesson)}」가 맞는지 보세요. 다르면 📚 차시 고르기에서 바꿔요.</span></li><li><b>학습지 받기</b><span>문제는 추천대로 골라 두었어요. 검사 도장이 찍히면 「인쇄용 학습지 받기」.</span></li><li><b>수업에 넣기</b><span>위 「▶ 수업에 넣기」로 앱 수업에 넣어요.</span></li>`;
+    $('#wnote').textContent = '문제를 바꾸고 싶으면 왼쪽 교과서 칸에서 누르면 돼요. 안 건드려도 됩니다.';
+    $('#wgo').textContent = '차시 확인하러 가기'; $('#wlook').textContent = '학습지부터 보기';
+  }
+  $('#welcome').hidden = !show;
+  if (show) setTimeout(() => $('#wgo').focus(), 50);
+  else try { localStorage.setItem('chasipack-welcomed', '1'); } catch (e) {}
+}
+/* ── 바뀔 때마다 바로 다시 조립 ── */
+let tmr = null, running = false, again = false;
+function hourOf(id) {   // 수업 짜기: 이 문제가 몇 시간째에 들어갔는지(조립 결과에서)
+  const pl = S.hours > 1 && S.res && S.res.map && S.res.map.hours;
+  if (!pl) return 0;
+  const k = pl.plan.findIndex(x => (x.ids || []).includes(id));
+  return k < 0 ? 0 : k + 1;
+}
+const isCore = (i, m) => m.sec !== 'soraid' && !i.opt && m.items.find(x => !x.opt) === i;   // 몬스터마다 첫 문제(엔진 core_ids 와 같은 규칙)
+function hrDefault() {   // 1시간이면 핵심(core) 아닌 문제를 빼 두고, 여러 시간이면 모두 넣음
+  S.uncheck.clear();
+  if (S.hours === 1 && !isCastle(S.rooms[0])) S.rooms.forEach(id => (roomById(id)?.mons || []).forEach(m => m.items.forEach(i => { if (!isCore(i, m)) S.uncheck.add(i.id); })));
+}
+function setHours(n) {   // 시간 수 바꾸기: 1시간 ↔ 여러 시간이면 기본 문제 · 파도도 바뀜
+  const was = S.hours; S.hours = n; S.hour = Math.min(S.hour, n); S.hrAuto = false;
+  if ((was === 1) !== (n === 1)) {
+    hrDefault();
+    if (n === 1 && S.wave === 'auto') { S.wave = 'off'; S.waveOff1 = true; drawWave(); }
+    else if (n > 1 && S.waveOff1) { S.wave = 'auto'; S.waveOff1 = false; drawWave(); }
+  }
+  drawHrs(); drawMons(); S.cmdEdited = false; changed();
+}
+function drawHrs() {
+  const rec = S.rooms.length && !isCastle(S.rooms[0]) ? (S.info?.hrs || Math.max(1, ...S.rooms.map(id => roomById(id)?.hrs || 2))) : 0;
+  document.querySelectorAll('#hrn button').forEach(b => b.classList.toggle('hrec', +b.dataset.h === rec));
+  $('#hr1').hidden = S.hours !== 1;
+  document.querySelectorAll('#hrn button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === S.hours));
+  document.querySelectorAll('#hrfr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fr === S.frame));
+  $('#hrmore').hidden = S.hours === 1;
+  $('#hrat').innerHTML = Array.from({length: S.hours}, (_, k) => `<button data-hat="${k + 1}" aria-pressed="${k + 1 === S.hour}">${k + 1}시간째${k + 1 === S.hours ? '<small>👑 형성평가</small>' : '<small>🚪 확인의 문으로 끝</small>'}</button>`).join('');
+  const pl = S.res && S.res.map && S.res.map.hours;
+  $('#hrplan').textContent = pl ? pl.plan.map((x, k) => `${k + 1}시간째: ${x.done ? '수업함 · ' : ''}${(x.concepts || []).length ? x.concepts.join(' · ') + ' · ' : ''}몬스터 ${x.monsters}`).join('  /  ') : '';
+}
+function changed(roomsChanged) {
+  G.got = false;
+  if (!S.cmdEdited) $('#cmd').value = buildCmd();
+  S.okWarn = false;
+  if (roomsChanged) S.needInfo = true;
+  $('#view').classList.add('stale'); $('#busy').classList.add('on');
+  clearTimeout(tmr); tmr = setTimeout(runNow, 250);
+}
+async function runNow() {
+  if (running) { again = true; return; }
+  running = true;
+  try {
+    await engReady;
+    if (API) await useRooms(S.rooms); else await loadBookData(S.book);
+    if (S.needInfo) { S.needInfo = false; await loadInfo(); if (!S.cmdEdited) $('#cmd').value = buildCmd(); }
+    const cmd = $('#cmd').value.trim();
+    if (API) await useRooms([...S.rooms, ...cmdRooms(cmd)]);
+    py.globals.set('CMD', cmd); py.globals.set('HIST', JSON.stringify(hist));
+    const out = await py.runPythonAsync('webapi.run(CMD, "/src", HIST)');
+    S.res = JSON.parse(out); S.res.cmd = cmd;
+  } catch (e) { S.res = {status: 'failed', findings: [{level: '⛔', code: 'ERR', msg: String(e.message || e).slice(-600)}], report: ''}; }
+  running = false;
+  if (again) { again = false; return runNow(); }
+  $('#busy').classList.remove('on'); $('#view').classList.remove('stale');
+  drawResult();
+}
+
+const HEAD = {done:'✅ 완성 · 검사 통과', need_ok:'⚠ 살펴볼 곳이 있어요', blocked:'⛔ 고칠 곳이 있어 받을 수 없어요', failed:'⛔ 검사에서 걸렸어요'};
+function drawResult() {
+  const r = S.res, st = $('#status'); st.className = r.status;
+  const cnt = l => r.findings.filter(f => f.level === l).length;
+  let h = `<h3>${esc(HEAD[r.status] || r.status)}</h3>`;
+  if (r.summary) {
+    const s = r.summary, pct = Math.min(100, s.est / s.minutes * 100);
+    const rr = (r.rooms && r.rooms.length && r.rooms.every(x => roomById(x))) ? r.rooms : S.rooms;
+    h += `<div class="meta"><span><b>${isCastle(rr[0]) ? esc(cTitle(rr[0]) + ' · ' + CMODE[S.cmode][1]) : esc(rr.map(x => lessonNo(x) + '차시').join(' + ')) + ' · ' + esc(rr.map(x => roomById(x).lesson).join(' + '))}</b></span><span>⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</span></div>` +
+      `<div class="time" aria-label="예상 시간"><i class="${s.est > s.target ? 'over' : ''}" style="width:${pct}%"></i><u style="left:${s.target / s.minutes * 100}%"></u></div>` +
+      `<div class="meta"><span>예상 ${s.est}분 · 권장 ${s.target}분(주황 선) · 수업 ${s.minutes}분</span></div>`;
+    $('#docktxt').textContent = `${HEAD[r.status] ? HEAD[r.status].split(' ')[0] : ''} 예상 ${s.est}분 · ⛔${cnt('⛔')} ⚠${cnt('⚠')}`;
+  } else h += `<div class="meta">⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}</div>`;
+  st.innerHTML = h;
+  // 6 자동 검사
+  const imp = r.findings.filter(f => f.level !== 'ℹ');
+  $('#checks').innerHTML = imp.length ? imp.map(f => `<div class="row"><b>${esc(f.level)}</b><span>${esc(f.msg)}</span></div>`).join('') +
+      (r.status === 'need_ok' ? `<label class="row" style="cursor:pointer"><input type="checkbox" id="okwarn" ${S.okWarn ? 'checked' : ''}><span>살펴봤어요 · 이대로 받을게요</span></label>` : '')
+    : '<div class="row"><b>✅</b><span>막는 문제 · 살펴볼 곳 없음</span></div>';
+  updDl();
+  const bad = cnt('⛔') + cnt('⚠');
+  $('#sum6').textContent = bad ? `⛔ ${cnt('⛔')} · ⚠ ${cnt('⚠')}` : '✅ 모두 통과';
+  fold('st6', !!bad); updSums();
+  const tabs = [['worksheet','학습지'],['answers','정답'],['teacher','교사용'],['find',`검사 ${r.findings.length}`],['app','앱 팩']].filter(([k]) => k === 'find' || r[k]);
+  if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
+  $('#tabs').innerHTML = tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === S.tab}">${esc(t)}</button>`).join('');
+  drawView();
+  fxStamp(r); guide(); drawDun(); drawHrs(); if (S.hours > 1) drawMons(); toast(); crumb(); pnResult();
+  const em = $('#status .meta:last-of-type span'); if (em && r.summary) { em.innerHTML = '예상 <b id="estn"></b> · 권장 ' + r.summary.target + '분(주황 선) · 수업 ' + r.summary.minutes + '분'; const e = $('#estn'); e.dataset.v = S.lastEst ?? r.summary.est; countTo(e, r.summary.est, '분'); S.lastEst = r.summary.est; }
+}
+/* ── 3 던전 칸: 학습지와 같은 조립 결과(res.map)에서 그림 ── */
+function drawDun() {
+  const r = S.res, m = r && r.map;
+  if (!m) { $('#dmap').innerHTML = `<p class="note" style="color:#cfc8dc">${r && r.status === 'failed' ? '조립하지 못해 던전을 그릴 수 없어요.' : '차시를 고르면 몬스터 · 보스 · 문이 여기에 나와요.'}</p>`; return; }
+  const hot = S.lastT && S.lastT.on ? S.lastT.id : null;
+  $('#dname').textContent = m.castle ? `🏰 ${m.castle.name} · ${cTitle(S.rooms[0]).replace(/^🏰\s*/, '')}` : `${m.name} · ${S.rooms.map(x => x.split('-')[2] + '방').join(' + ')}`;
+  $('#dtime').textContent = m.castle && m.castle.mode !== 'expedition' ? `⏱ 약 ${m.est}분 (수업 밖)` : `⏱ 예상 ${m.est} / ${m.minutes}분`;
+  const bar = $('#dbar'); bar.style.width = Math.min(100, m.est / m.minutes * 100) + '%'; bar.classList.toggle('over', m.est > m.target);
+  const img = (g, alt) => g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" style="${g.hue ? `filter:hue-rotate(${g.hue}deg)` : ''}">` : `<span class="ic">${alt}</span>`;
+  const node = (cls, ic, t, sub, right, ids) => `<${ids ? 'button type="button"' : 'div'} class="node ${cls}" ${ids ? `data-go="${esc(ids[0])}"` : ''}>${ic}<span>${t}<small>${sub}</small></span>${right ? `<span class="r">${right}</span>` : ''}</${ids ? 'button' : 'div'}>`;
+  const mon = g => node((g.ids.includes(hot) ? 'new ' : ''), img(g, '👾'),
+    `${esc(g.name)}${g.wave ? '<span class="wv">🌊 파도</span>' : ''}`, `${esc(g.label)} · ${esc(g.form.replace(/^🌊 파도 · /, '지난 단원 · '))}`, `문제 ${g.ids.length}${g.ids.includes(hot) ? ' ＋' : ''}`, g.ids);
+  let h = '';
+  if (m.castle) {   // 🏰 성채: 누가 가는가 → 방(문항 하나씩) → 👑 되돌아보기
+    const c = m.castle;
+    const who = {expedition: ['🧑‍🤝‍🧑', '원정대 = 반 전체', 'TV 에 방이 하나씩 열리고, 폰마다 같은 문제 · 반 콤보'],
+      quest: ['📜', '의뢰 게시판에 붙음', `혼자 또는 3~4명 파티가 받아 감${c.due ? ' · 마감 ' + c.due : ''} · 다 깨면 의뢰 완료 도장`],
+      free: ['🗺', '성채 문만 열어 둠', '알림 없이 지도에 🏰 표시 · 가고 싶은 용사만 · 기록은 선생님 폰에만']}[c.mode];
+    h += node('party', `<span class="ic">${who[0]}</span>`, `<b>${who[1]}</b>`, who[2], '');
+    h += m.groups.map(g => node((g.ids.includes(hot) ? 'new ' : '') + (g.locked ? 'up lockn' : ''), img(g, '👾'), `${esc(g.name)}${g.locked ? ' 🔒' : ''}`,
+      `${esc(g.label)}${g.locked ? ` · ${g.open_no}방 배운 뒤 열림` : ''}`, `문제 1${g.ids.includes(hot) ? ' ＋' : ''}`, g.ids)).join('');
+    h += node('boss', img({img: m.boss.img}, '👑'), '👑 성채 보스 · 되돌아보기', '틀렸던 생각 하나 → 왜 틀렸는지 한 문장', '');
+    const nl = m.groups.filter(g => g.locked).length;
+    h += `<p class="zl">🔓 배운 차시 기준 해금 그대로: ${m.groups.length - nl}방 열림${nl ? ` · ${nl}방 🔒 (배우면 학생 앱에서 저절로 열림)` : ''}</p><p class="zl">💎 보상은 처음 깰 때만 · 다시 만난 문제는 숫자가 바뀌어 나와요.</p>`;
+    $('#dmap').innerHTML = h;
+    $('.dfoot').textContent = '성채 규칙: ' + (c.rule || '방 하나 = 문제 하나');
+    return;
+  }
+  $('.dfoot').textContent = '교과서 순서 그대로: 개념 → 👩‍🏫 예제 → 몬스터, 끝은 👑 형성평가. 인쇄 학습지는 모두 다 같이 풀어요. 칸을 누르면 학습지의 그 자리로 가요.';
+  if (m.hours) h += `<p class="zl">⏱ ${m.hours.n}시간 중 ${m.hours.at}시간째 · ${m.hours.at < m.hours.n ? '끝은 🚪 확인의 문, 👑 형성평가는 마지막 시간' : '오늘이 마지막 시간 · 👑 형성평가로 끝'}</p>`;
+  if (m.recall) h += node('', '<span class="ic">🔁</span>', '입구 · 지난 차시 확인', esc(m.prev.split(' — ')[0]), '');
+  if (m.keys) h += node('', '<span class="ic">🔑</span>', `입장 열쇠 ${m.keys}`, '앞 차시 문제로 문 열기', '');
+  // 12-17: 학습지와 같은 교과서 순서(flow) — 개념(+OX) → 👩‍🏫 예제 → 몬스터 … → 👑 형성평가
+  for (const f of (m.flow || m.groups.map((g, i) => ({t: 'mon', i})))) {
+    if (f.t === 'concept') h += node('', '<span class="ic">📘</span>', `STEP ${f.step} · ${esc(f.title.split(' — ')[0])}`, `개념 설명${f.checks ? ` · ✅ OX 점검 ${f.checks}` : ''}`, '');
+    else if (f.t === 'demo') h += node('demo', '<span class="ic">👩‍🏫</span>', '예제 · 선생님 시연', plain(f.q).slice(0, 60), '');
+    else h += mon(m.groups[f.i]);
+  }
+  if (m.gate) h += node('', '<span class="ic">🚪</span>', '확인의 문', `이 시간 문제 ${m.gate}개 · 숫자만 바꿔 한 번 더`, '');
+  if (m.boss.hp || m.boss.more) h += node('boss', img({img: m.boss.img}, '👑'), `👑 ${esc(m.boss.name)}`, '형성평가 · 오늘 차시 맨 끝' + (m.boss.more ? ` · 보너스 ${m.boss.more}` : ''), '❤'.repeat(Math.min(6, m.boss.hp)), m.boss.ids);
+  $('#dmap').innerHTML = h;
+  const n = $('#dmap .node.new'); if (n && !RM()) { n.scrollIntoView({block: 'nearest', behavior: 'smooth'}); ani(n, [{transform: 'scale(1.04)'}, {transform: 'none'}], {duration: 600}); }
+}
+function goPaper(id) {
+  if (S.tab !== 'worksheet') { S.tab = 'worksheet'; drawView(); }
+  const el = shadowPaper()?.querySelector(`.it[data-id="${CSS.escape(id)}"]`); if (!el) return;
+  const v = $('#view'), vr = v.getBoundingClientRect(), fr = el.getBoundingClientRect();
+  v.scrollTo({top: v.scrollTop + fr.top - vr.top - vr.height * .3, behavior: RM() ? 'auto' : 'smooth'});
+  if (matchMedia('(max-width:1279px)').matches) $('#out').scrollIntoView({behavior: RM() ? 'auto' : 'smooth'});
+  ani(el, [{background: '#fff1e9', boxShadow: '0 0 0 3px #ff6b2c'}, {background: 'transparent', boxShadow: '0 0 0 0 transparent'}], {duration: 1400, delay: 250});
+}
+/* 넣고 빼면 학습지 위에 한 줄 알림 */
+function toast() {
+  const t = S.lastT; S.lastT = null; if (!t || !S.res || !S.res.map) return;
+  const g = S.res.map.groups.find(x => x.ids.includes(t.id));
+  const el = shadowPaper()?.querySelector(`.it[data-id="${CSS.escape(t.id)}"]`);
+  const where = g ? '본문' : '';
+  const sub = (el?.querySelector('.n')?.textContent || '').trim(), nm = /몬스터/.test(sub) ? sub : `${g?.label || '문제'} ${sub}`.trim();
+  const msg = t.on ? `＋ ${nm} 들어감${where ? ' · ' + where : ''}` : '－ 학습지에서 뺐어요';
+  const box = $('#toast'); box.innerHTML = `<span>${esc(msg)}</span>`;
+  requestAnimationFrame(() => box.firstChild.classList.add('on'));
+  clearTimeout(S.toastT); S.toastT = setTimeout(() => box.firstChild?.classList.remove('on'), 2200);
+}
+function crumb() {
+  if (!S.book || !S.rooms.length) return;
+  const r = roomById(S.rooms[0]); const pb = pubOn() && curPub();
+  const hit = pb && pb.units.flatMap(u => u.lessons.map(l => [u, l])).find(([, l]) => l.ours.includes(S.rooms[0]));
+  $('#crumb').innerHTML = `${esc(S.book.grade + ' ' + S.book.subject)} › ${esc(S.unit.unit)} › <b>${isCastle(r.id) ? esc(cTitle(r.id)) : esc(S.rooms.map(x => lessonNo(x) + '차시').join(' + ')) + ' · ' + esc(S.rooms.map(x => roomById(x).lesson).join(' + '))}</b>` +
+    (hit ? ` <span style="color:var(--mute)">(${esc(pb.name)} ${esc(hit[1].name)}${hit[1].page ? ' · p.' + hit[1].page : ''})</span>` : '');
+  $('#sum1').textContent = `${S.book.grade} · ${isCastle(r.id) ? cTitle(r.id).split(' · ')[0] : lessonNo(r.id) + '차시'}`;
+  const cm = isCastle(r.id) && CMODE[S.cmode];
+  $('#toapp').firstChild.textContent = cm ? cm[5] : '▶ 수업에 넣기';
+  if (cm || !AU.user) $('#toappsub').textContent = cm ? (AU.user ? cm[6] : '앱 연결 준비 중 · 지금은 앱 팩 파일로') : '앱 연결 준비 중 · 지금은 앱 팩 파일로';
+  $('#dlws').textContent = `📄 인쇄용 ${cm ? cm[4] : '학습지'} 받기`;
+}
+function updDl() {
+  const r = S.res; const ok = r && r.worksheet && (r.status === 'done' || (r.status === 'need_ok' && S.okWarn));
+  ['#dlws','#dlan','#dlte','#dlapp','#dlpdf','#toapp'].forEach(s => $(s).disabled = !ok);
+  if (!ok && r && !r.map) drawDun();
+}
+function drawView() {
+  const r = S.res; if (!r) return;
+  $('#empty').style.display = 'none';
+  const host = $('#paperhost');
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+  const y = $('#view').scrollTop;
+  if (S.tab === 'find') {
+    const rows = ['⛔','⚠','ℹ'].flatMap(l => r.findings.filter(f => f.level === l));
+    host.innerHTML = `<div id="find"><table><thead><tr><th></th><th>내용</th></tr></thead><tbody>` + rows.map(f => `<tr><td>${esc(f.level)}</td><td>${esc(f.msg)}</td></tr>`).join('') + '</tbody></table></div>';
+    return;
+  }
+  if (S.tab === 'app') { host.innerHTML = '<pre id="apptxt"></pre>'; $('#apptxt').textContent = r.app; return; }
+  const prev = S.tab === 'worksheet' ? snapPaper() : null;
+  const doc = new DOMParser().parseFromString(r[S.tab], 'text/html');
+  const css = [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n').replace(/@page\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '').replace(/\bbody\s*\{/g, '.paper{');
+  host.innerHTML = '';
+  const sh = host.shadowRoot || host.attachShadow({mode: 'open'});
+  sh.innerHTML = `<style>${css}\n.paper{font-family:Pretendard,CPMath,CPMathK,'Noto Color Emoji','Segoe UI Emoji',sans-serif;background:#fff;color:#1c1c1e;width:210mm;padding:11mm 12mm 13mm;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.25)}</style><div class="paper"></div>`;
+  const paper = sh.querySelector('.paper');
+  for (const n of [...doc.body.childNodes]) paper.appendChild(document.importNode(n, true));
+  const fit = () => { const w = $('#view').clientWidth - 24; const pw = paper.offsetWidth || 794; paper.style.zoom = Math.min(1, w / pw); };
+  fit(); window.removeEventListener('resize', S.fit || fit); S.fit = fit; window.addEventListener('resize', fit);
+  $('#view').scrollTop = y;
+  if (S.tab === 'worksheet') { if (S.shownTab === 'worksheet') fxPaper(prev); else S.stampNext = true; }
+  S.shownTab = S.tab;
+}
+
+/* ── 7 받기 ── */
+async function inlineSprites(html) {
+  const urls = [...new Set([...html.matchAll(/src="(sprites\/[^"]+)"/g)].map(m => m[1]))];
+  for (const u of urls) {
+    const b = await (await fetch(u)).blob();
+    const d = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+    html = html.split(`src="${u}"`).join(`src="${d}"`);
+  }
+  return html.replace('</head>', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css"></head>');
+}
+const SITE = !window.claude && window.top === window;   // 정식 웹페이지(아티팩트 밖)
+if (SITE) $('#dlpdf').hidden = false;
+/* 앱 「차시 관리」로 바로 넣기: 앱에 로그인돼 있으면 파일 없이 서버로 보냄, 아니면 파일 받기(예비).
+   API 는 앱 쪽과 맞춘 꼴(GET /api/me · POST /api/lesson-packs). 응답이 없으면 단추를 숨긴 채 둠. */
+const APP = '__APP_ORIGIN__';   // build_web.py 가 저장소 밖 설정(차시팩/사이트설정/site.json)에서 채움
+const AU = {user: null};
+async function appFetch(path, opt = {}) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
+  try { return await fetch(APP + path, {credentials: 'include', signal: c.signal, ...opt}); } finally { clearTimeout(t); }
+}
+async function appCheck() {
+  if (!SITE || !/^https:/.test(APP)) { $('#toappsub').textContent = '앱 연결 준비 중 · 지금은 앱 팩 파일로'; return; }
+  try { const r = await appFetch('/api/me'); if (r.ok) { const j = await r.json(); AU.user = j && j.teacher ? j : null; } } catch (e) { AU.user = null; }
+  $('#toappsub').textContent = AU.user ? '파일 없이 바로 · 앱 「차시 관리」에' : '앱 연결 준비 중 · 지금은 앱 팩 파일로';
+  if (AU.user) $('#dlapp').textContent = '앱 팩 파일로 받기 (예비)';
+}
+async function toApp(btn) {
+  const body = JSON.stringify({pack: JSON.parse(S.res.app), source: 'make', rooms: S.rooms});
+  try {
+    const r = await appFetch('/api/lesson-packs', {method: 'POST', headers: {'content-type': 'application/json'}, body});
+    if (r.status === 400) { const j = await r.json().catch(() => ({})); throw new Error('앱 검사: ' + (j.issues || []).filter(x => x.lvl === '⛔').map(x => x.msg).slice(0, 2).join(' / ')); }
+    if (r.status === 401) { AU.user = null; appCheck(); throw new Error('앱 로그인이 풀렸어요'); }
+    if (r.status === 413) throw new Error('팩이 2MB 를 넘어요');
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json().catch(() => ({}));
+    G.got = true; S.gotApp = true; saveHist();
+    let n = $('#dlnote'); if (!n) { n = document.createElement('p'); n.id = 'dlnote'; n.className = 'note'; $('.dl').after(n); }
+    fold('st7', true); n.innerHTML = '✔ 앱 「차시 관리」에 들어갔어요' + (j.version ? ` (판 ${esc(j.version)})` : '') + (j.url ? ` · <a href="${esc(j.url)}" target="_blank" rel="noopener">앱에서 열기</a>` : '');
+  } catch (e) { note('앱에 넣지 못했어요(' + e.message + '). 「앱 팩 파일로 받기」로 받아 앱 「팩 올리기」에 넣어 주세요.'); }
+}
+appCheck();
+const FONTCSS = ['Regular',400,'Bold',700,'ExtraBold',800].reduce((a, x, i, l) => i % 2 ? a : a + `@font-face{font-family:'PretendardCP';src:url(${new URL('fonts/Pretendard-' + x + '.woff2', location.href)}) format('woff2');font-weight:${l[i + 1]}}`, '') +
+  ['CPMath', 'CPMathK'].map(f => `@font-face{font-family:'${f}';src:url(${new URL('fonts/' + f + '.woff2', location.href)}) format('woff2')}`).join('');
+async function printTab() {
+  const k = ['worksheet', 'answers', 'teacher'].includes(S.tab) ? S.tab : 'worksheet';
+  let html = (await inlineSprites(S.res[k])).replace('</head>', `<style>${FONTCSS}</style></head>`);
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  await f.contentDocument.fonts.ready; await new Promise(r => setTimeout(r, 300));
+  f.contentWindow.focus(); f.contentWindow.print();
+  note('인쇄 창에서 「대상 → PDF 로 저장」 · 용지 A4 · 머리글/바닥글 끄기');
+  setTimeout(() => f.remove(), 60000);
+  saveHist();
+}
+let dlns = null;
+(async () => { try { dlns = await window.claude?.use?.('downloads'); } catch (e) { dlns = null; } })();
+function note(t) { let n = $('#dlnote'); if (!n) { n = document.createElement('p'); n.id = 'dlnote'; n.className = 'note'; $('.dl').after(n); } n.textContent = t; fold('st7', true); }
+function saveHist() {
+  G.got = true; setTimeout(guide);
+  const r = S.res;
+  try { localStorage.setItem('chasipack-last', JSON.stringify({book: S.book.id, room: r.rooms[r.rooms.length - 1]})); } catch (e) {}
+  for (const x of r.rooms) hist[x] = {dungeon: r.dungeon_id, seed: r.seed, counts: r.rooms.length === 1 ? r.counts : null};
+  try { localStorage.setItem('chasipack-history', JSON.stringify(hist)); } catch (e) {}
+}
+/* 받기 때만 가입 확인 — 고르기 · 미리보기 · 고치기는 가입 없이 자유. 교사 확인 = 관리자 승인만(12-18).
+   서버 = worker.js teacherApi(/api/me · /api/join · /api/key · /api/admin/*), 명단 = 비공개 ITEMS t/<번호>.json.
+   TODO(2027-01-29 이후 공개 전환): 공개 가입 안내 · 약관 · 개인정보 안내 · 메일 알림을 붙이고,
+   앱(app.)이 같은 교사 명단을 읽게 이어 한 번 로그인으로. */
+/* 12-18: 선생님 본인 · 시험할 친구 교사가 쓸 수 있게 관리자 승인 가입을 실제로 켬(사이트 잠금 · noindex 그대로).
+   받기 · 수업에 넣기 = 승인된 선생님만. 고르기 · 미리보기 · 고치기는 그대로 자유. */
+const ME = {t: null, loaded: false};
+async function meLoad() {
+  if (!SITE) { ME.loaded = true; return; }
+  try { const r = await fetch('/api/me', {cache: 'no-store'}); if (r.ok) { const j = await r.json(); ME.t = j.teacher; ME.google = j.google || ''; } } catch (e) {}
+  ME.loaded = true; meBtn();
+}
+function meBtn() {
+  const b = $('#mebtn'); if (!SITE) return; b.hidden = false;
+  const t = ME.t; b.classList.toggle('wait', !!t && t.status !== 'approved');
+  b.textContent = !t ? '👤 가입' : t.status === 'approved' ? `👤 ${sir(t.name)}` : t.status === 'member' ? '👤 준회원' : `👤 ${LV[t.status] || t.status}`;
+}
+const LV = {approved: '정회원', member: '준회원', pending: '정회원 심사 중', hold: '보류', rejected: '거절'};
+const CERTIN = id => `<label>재직증명서 <small class="note">사진이나 PDF · 5MB 이하 · 주민등록번호 뒷자리는 가리고 올려 주세요. 관리자만 보고, 승인 · 거절하면 바로 지워져요.</small><input type="file" id="${id}" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`;
+const FORM = (t = {}) => `<label>이름 <input id="jn" maxlength="30" autocomplete="name" value="${esc(t.name || '')}"></label>
+      <label>학교급 <select id="jl"><option value="">고르기</option>${['중학교', '고등학교', '그 밖'].map(v => `<option${t.level === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>담당 과목 <input id="js" maxlength="30" value="${esc(t.subject || '수학')}"></label>
+      <label>연락할 곳 <small class="note">선택 · 관리자만 봐요</small><input id="jc" maxlength="80"></label>
+      <label>한마디 <small class="note">선택</small><textarea id="jt" maxlength="200" rows="2"></textarea></label>
+      ${CERTIN('jf')}
+      <label class="ck"><input type="checkbox" id="ja"> 저는 교사이며, 이 사이트 내용을 밖에 알리지 않을게요.</label>`;
+const LEVELS = '<p class="note"><b>준회원</b> = 구글 계정으로 가입 · 차시 고르기와 학습지 미리보기<br><b>정회원</b> = 재직증명서를 관리자가 확인 · 학습지 받기와 수업에 넣기까지</p>';
+let GIS = null;
+function gBtn(el, text) {   // 구글 로그인 단추(리디렉션 방식: 구글이 /auth/google 로 돌려보냄)
+  if (!ME.google || !el) return;
+  const draw = () => { google.accounts.id.initialize({client_id: ME.google, ux_mode: 'redirect', login_uri: location.origin + '/auth/google'});
+    google.accounts.id.renderButton(el, {type: 'standard', text, locale: 'ko', width: 300}); };
+  if (window.google?.accounts?.id) return draw();
+  GIS = GIS || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  GIS.then(draw, () => { el.innerHTML = '<p class="err">구글 로그인 단추를 불러오지 못했어요. 학교 방화벽을 확인해 주세요.</p>'; });
+}
+async function acct(why) {
+  const t = ME.t, box = $('#acctb');
+  const lead = why ? `<p class="note">${esc(why)}</p>` : '';
+  const link = t && !t.g && ME.google ? '<p class="note">구글 계정을 이어 두면 다른 기기에서도 구글 로그인으로 들어와요.</p><div id="gbtn"></div>' : '';
+  if (!t && ME.google) {
+    box.innerHTML = lead + LEVELS + `<p class="note">선생님만 쓸 수 있어요. 학생 정보는 받지 않아요. 이메일은 관리자만 보고 화면에는 나오지 않아요.</p><div id="gbtn"></div>`;
+  } else if (!t) {
+    box.innerHTML = lead + `<p class="note">선생님만 쓸 수 있어요. 신청하면 관리자가 확인한 뒤 열려요. 학생 정보는 받지 않아요.</p>
+      ${FORM()}<p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="jgo">가입 신청</button></div>`;
+  } else if (t.status === 'member') {
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name || '선생님'))}</b>, 지금은 <b>준회원</b>이에요.</p>` + LEVELS + `<h3 style="margin:8px 0 0">정회원 신청</h3>
+      ${FORM(t)}<p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="japply">정회원 신청</button><a class="note" href="/__logout" style="align-self:center">이 기기에서 나가기</a></div>`;
+  } else if (t.status !== 'approved') {
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b>, 신청을 받았어요. 지금 상태: <b>${LV[t.status] || t.status}</b></p>
+      <p class="note">관리자가 확인하면 이 기기에서 바로 열려요. 그동안에도 차시 고르기 · 학습지 미리보기는 그대로 쓸 수 있어요.</p>
+      <p>재직증명서: <b>${t.cert ? '올림 ✓' : '아직 없음'}</b></p>
+      ${t.status === 'rejected' ? '' : CERTIN('jf2')}
+      <p class="err" id="je"></p>
+      <div class="wbtn">${t.status === 'rejected' ? '' : `<button type="button" id="jup">${t.cert ? '증명서 다시 올리기' : '증명서 올리기'}</button>`}<button type="button" id="jre">상태 다시 보기</button></div>` + link;
+  } else {
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b> · ${esc(t.level || '')} ${esc(t.subject || '')} · 정회원</p>
+      <p class="note">다른 기기(교실 PC · 집 PC)에서는 ${t.g ? '구글 로그인으로 들어오거나, ' : ''}개인 열쇠 링크를 만들어 그 기기에서 여세요. 새 링크를 만들면 예전 링크는 못 써요. 남에게 보내지 마세요.</p>
+      <div class="wbtn"><button type="button" id="jkey">다른 기기 열쇠 링크 만들기</button>${t.admin ? '<button type="button" id="jadm" class="pri">가입 승인 목록</button>' : ''}<a class="note" href="/__logout" style="align-self:center">이 기기에서 나가기</a></div>
+      <p class="note" id="jkl"></p>` + link + '<div id="jal"></div>';
+  }
+  $('#acct').hidden = false;
+  gBtn($('#gbtn'), t ? 'continue_with' : 'signup_with');
+}
+const CERT_OK = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+function certBad(f) {
+  if (!f) return '재직증명서 파일을 골라 주세요';
+  if (!CERT_OK.includes(f.type)) return '사진(JPG · PNG · WEBP)이나 PDF 만 올릴 수 있어요';
+  if (f.type === 'application/pdf' && f.size > 5 * 1024 * 1024) return '5MB 이하 PDF 만 올릴 수 있어요';
+  return '';
+}
+async function certShrink(f) {   // 큰 사진은 긴 변 2200px JPEG 로 줄여 올림
+  if (f.type === 'application/pdf' || f.size < 1.5 * 1024 * 1024) return f;
+  try { const bm = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || f), 'image/jpeg', 0.85)); } catch (e) { return f; }
+}
+async function certUp(f) {   // 돌려주는 글 = 문제(없으면 '')
+  const b = await certShrink(f);
+  if (b.size > 5 * 1024 * 1024) return '파일이 5MB 를 넘어요. 더 작게 찍어 주세요';
+  const r = await fetch('/api/cert', {method: 'POST', headers: {'content-type': b.type || f.type}, body: b}); const j = await r.json().catch(() => ({}));
+  if (!r.ok) return j.error || '증명서를 올리지 못했어요. 다시 올려 주세요';
+  ME.t = j.teacher; return '';
+}
+async function admList() {
+  const el = $('#jal'); el.innerHTML = '<p class="note">불러오는 중…</p>';
+  const r = await fetch('/api/admin/list', {cache: 'no-store'}); const j = await r.json().catch(() => ({}));
+  if (!r.ok) { el.innerHTML = `<p class="err">${esc(j.error || r.status)}</p>`; return; }
+  el.innerHTML = '<div class="alist">' + j.list.map(x => `<div class="arow"><span class="st">${LV[x.status] || x.status}${x.admin ? ' · 관리자' : ''}</span><b>${esc(x.name)}</b> · ${esc(x.level)} ${esc(x.subject)}<br><span class="note">${esc(x.at.slice(0, 16).replace('T', ' '))} · ${esc(x.email || '')}${x.contact ? ' · ' + esc(x.contact) : ''}${x.note ? ' · ' + esc(x.note) : ''}${x.why ? ' · 메모: ' + esc(x.why) : ''}</span>${x.cert ? `<br><a href="/api/admin/cert?tid=${esc(x.tid)}" target="_blank" rel="noopener noreferrer">📄 재직증명서 보기</a>` : x.admin ? '' : x.certGone ? '<br><span class="note">증명서: 확인 뒤 지움</span>' : '<br><span class="note">증명서: 아직 없음</span>'}` +
+    (x.admin ? '' : `<div class="act">${['approved', 'hold', 'rejected'].filter(v => v !== x.status).map(v => `<button type="button" data-dec="${v}" data-tid="${esc(x.tid)}">${({approved: '✔ 승인', hold: '⏸ 보류', rejected: '✕ 거절'})[v]}</button>`).join('')}</div>`) + '</div>').join('') + '</div>' +
+    (j.list.length ? '' : '<p class="note">아직 신청이 없어요.</p>');
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,a'); if (!t) return;
+  if (t.id === 'mebtn') { if (ME.t && ME.t.status !== 'approved') await meLoad(); acct(); }
+  else if (t.id === 'acctx') $('#acct').hidden = true;
+  else if (t.id === 'jre') { await meLoad(); acct(); }
+  else if (t.id === 'jgo') {
+    const f = {name: $('#jn').value, level: $('#jl').value, subject: $('#js').value, contact: $('#jc').value, note: $('#jt').value, agree: $('#ja').checked};
+    if (!f.name.trim() || !f.level || !f.agree) { $('#je').textContent = '이름 · 학교급 · 확인 체크를 해 주세요'; return; }
+    const file = $('#jf').files[0], bad = certBad(file);
+    if (bad) { $('#je').textContent = bad; return; }
+    t.disabled = true;
+    const r = await fetch('/api/join', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(f)}); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('#je').textContent = j.error || '신청하지 못했어요'; t.disabled = false; return; }
+    ME.t = j.teacher; meBtn();
+    const up = await certUp(file); acct(); if (up) $('#je').textContent = up;
+  }
+  else if (t.id === 'japply') {
+    const f = {name: $('#jn').value, level: $('#jl').value, subject: $('#js').value, contact: $('#jc').value, note: $('#jt').value, agree: $('#ja').checked};
+    if (!f.name.trim() || !f.level || !f.agree) { $('#je').textContent = '이름 · 학교급 · 확인 체크를 해 주세요'; return; }
+    const file = $('#jf').files[0], bad = certBad(file);
+    if (bad) { $('#je').textContent = bad; return; }
+    t.disabled = true;
+    const r = await fetch('/api/apply', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(f)}); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('#je').textContent = j.error || '신청하지 못했어요'; t.disabled = false; return; }
+    ME.t = j.teacher; meBtn();
+    const up = await certUp(file); acct(); if (up) $('#je').textContent = up;
+  }
+  else if (t.id === 'jup') { const file = $('#jf2').files[0], bad = certBad(file); if (bad) { $('#je').textContent = bad; return; }
+    t.disabled = true; const up = await certUp(file); acct(); if (up) $('#je').textContent = up; }
+  else if (t.id === 'jkey') { const r = await fetch('/api/key', {method: 'POST'}); const j = await r.json().catch(() => ({}));
+    $('#jkl').innerHTML = r.ok ? `개인 열쇠 링크: <input readonly value="${esc(j.link)}" style="width:100%" onfocus="this.select()">` : esc(j.error || '만들지 못했어요'); }
+  else if (t.id === 'jadm') admList();
+  else if (t.dataset.dec) { const r = await fetch('/api/admin/decide', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({tid: t.dataset.tid, status: t.dataset.dec})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); alertNote(j.error || r.status); } admList(); }
+});
+function alertNote(m) { const el = $('#jal'); el.insertAdjacentHTML('afterbegin', `<p class="err">${esc(m)}</p>`); }
+const sir = n => /선생님$/.test(n || '') ? n : `${n} 선생님`;
+async function gate() {
+  if (!SITE) return true;   // 아티팩트 · 로컬 미리보기는 그대로
+  if (!ME.loaded) await meLoad();
+  if (ME.t && ME.t.status === 'approved') return true;
+  if (ME.t) await meLoad();
+  if (ME.t && ME.t.status === 'approved') return true;
+  acct(!ME.t ? '받기 · 수업에 넣기는 정회원 선생님만 할 수 있어요.' : ME.t.status === 'member' ? '받기 · 수업에 넣기는 정회원만 할 수 있어요. 재직증명서를 올려 정회원 신청을 해 주세요.' : '');
+  return false;
+}
+meLoad().then(() => { if (/[?&]me=1/.test(location.search)) { history.replaceState(null, '', location.pathname); welcome(false); acct(); } });
+async function save(name, text, type) {
+  if (!(await gate())) return;
+  saveHist();
+  if (dlns) { try { await dlns.save({filename: name, data: new Blob([text], {type})}); note(`${name} 받음`); return; } catch (e) { /* 아래로 */ } }
+  if (SITE) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); note(`${name} 받음`); return; }
+  try { await navigator.clipboard.writeText(text); note(`받기를 쓸 수 없어 ${name} 내용을 클립보드에 복사했습니다. 메모장에 붙여 저장하세요.`); }
+  catch (e) { note('이 화면에서는 파일 받기를 쓸 수 없습니다.'); }
+}
+
+/* ── 이벤트 ── */
+document.addEventListener('click', async e => {
+  const pvt = e.target.closest('[data-pv]'); if (pvt) { e.preventDefault(); pvOpen(pvt.dataset.pv); return; }
+  const t = e.target.closest('button'); if (!t) return;
+  if (pnClick(t)) return;
+  if (t.classList.contains('fh')) { const sec = t.closest('.fold'); fold(sec.id, sec.classList.contains('closed')); return; }
+  if (t.id === 'helpbtn') return welcome(true);
+  if (t.id === 'wgo') { welcome(false); $('#books').scrollIntoView({behavior: RM() ? 'auto' : 'smooth', block: 'center'}); $('#books button[aria-pressed=true]')?.focus(); return; }
+  if (t.id === 'wlook') { welcome(false); if (matchMedia('(max-width:900px)').matches) $('#out').scrollIntoView({behavior: 'smooth'}); return; }
+  if (t.dataset.mode) { P.mode = t.dataset.mode; try { localStorage.setItem('chasipack-mode', P.mode); } catch (e) {} pickBook(S.book.id, S.rooms[0]); guide(); return; }
+  if (t.dataset.pub != null) { P.pub[S.book.id] = t.dataset.pub; try { localStorage.setItem('chasipack-pub', JSON.stringify(P.pub)); } catch (e) {} renderPub(); guide(); return; }
+  if (t.dataset.b) { G.picked = G.moved = true; pickBook(t.dataset.b); }
+  else if (t.dataset.r) { G.picked = G.moved = true; if (pubOn()) S.unit = S.book.floors.find(f => t.dataset.r.startsWith(f.id + '-')); toggleRoom(t.dataset.r); }
+  else if (t.dataset.h) { const n = +t.dataset.h; if (n !== S.hours) setHours(n); else S.hrAuto = false; }
+  else if (t.dataset.fr) { S.frame = t.dataset.fr; drawHrs(); S.cmdEdited = false; changed(); }
+  else if (t.dataset.hat) { S.hour = +t.dataset.hat; drawHrs(); S.cmdEdited = false; changed(); }
+  else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; changed(); }
+  else if (t.id === 'reroll') { S.seed++; if (S.cmdEdited) { const c = $('#cmd'); c.value = c.value.replace(/\s*씨앗\s+\d+/g, '') + ' 씨앗 ' + S.seed; runNow(); } else changed(); }
+  else if (t.id === 'dockgo') $('#out').scrollIntoView({behavior: 'smooth'});
+  else if (t.dataset.tab) { S.tab = t.dataset.tab; drawView(); }
+  else if (t.dataset.it) { if (PCUR) PCUR.edited = true; const on = S.uncheck.has(t.dataset.it); if (on) grab(t); on ? S.uncheck.delete(t.dataset.it) : S.uncheck.add(t.dataset.it); S.lastT = {id: t.dataset.it, on}; S.cmdEdited = false; drawMons(); changed(); }
+  else if (t.dataset.mon) { if (PCUR) PCUR.edited = true; const [rid, no] = t.dataset.mon.split('|'); const m = roomById(rid).mons.find(x => String(x.no) === no); const on = t.dataset.on !== '1'; m.items.forEach(i => on ? S.uncheck.delete(i.id) : S.uncheck.add(i.id)); S.lastT = {id: m.items[0].id, on}; S.cmdEdited = false; drawMons(); changed(); }
+  else if (t.dataset.go) { goPaper(t.dataset.go); }
+  else if (t.dataset.cmode) { S.cmode = t.dataset.cmode; S.cmdEdited = false; drawMons(); crumb(); changed(); }
+  else if (['dlpdf','toapp','dlapp','dlws','dlan','dlte'].includes(t.id) && !(await gate())) return;
+  else if (t.id === 'dlpdf') { await printFx('PDF', t); printTab(); }
+  else if (t.id === 'toapp') { await printFx('📱 앱으로', t); if (AU.user) await toApp(t); else { S.gotApp = true; await save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); note('앱 바로 넣기는 앱 쪽 연결이 열리면 켜져요. 지금은 받은 앱 팩 파일을 앱 「팩 올리기」에 넣어 주세요.'); } }
+  else if (t.id === 'dlapp') { await printFx('📱 앱 팩', t); S.gotApp = true; save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); }
+  else if (['dlws','dlan','dlte'].includes(t.id)) { const k = {dlws:'worksheet', dlan:'answers', dlte:'teacher'}[t.id]; await printFx({dlws:'학습지', dlan:'정답', dlte:'교사용'}[t.id], t); save(`${S.res.id}-${k}.html`, await inlineSprites(S.res[k]), 'text/html'); }
+});
+const grab = (t, wave) => { const row = t.closest('label') || t; S.src = {id: t.dataset.it || t.dataset.w, rect: row.getBoundingClientRect(), text: (wave ? '🌊 ' : '') + row.textContent.trim().slice(0, 80), wave}; };
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'unit' && t.value[0] === 'p') { pubUnit(+t.value.slice(1)); }
+  else if (t.id === 'unit') { G.picked = G.moved = true; pickUnit(t.value); }
+  else if (t.id === 'pair') { if (!t.checked && S.rooms.length > 1) setRooms([S.rooms[0]]); }
+  else if (t.id === 'cprog') { S.prog = t.value; S.cmdEdited = false; drawMons(); changed(); }
+  else if (t.id === 'cdue') { S.due = t.value ? t.value.slice(5).replace(/^0/, '').replace(/-0/, '-') : ''; S.cmdEdited = false; changed(); }
+  else if (t.id === 'okwarn') { S.okWarn = t.checked; updDl(); guide(); }
+  else if (t.id === 'dun') { S.dun = t.value; S.cmdEdited = false; changed(); }
+  else if (t.name === 'wave') { S.wave = t.value; if (S.wave === 'pick' && !S.wpick.size && S.info) S.info.rec.forEach(id => S.wpick.set(id, '')); S.cmdEdited = false; drawWave(); changed(); }
+  else if (t.dataset.w) {
+    if (S.wave === 'auto') { S.wave = 'pick'; S.wpick = new Map((S.info?.rec || []).map(id => [id, ''])); }
+    if (t.checked) grab(t, true);
+    t.checked ? S.wpick.set(t.dataset.w, '') : S.wpick.delete(t.dataset.w);
+    S.cmdEdited = false; drawWave(); changed();
+  }
+  else if (t.dataset.wpos) { S.wpick.set(t.dataset.wpos, t.value); S.cmdEdited = false; changed(); }
+  else if (t.dataset.k) { S.boxes[t.dataset.k] = t.checked; S.cmdEdited = false; drawKeys(); changed(); }
+  else if (t.dataset.key) { t.checked ? S.keys.add(t.dataset.key) : S.keys.delete(t.dataset.key); S.cmdEdited = false; changed(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#welcome').hidden) welcome(false); });
+$('#cmd').addEventListener('input', () => { S.cmdEdited = true; clearTimeout(tmr); $('#busy').classList.add('on'); tmr = setTimeout(runNow, 900); });
+/* ── 12-19 수업 계획 (선생님 흐름): 📍 진도 모드 · 🗂 고르기 모드 ──
+   진도 모드 = 「우리 반 진도가 어디세요?」 → 다음 한 시간 바로 → 「＋ 다음 차시 추가」 → 수업 뒤 「편집」.
+     같은 차시의 다음 시간은 「이어서 <앞 시간에 한 문제>」로 짬(엔진 assemble · 지난 시간은 그대로, 뺀 문제는 다음 시간 맨 앞).
+     편집에서 줄인 문제 수 · 뺀 몬스터 무리는 다음에 만드는 시간에 그대로(PN.prog[권].cap · noMuri).
+   고르기 모드 = 단원 트리에서 여러 차시 체크 → 시간표(차시마다 n시간, 줄이면 핵심만 1시간) → 자료 종류 → 만들기.
+   저장 = 이 기기(localStorage chasipack-plan). TODO: 교사 계정(서버)에 저장해 다른 기기에서도. */
+const PN = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('chasipack-plan') || '{}') || {}; } catch (e) {} o.prog = o.prog || {}; return o; })();
+let PCUR = null;
+const pnSave = () => { try { localStorage.setItem('chasipack-plan', JSON.stringify(PN)); } catch (e) {} };
+const bookOf = id => S.books.find(b => String(id || '').startsWith(b.id + '-'));
+const lessonsIn = b => b.floors.flatMap(f => f.rooms.filter(r => !r.castle));
+const rIn = id => { const b = bookOf(id); return b && b.floors.flatMap(f => f.rooms).find(r => r.id === id); };
+const lnoIn = id => { const b = bookOf(id); const f = b && b.floors.find(x => id.startsWith(x.id + '-')); return f ? f.rooms.filter(r => !r.castle).findIndex(r => r.id === id) + 1 : 0; };
+const pnPath = () => PN.flow === 'pick' ? PN.pick : PN.prog[PN.book];
+const stName = st => isCastle(st.room) ? (rIn(st.room)?.title || st.room).replace('⛫', '🏰').split(' · ').slice(0, 2).join(' · ') : `${lnoIn(st.room)}차시 ${rIn(st.room)?.lesson || ''}`;
+const stHr = st => isCastle(st.room) ? ({expedition: '다 같이 원정', quest: '숙제 의뢰', free: '자유 도전'}[st.cmode] || '') : (st.hours > 1 ? `${st.hour}/${st.hours}시간` : '1시간 핵심만');
+
+function pnOpen(flow) {
+  if (flow) PN.flow = flow;
+  if (!PN.flow) PN.flow = 'prog';
+  $('#welcome').hidden = true;
+  $('#pn').hidden = false; document.body.style.overflow = 'hidden';
+  document.querySelectorAll('#pn .pn-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pnflow === PN.flow));
+  PN.flow === 'pick' ? pnPick() : pnProg();
+}
+function pnClose() { $('#pn').hidden = true; document.body.style.overflow = ''; }
+
+/* 📍 진도 모드: 진도 칩 */
+function pnProg() {
+  const bid = PN.book || S.book?.id || 'M1', b = S.books.find(x => x.id === bid) || S.books[0]; PN.book = b.id;
+  const p = PN.prog[b.id] || {};
+  const up = p.upto || '', ls = lessonsIn(b).map(r => r.id), ui = up ? ls.indexOf(up) : -1;
+  const fid = PN.unitView && b.floors.some(f => f.id === PN.unitView) ? PN.unitView : (up ? up.split('-').slice(0, 2).join('-') : b.floors[0].id);
+  const fl = b.floors.find(f => f.id === fid);
+  const chips = lessonsOf(fl).map((r, k) => {
+    const i = ls.indexOf(r.id), c = ui < 0 ? '' : i < ui ? 'done' : i === ui ? 'done here' : i === ui + 1 ? 'next' : '';
+    return `<button type="button" class="pn-chip ${c}" data-pnup="${esc(r.id)}"><i>${k + 1}</i><br>${esc(r.lesson)}<small>${r.hrs || 2}시간 분량</small>${c.includes('here') ? '<u>여기까지 했어요</u>' : c === 'next' ? '<u>다음 수업</u>' : ''}</button>`;
+  }).join('');
+  const has = p.steps && p.steps.length;
+  const last = has && p.steps[p.steps.length - 1];
+  $('#pnbody').innerHTML = `<div class="pn-card"><h2>우리 반 진도가 어디세요?</h2>
+    <p class="note">마지막으로 수업한 차시를 한 번 누르면, 다음 한 시간을 바로 만들어 드려요. 다음부터는 묻지 않고 이어서 가요.</p>
+    <div class="seg" role="group" aria-label="학년">${S.books.map(x => `<button type="button" data-pnbook="${esc(x.id)}" aria-pressed="${x.id === b.id}">${esc(x.grade)}<small>${esc(x.subject)}</small></button>`).join('')}</div>
+    <div class="pn-units" role="group" aria-label="단원">${b.floors.map((f, i) => `<button type="button" data-pnunit="${esc(f.id)}" aria-pressed="${f.id === fid}">${i + 1}. ${esc(f.unit)}</button>`).join('')}</div>
+    <div class="pn-chips">${chips}</div>
+    <div class="pn-go">${b.floors[0].id === fid && !up ? `<button type="button" class="pn-sub" data-pnup="-">아직 안 나갔어요 · 1차시부터</button>` : ''}
+      ${has ? `<button type="button" class="pn-big" data-pn="resume">이어서 하기 →<small>수업 길 ${p.steps.length}시간 · 마지막 ${esc(stName(last))} ${esc(stHr(last))}</small></button>` : ''}</div>
+    <p class="note" style="margin-top:12px">${has ? '진도 칩을 다시 누르면 수업 길을 그 차시 다음부터 새로 시작해요.' : '차례는 모두의 던전 순서예요. 이 기기에 기억해 둬요.'}</p></div>`;
+}
+function pnSetProg(id) {
+  const b = S.books.find(x => x.id === PN.book); const ls = lessonsIn(b).map(r => r.id);
+  const nx = id === '-' ? ls[0] : ls[ls.indexOf(id) + 1];
+  if (!nx) { toast2('마지막 차시까지 나갔어요. 🏰 성채(단원평가)는 고르기 모드에서 만들 수 있어요.'); return; }
+  const old = PN.prog[b.id] || {};
+  PN.prog[b.id] = {upto: id === '-' ? '' : id, steps: [{room: nx, hours: rIn(nx)?.hrs || 2, hour: 1}], cur: 0, cap: old.cap || null, noMuri: !!old.noMuri};
+  PN.flow = 'prog'; pnSave(); pnClose(); openStep(0);
+}
+const toast2 = t => { const n = document.createElement('div'); n.className = 'pn-toast'; n.textContent = t; n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700'; document.body.appendChild(n); setTimeout(() => n.remove(), 3500); };
+
+/* 🗂 고르기 모드: 단원 트리 · 시간표 · 자료 종류 */
+function pnPick() {
+  const bid = (PN.pick && PN.pick.book) || PN.book || S.book?.id || 'M1', b = S.books.find(x => x.id === bid) || S.books[0];
+  const k = PN.pick && PN.pick.book === b.id ? PN.pick : (PN.pick = {book: b.id, rooms: [], tab: 'time', T: 0, cap: null, kind: 'lesson', castle: '', steps: [], cur: 0});
+  const cas = k.kind !== 'lesson';
+  const tree = b.floors.map((f, i) => {
+    const ls = lessonsOf(f), cs = f.rooms.filter(r => r.castle);
+    return `<div class="pn-fl"><b>${i + 1}. ${esc(f.unit)} <small>${ls.length}차시${cs.length ? ' · 성채 ' + cs.length : ''}</small></b>` +
+      ls.map((r, j) => `<button type="button" class="pn-row" data-pnr="${esc(r.id)}" aria-pressed="${!cas && k.rooms.includes(r.id)}" ${cas ? 'disabled' : ''}><span class="ck">${!cas && k.rooms.includes(r.id) ? '✓' : ''}</span><span class="no">${j + 1}차시</span><span class="tt">${esc(r.lesson)}</span><span class="h">${r.hrs || 2}시간</span></button>`).join('') +
+      cs.map(r => `<button type="button" class="pn-row cas" data-pnc="${esc(r.id)}" aria-pressed="${cas && k.castle === r.id}" ${cas ? '' : 'disabled'}><span class="ck">${cas && k.castle === r.id ? '✓' : ''}</span><span class="tt">${esc(r.title.replace('⛫', '🏰'))}</span><span class="h">단원평가</span></button>`).join('') + '</div>';
+  }).join('');
+  const sel = lessonsIn(b).filter(r => k.rooms.includes(r.id));
+  const full = sel.reduce((a, r) => a + (r.hrs || 2), 0), min = sel.length;
+  if (!k.T || k.T > full || k.T < min) k.T = full;
+  const coreOf = pnCoreSet(k, sel);
+  const steps = pnSteps(k, b);
+  const right = cas ? `<p class="note">성채(단원평가) 하나를 고르면 ${k.kind === 'quest' ? '📜 숙제 의뢰(혼자 · 파티 · 마감)' : '⚔ 다 같이 원정(수업에서 함께)'}로 만들어요.</p>`
+    : `<div class="pn-tab2" role="group"><button type="button" data-pntab="time" aria-pressed="${k.tab === 'time'}">수업 시간으로 · 추천</button><button type="button" data-pntab="qty" aria-pressed="${k.tab === 'qty'}">문제 수로</button></div>` +
+      (k.tab === 'time' ? `<p class="note">고른 ${sel.length}차시를 하려면</p><div class="pn-tot">${steps.length}시간 <small>· 시간마다 앞뒤 1장 학습지</small></div>
+        ${sel.length ? `<div class="pn-hrs" role="group" aria-label="모두 몇 시간">${Array.from({length: full - min + 1}, (_, i) => min + i).map(t => `<button type="button" data-pnt="${t}" aria-pressed="${t === k.T}">${t}시간<small>${t === full ? '모두 · 추천' : t === min ? '모두 핵심만' : '일부 핵심만'}</small></button>`).join('')}</div>
+        <p class="note">시간을 줄이면 몬스터마다 첫 문제 + 형성평가만 남기고, 나머지는 만든 뒤 ＋로 넣을 수 있어요.</p>` : ''}`
+      : `<p class="note">몬스터마다 몇 문제씩 풀까요?</p><div class="pn-hrs" role="group" aria-label="문제 수">${[[1, '1문제', '핵심만 · 차시마다 1시간'], [2, '2문제', '원고 시간대로'], [0, '모두', '원고대로 · 추천']].map(([c, t, s]) => `<button type="button" data-pncap="${c}" aria-pressed="${(k.cap || 0) === c}">${t}<small>${s}</small></button>`).join('')}</div>
+        <div class="pn-tot">${steps.length}시간</div>`);
+  const tt = steps.length ? `<div class="pn-tt">${steps.map((s, i) => `<div><i>${i + 1}</i><span><b>${esc(stName(s))}</b> · ${esc(stHr(s))}</span><small>${isCastle(s.room) ? '🏰 성채' : s.hour < s.hours ? '🚪 확인의 문' : '👑 형성평가'}</small></div>`).join('')}</div>` : `<p class="note" style="margin:14px 0">${cas ? '왼쪽에서 🏰 성채를 하나 고르세요.' : '왼쪽에서 차시를 체크하세요. 여러 개를 고르면 이어서 시간표를 짜요.'}</p>`;
+  const kinds = [['lesson', '📄 수업 학습지', '교과서 순서 · 개념 → 예제 → 몬스터'], ['boss', '👑 형성평가만', '준비 중'], ['exam', '🏰 단원평가', '성채 · 다 같이 원정'], ['quest', '📜 숙제 의뢰', '성채 · 혼자 · 파티 · 마감']];
+  $('#pnbody').innerHTML = `<div class="pn-card"><div class="seg" role="group" aria-label="학년" style="margin-bottom:14px">${S.books.map(x => `<button type="button" data-pnbook="${esc(x.id)}" aria-pressed="${x.id === b.id}">${esc(x.grade)}<small>${esc(x.subject)}</small></button>`).join('')}</div>
+    <div class="pn-grid"><div><h2>차시 고르기</h2><p class="note">여러 차시를 한꺼번에 체크하면 이어서 수업 계획을 짜요. 오른쪽 숫자 = 그 차시를 다 하는 데 드는 시간.</p><div class="pn-tree">${tree}</div></div>
+    <div>${right}${tt}<p class="lab" style="font-weight:800;margin:14px 0 6px">자료 종류</p>
+      <div class="pn-kinds" role="group" aria-label="자료 종류">${kinds.map(([v, t, s]) => `<button type="button" data-pnkind="${v}" aria-pressed="${k.kind === v}" ${v === 'boss' ? 'disabled' : ''}>${t}<small>${s}</small></button>`).join('')}</div>
+      <div class="pn-go"><button type="button" class="pn-big" data-pn="pickgo" ${steps.length ? '' : 'disabled'} style="flex:1">학습지 만들기 →<small>${steps.length ? `1시간째부터 · 왼쪽 시간표에서 시간마다 열어 다듬어요` : '차시를 먼저 고르세요'}</small></button></div></div></div></div>`;
+}
+function pnCoreSet(k, sel) {   // T 시간에 맞추기: 앞 차시부터 「모두」, 넘치면 뒤 차시를 핵심만(1시간)
+  const out = new Set();
+  if (k.tab === 'qty') { if (k.cap === 1) sel.forEach(r => out.add(r.id)); return out; }
+  let left = k.T - sel.length;
+  for (const r of sel) { const extra = (r.hrs || 2) - 1; if (extra <= left) left -= extra; else out.add(r.id); }
+  return out;
+}
+function pnSteps(k, b) {
+  if (k.kind !== 'lesson') return k.castle ? [{room: k.castle, hours: 1, hour: 1, cmode: k.kind === 'quest' ? 'quest' : 'expedition'}] : [];
+  const sel = lessonsIn(b).filter(r => k.rooms.includes(r.id)), core = pnCoreSet(k, sel), out = [];
+  for (const r of sel) { const h = core.has(r.id) ? 1 : (r.hrs || 2); for (let i = 1; i <= h; i++) out.push({room: r.id, hours: h, hour: i}); }
+  return out;
+}
+
+/* 한 시간 열기 · 결과 기억 · 편집 반영 */
+function applyCap(st, p) {
+  S.uncheck = new Set(); hrDefault();
+  const cap = p.cap || 0, r = roomById(st.room); st.capApplied = null; st.muriApplied = false;
+  if (!r || isCastle(st.room)) return;
+  for (const m of r.mons) {
+    if (m.sec === 'soraid') { if (p.noMuri && st.hours > 1) { m.items.forEach(i => S.uncheck.add(i.id)); st.muriApplied = true; } continue; }
+    if (!cap) continue;
+    const ord = [...m.items.filter(i => !i.opt), ...m.items.filter(i => i.opt)];
+    ord.forEach((i, n) => { n < cap ? S.uncheck.delete(i.id) : S.uncheck.add(i.id); });
+    if (m.items.length > cap) st.capApplied = cap;
+  }
+}
+function missedOf(p, i) {   // 바로 앞 시간(같은 차시)에 있던 몬스터에서 뺀 문제 = 못 한 문제 → 이번 시간 맨 앞(🔁 이어서)
+  const st = p.steps[i], pr = p.steps[i - 1]; if (PN.flow !== 'prog' || !pr || pr.room !== st.room || st.hours < 2 || !pr.ids) return [];
+  const r = roomById(st.room), here = new Set(pr.ids), un = new Set(pr.unc || []), sk = new Set(st.skip || []);
+  return r ? r.mons.filter(m => m.sec !== 'soraid' && m.items.some(x => here.has(x.id))).flatMap(m => m.items).filter(x => un.has(x.id) && !sk.has(x.id)).map(x => x.id) : [];
+}
+function doneFor(p, i) {
+  const st = p.steps[i]; if (PN.flow !== 'prog' || st.hours < 2 || st.hour < 2) return [];
+  const s = new Set(st.skip || []);
+  p.steps.slice(0, i).forEach(x => { if (x.room === st.room && x.hour < st.hour) (x.ids || []).forEach(id => s.add(id)); });
+  return [...s];
+}
+function openStep(i) {
+  const p = pnPath(); if (!p || !p.steps[i]) return;
+  const st = p.steps[i]; p.cur = i; PCUR = st; pnSave();
+  document.body.classList.add('planned'); G.picked = G.moved = true;
+  const b = bookOf(st.room);
+  pickBook(b.id, st.room);
+  if (isCastle(st.room)) { S.cmode = st.cmode || 'expedition'; if (st.unc) S.uncheck = new Set(st.unc); }
+  else {
+    S.hours = st.hours; S.hour = st.hour; S.hrAuto = false;
+    if (st.unc) S.uncheck = new Set(st.unc); else { applyCap(st, p); missedOf(p, i).forEach(id => S.uncheck.delete(id)); st.unc = [...S.uncheck]; }
+    if (st.hours === 1 && S.wave === 'auto') { S.wave = 'off'; S.waveOff1 = true; } else if (st.hours > 1 && S.waveOff1) { S.wave = 'auto'; S.waveOff1 = false; }
+  }
+  S.done = doneFor(p, i);
+  pnSave(); drawHrs(); drawMons(); drawWave(); S.cmdEdited = false; changed(true); drawPath();
+  const h = $('#st1 .fh'); if (h) h.firstChild.textContent = '⏱ 이 시간 조절 ';
+}
+function pnResult() {
+  const st = PCUR, r = S.res; if (!st || !r || !r.map || S.rooms[0] !== st.room || S.rooms.length !== 1) return;
+  const gs = r.map.groups || [];
+  if (!isCastle(st.room)) { st.hours = S.hours; st.hour = S.hour; }
+  st.unc = [...S.uncheck]; st.ids = gs.flatMap(g => g.ids || []);
+  st.carry = gs.filter(g => String(g.form || '').startsWith('🔁')).flatMap(g => g.ids || []);
+  st.est = r.summary ? r.summary.est : null; st.at = st.at || new Date().toISOString().slice(0, 10);
+  const p = pnPath();
+  if (st.edited && p && !isCastle(st.room)) {   // 편집 반영: 줄인 문제 수 · 뺀 몬스터 무리 → 다음에 만드는 시간에
+    const rm = roomById(st.room), here = new Set(st.ids); let cap = 0, red = false, mx = 0;
+    for (const m of rm.mons) {
+      if (m.sec === 'soraid') continue;
+      const kept = m.items.filter(i => !S.uncheck.has(i.id)).length; mx = Math.max(mx, kept);
+      if (!m.items.some(i => here.has(i.id)) && kept) continue;
+      if (kept < m.items.length && kept) { red = true; cap = Math.max(cap, kept); }
+    }
+    if (st.hours > 1) p.cap = red ? cap : null; else if (mx > 1) p.cap = mx;
+    const mu = rm.mons.filter(m => m.sec === 'soraid');
+    if (st.hours > 1 && mu.length) p.noMuri = mu.every(m => m.items.every(i => S.uncheck.has(i.id)));
+    st.fix = p.cap ? `몬스터마다 ${p.cap}문제로` : '';
+    if (p.noMuri) st.fix += (st.fix ? ' · ' : '') + '몬스터 무리 뺌';
+  }
+  pnSave(); drawPath();
+}
+function pnNext(p) {   // ＋ 다음 차시 추가: 같은 차시 남은 시간 → 다음 차시 1시간째
+  const l = p.steps[p.steps.length - 1];
+  if (l.hour < l.hours) return {room: l.room, hours: l.hours, hour: l.hour + 1};
+  const b = bookOf(l.room), ls = lessonsIn(b).map(r => r.id), nx = ls[ls.indexOf(l.room) + 1];
+  return nx ? {room: nx, hours: rIn(nx)?.hrs || 2, hour: 1} : null;
+}
+function drawPath() {
+  const box = $('#pathcard'), p = PN.flow && pnPath();
+  if (!p || !p.steps || !p.steps.length || !PCUR) { box.hidden = true; document.body.classList.remove('planned'); return; }
+  box.hidden = false;
+  const prog = PN.flow === 'prog', nx = prog && pnNext(p);
+  const rows = p.steps.map((s, i) => {
+    const now = i === p.cur, done = prog ? i < p.cur : false;
+    const ban = now ? [
+      s.carry && s.carry.length ? `<div class="pban">🔁 <b>지난 시간에 못 한 ${s.carry.length}문제</b>를 맨 앞 「지난 시간 이어서」로 넣었어요.<button type="button" data-pn="skip">빼기</button></div>` : '',
+      s.capApplied || s.muriApplied ? `<div class="pban">📏 <b>지난 시간에 고치신 대로</b> ${s.capApplied ? `몬스터마다 ${s.capApplied}문제로` : ''}${s.capApplied && s.muriApplied ? ' · ' : ''}${s.muriApplied ? '몬스터 무리 빼고' : ''} 맞췄어요.<button type="button" data-pn="orig">원고대로</button></div>` : ''].join('') : '';
+    return `<div class="ps ${now ? 'now' : ''} ${!prog || done || now ? '' : 'todo'}"><div class="t"><i>${i + 1}</i><b>${esc(stName(s))} · ${esc(stHr(s))}</b><small>${now ? '여는 중' : s.est ? '예상 ' + s.est + '분' : ''}</small></div>` +
+      (s.fix ? `<div class="fix">✏ 고침: ${esc(s.fix)} → 다음 시간에 반영</div>` : '') + ban +
+      (now ? '' : `<div class="a"><button type="button" data-pnopen="${i}">${prog && done ? '편집' : '열기'}</button>${prog && i === p.steps.length - 1 && i > 0 ? `<button type="button" data-pndel="${i}">빼기</button>` : ''}</div>`) + '</div>';
+  }).join('');
+  box.innerHTML = `<div class="ph"><b>${prog ? '📍 우리 반 수업 길' : '🗂 시간표'}</b><button type="button" data-pn="plan">${prog ? '진도 · 모드 바꾸기' : '다시 고르기 · 모드'}</button></div>
+    <p class="note" style="margin:0 0 6px">${prog ? `진도 ${p.upto ? esc(stName({room: p.upto})) + '까지' : '처음부터'} · 수업한 시간은 「편집」으로 고치면 다음 시간에 반영돼요.` : '시간마다 열어 문제를 넣고 빼요. 시간마다 학습지 · 앱 팩이 따로 나와요.'}</p>
+    <div class="pl2">${rows}</div>` +
+    (prog ? (nx ? `<button type="button" class="padd" data-pn="add" style="margin-top:8px">＋ 다음 차시 추가<small>${esc(stName(nx))} · ${esc(stHr(nx))}</small></button>` : '<p class="note">이 학년 마지막 차시예요.</p>') : '');
+  const cur = box.querySelector('.ps.now'), l2 = box.querySelector('.pl2'); if (cur && l2) l2.scrollTop = Math.max(0, cur.offsetTop - l2.offsetTop - 40);
+}
+function pnClick(t) {
+  const d = t.dataset;
+  if (d.pnflow) { pnOpen(d.pnflow); return true; }
+  if (d.pnbook) { if (PN.flow === 'pick') { PN.pick = {book: d.pnbook, rooms: [], tab: 'time', T: 0, cap: null, kind: 'lesson', castle: '', steps: [], cur: 0}; pnPick(); } else { PN.book = d.pnbook; PN.unitView = ''; pnProg(); } return true; }
+  if (d.pnunit) { PN.unitView = d.pnunit; pnProg(); return true; }
+  if (d.pnup) { pnSetProg(d.pnup); return true; }
+  if (d.pnr) { const k = PN.pick; k.rooms = k.rooms.includes(d.pnr) ? k.rooms.filter(x => x !== d.pnr) : [...k.rooms, d.pnr]; k.T = 0; pnPick(); return true; }
+  if (d.pnc) { PN.pick.castle = PN.pick.castle === d.pnc ? '' : d.pnc; pnPick(); return true; }
+  if (d.pnt) { PN.pick.T = +d.pnt; pnPick(); return true; }
+  if (d.pntab) { PN.pick.tab = d.pntab; PN.pick.T = 0; pnPick(); return true; }
+  if (d.pncap != null) { PN.pick.cap = +d.pncap || null; pnPick(); return true; }
+  if (d.pnkind) { PN.pick.kind = d.pnkind; pnPick(); return true; }
+  if (d.pnopen != null) { openStep(+d.pnopen); return true; }
+  if (d.pndel != null) { const p = pnPath(); p.steps.splice(+d.pndel, 1); if (p.cur >= p.steps.length) p.cur = p.steps.length - 1; pnSave(); openStep(p.cur); return true; }
+  const a = d.pn; if (!a) return false;
+  if (a === 'close') { pnClose(); if (!PCUR) { const p = PN.flow && pnPath(); if (p && p.steps && p.steps.length) openStep(p.cur || 0); } return true; }
+  if (a === 'plan') { pnOpen(); return true; }
+  if (a === 'resume') { pnClose(); openStep(PN.prog[PN.book].cur || 0); return true; }
+  if (a === 'pickgo') { const k = PN.pick, b = S.books.find(x => x.id === k.book); if (k.tab !== 'qty') k.cap = null; k.steps = pnSteps(k, b); k.cur = 0; PN.flow = 'pick'; pnSave(); pnClose(); openStep(0); return true; }
+  if (a === 'add') { const p = pnPath(), nx = pnNext(p); if (!nx) return true; p.steps.push(nx); pnSave(); openStep(p.steps.length - 1); return true; }
+  if (a === 'skip') { const st = PCUR; st.skip = [...new Set([...(st.skip || []), ...(st.carry || [])])]; st.carry = []; (st.skip || []).forEach(id => S.uncheck.add(id)); S.done = doneFor(pnPath(), pnPath().cur); S.cmdEdited = false; changed(); drawPath(); return true; }
+  if (a === 'orig') { const p = pnPath(), st = PCUR; p.cap = null; p.noMuri = false; st.capApplied = null; st.muriApplied = false; st.fix = ''; S.uncheck = new Set(); hrDefault(); st.edited = false; pnSave(); drawMons(); S.cmdEdited = false; changed(); drawPath(); return true; }
+  return false;
+}
+function pnInit(skip) {   // 처음 들어올 때: 이어 갈 수업 길이 있으면 그 시간, 없으면 「진도 · 고르기」 창
+  if (skip) return;
+  const p = PN.flow && pnPath();
+  if (p && p.steps && p.steps.length) { openStep(Math.min(p.cur || 0, p.steps.length - 1)); return; }
+  pnOpen();
+}
+
+
+/* 📱 학생 폰 미리보기: 웹 게임 엔진(/play/, build_play.py)의 실제 문제 · 입력 화면 */
+const PV = {id: '', input: 0};
+function pvLoad() {
+  const room = PV.id.replace(/-[A-Z]\d{2}$/, '');
+  const q = new URLSearchParams({room, preview: PV.id, nofork: '1', nochest: '1', seed: String(Math.floor(Math.random() * 1e9))});
+  if (PV.input) q.set('input', String(PV.input));
+  $('#pvf').src = 'play/game.html?' + q.toString();
+  document.querySelectorAll('#pvin button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.pvin === PV.input));
+}
+function pvOpen(id) {
+  PV.id = id; const it = (roomById(id.replace(/-[A-Z]\d{2}$/, ''))?.mons || []).flatMap(m => m.items).find(x => x.id === id);
+  $('#pvq').innerHTML = it ? (it.qh || plain(it.q || '')) : esc(id);
+  $('#pv').hidden = false; pvLoad(); setTimeout(() => $('#pvx').focus(), 50);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#pv button'); if (!t) { if (e.target.id === 'pv') { $('#pv').hidden = true; $('#pvf').src = 'about:blank'; } return; }
+  if (t.dataset.pvin != null) { PV.input = +t.dataset.pvin; pvLoad(); }
+  else if (t.id === 'pvnew') pvLoad();
+  else if (t.id === 'pvx') { $('#pv').hidden = true; $('#pvf').src = 'about:blank'; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pv').hidden) { $('#pv').hidden = true; $('#pvf').src = 'about:blank'; } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.pv) { e.preventDefault(); pvOpen(e.target.dataset.pv); } });
+boot().catch(e => setEng('불러오기 실패: ' + e.message, 0));
+}
+</script>
+</body>
+</html>
