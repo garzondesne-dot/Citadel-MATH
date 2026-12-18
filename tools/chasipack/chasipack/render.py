@@ -496,7 +496,7 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                              "post": f' <span class="link">↩ {esc(re.sub(r"몬스터 (\d+)", r"\1번 몬스터 ", it["from"]).strip())} 새 숫자</span>'})
                 printed.append({"id": it["p"]["id"], "text": t, "block": bno})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
-            h = ('<div class="bh">🚪 확인의 문 <span class="sub">👑 보스 앞 마지막 점검 · 숫자만 바뀐 문제</span></div>'
+            h = ('<div class="bh">🚪 확인의 문 <span class="sub">이 시간 마무리 · 숫자만 바뀐 문제</span></div>'
                  f'<div class="gate">{_items_html(rows, two)}</div>')
         elif k in ("boss", "boss_more"):
             dn = pack["dungeon"]

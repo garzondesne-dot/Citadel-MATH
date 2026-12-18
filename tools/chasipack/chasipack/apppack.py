@@ -249,6 +249,17 @@ def build(pack: dict, store) -> dict:
         else:
             seen_g.add(bk["g"]["mid"])
             steps.append({"kind": "monster", "id": bk["g"]["mid"], "title": bk["g"]["title"]})
+    if pack.get("hours"):   # 여러 시간 수업: 형성평가가 묻는 지난 시간 개념은 「다시 보기」 단계로 앞에 둠
+        need = [b["cid"] for b in pack["boss"] if b["cid"] and b["cid"] not in seen_c]
+        recap = []
+        for c in pack.get("all_concepts", []):
+            if c["cid"] in need and c["cid"] not in seen_c:
+                seen_c.add(c["cid"])
+                st = concept_step(c)
+                st["title"] = "다시 보기 · " + st["title"]
+                recap.append(st)
+        at = 1 if steps and steps[0]["kind"] == "intro" else 0
+        steps[at:at] = recap
     for c in pack["concepts"]:   # 블록에 없던 것(있으면 안 되지만 빠뜨리지 않게)
         if c["cid"] not in seen_c:
             steps.append(concept_step(c))

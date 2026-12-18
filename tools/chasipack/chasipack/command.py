@@ -53,6 +53,11 @@ class Selection:
     seed: int = 1
     outputs: list[str] = field(default_factory=lambda: ["worksheet", "answers", "pack", "teacher"])
     go_on: bool = False                                  # ⚠ 있어도 계속(3-A)
+    hours: int = 1                                       # ⏱ 수업 짜기: 이 방을 몇 시간으로(1~3)
+    hour: int = 1                                        # 그중 몇 시간째
+    frame: str = "concept"                               # concept(개념 나눠 가기) · rush(진도 먼저 문제 몰아)
+    opt_set: bool = False                                # 유제를 말로 정했는지(시간 수보다 앞섬)
+    with_opt: bool = False                               # ⏩ 유제(opt) 모두 넣기 — 「유제 넣고」 · 여러 시간 수업
     wave: str = "off"                                    # 🌊 파도: off · auto(추천 배치) · pick(고른 문항)
     wave_items: list[str] = field(default_factory=list)  # 파도로 끼울 성채 문항 id
     castle_mode: str = "expedition"                      # 🏰 성채 수업: expedition(원정) · quest(의뢰) · free(자유 도전)
@@ -156,6 +161,23 @@ def parse(text: str, store=None) -> Selection:
             sel.soraid = not any(o in lw + nxt for o in OFF_WORDS)
             i += 2 if any(o in nxt for o in ON_WORDS + OFF_WORDS) else 1
             continue
+        m_h = re.fullmatch(r"([1-3])시간", lw)
+        if m_h:
+            sel.hours = int(m_h.group(1))
+            if sel.hours > 1 and not sel.opt_set:
+                sel.with_opt = True
+            i += 1; continue
+        m_h = re.fullmatch(r"([1-3])(?:시간)?(?:째|번째|교시)", lw)
+        if m_h:
+            sel.hour = int(m_h.group(1)); i += 1; continue
+        if lw in ("몰아", "진도먼저", "문제몰아"):
+            sel.frame = "rush"; i += 1; continue
+        if lw in ("개념나눠", "개념나눠가기", "나눠가기"):
+            sel.frame = "concept"; i += 1; continue
+        if lw in ("유제", "⏩유제", "+유제", "-유제"):
+            sel.with_opt = not (lw.startswith("-") or any(o in nxt for o in OFF_WORDS))
+            sel.opt_set = True
+            i += 2 if any(o in nxt for o in ON_WORDS + OFF_WORDS) else 1; continue
         if lw in ("기본", "기본세트"):
             i += 1
             continue

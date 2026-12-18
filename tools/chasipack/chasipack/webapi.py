@@ -38,12 +38,13 @@ def rooms_index(root: str) -> str:
         r = st.rooms[rid]
         mons = {}
         base = set(assemble.base_path(r))
+        yj = assemble.yuje_ids(r)
         for p in r["problems"]:
             if p.get("sec") == "extra":
                 continue
             k = p.get("mon") or 0
             m = mons.setdefault(k, {"no": k, "sec": p.get("sec"), "form": p.get("form", ""), "items": []})
-            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""), "pb": p["id"] in base,
+            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""), "pb": p["id"] in base, "opt": p["id"] in yj,
                                "q": checks.print_text(p)[:90], "qh": _qh(checks.print_text(p))})
         out.append({"id": rid, "title": r.get("title", ""), "castle": st.is_castle(rid),
                     "mons": [mons[k] for k in sorted(mons)],
@@ -135,7 +136,7 @@ def dungeon_map(pack: dict, st) -> dict:
             "keys": len(pack.get("keys", [])),
             "concepts": [c.get("title", "") for c in pack.get("concepts", [])],
             "checks": sum(len(c.get("checks") or []) for c in pack.get("concepts", [])),
-            "gate": len(pack.get("gate", [])), "groups": groups, "flow": _flow(pack),
+            "gate": len(pack.get("gate", [])), "groups": groups, "flow": _flow(pack), "hours": pack.get("hours"),
             "est": pack.get("est"), "target": pack.get("target"), "minutes": pack.get("minutes"),
             "castle": {k: v for k, v in (pack.get("castle") or {}).items() if k != "locked"} or None}
 

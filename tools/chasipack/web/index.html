@@ -240,6 +240,7 @@ button.node:hover{border-color:rgba(255,255,255,.45)}
 .node .r{margin-left:auto;font-size:12.5px;opacity:.88;white-space:nowrap;text-align:right}
 .node.boss{border-color:#e7b65b;background:rgba(231,182,91,.14)}
 .node.up{border-style:dashed;opacity:.85}
+.chip.hr{background:#eef0f6;color:#556}.chip.hr.on{background:#24466b;color:#fff}
 .node.demo{border-color:#c9a45a;background:rgba(201,164,90,.10)}
 .node.new{border-color:#ffb08a;background:rgba(255,107,44,.22);box-shadow:0 0 0 3px rgba(255,107,44,.3)}
 .node.gone{opacity:.45}
@@ -251,7 +252,7 @@ button.node:hover{border-color:rgba(255,255,255,.45)}
 /* 🏰 성채 수업 */
 .les.cas{background:light-dark(#f4ecdc,#3a2f1d)}.les.cas b{color:#8a6d1f}.les.cas small{color:#8a6d1f}
 body.castle #st4,body.castle #level,body.castle #boxes,body.castle #keybox,body.castle #pair{display:none}
-body.castle label:has(>#pair){display:none}
+body.castle label:has(>#pair),body.castle #hrs{display:none}
 .mh2{font-size:14px;font-weight:800;margin:2px 0 6px}
 .cmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmd{text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:7px 8px;line-height:1.25;min-height:44px}
@@ -290,6 +291,11 @@ body.castle label:has(>#pair){display:none}
     <p class="note" id="unitgame"></p>
     <div class="lessons" id="lessons"></div>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="pair">두 차시 묶기 (이웃한 차시를 한 장에)</label>
+    <div id="hrs"><p class="note" style="margin:10px 0 4px"><b>⏱ 수업 짜기</b> 이 차시를 몇 시간에 나눠 할까요?</p>
+      <div class="seg" id="hrn" role="group" aria-label="몇 시간"><button data-h="1" aria-pressed="true">1시간</button><button data-h="2" aria-pressed="false">2시간<small>유제 넣음</small></button><button data-h="3" aria-pressed="false">3시간<small>유제 넣음</small></button></div>
+      <div id="hrmore" hidden><div class="seg" id="hrfr" role="group" aria-label="수업 틀" style="margin-top:6px"><button data-fr="concept" aria-pressed="true">개념 나눠 가기<small>추천 · 시간마다 개념 → 예제 → 몬스터</small></button><button data-fr="rush" aria-pressed="false">진도 먼저, 문제 몰아<small>1시간째에 개념 모두 · 뒤 시간은 문제</small></button></div>
+      <div class="seg" id="hrat" role="group" aria-label="몇 시간째" style="margin-top:6px"></div>
+      <p class="note" id="hrplan"></p></div></div>
   </div></div></section>
   <section class="step" id="st3"><div class="legend"><span><i class="tg in">✓</i> 넣음</span><span><i class="tg out">＋</i> 뺌</span><span class="chip e">👩‍🏫 예제 = 선생님 시연</span><small id="pickn"></small></div><div id="mons"></div></section>
   <section class="step fold closed" id="st4"><h2><button type="button" class="fh" aria-expanded="false">🌊 파도 문제 <small id="sum4">지난 단원 어려운 문제를 중간에</small></button></h2><div class="fb"><div>
@@ -345,7 +351,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const BOXES = [['recall','🔁 지난 차시 확인',true],['key','🔑 입장 열쇠',false],['ox_past','⭕ 지난 차시 OX',false],['boss','👑 형성평가 보스',true],['memo','✏ 풀이 · 메모',true]];
 const BOXWORD = {recall:'전시',key:'열쇠',ox_today:'ox',ox_past:'ox지난',check:'개념체크',boss:'보스',memo:'메모'};
 const DUNS = [['auto','🎲 자동 (덜 쓴 것)'],['d01','🌲 이끼 숲 굴'],['d02','🌋 화산'],['d03','❄ 얼음'],['d04','🏜 사막'],['d05','🏴‍☠️ 난파선'],['d06','🍄 버섯'],['d07','⚙ 태엽'],['d08','📚 도서관'],['d09','🔭 천문대'],['d10','💀 그림자 성'],['d11','☁ 구름'],['d12','🧸 장난감']];
-const S = {books:[], book:null, unit:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1,
+const S = {hours:1, hour:1, frame:'concept', books:[], book:null, unit:null, rooms:[], level:'mix', boxes:{}, keys:new Set(), uncheck:new Set(), dun:'auto', seed:1,
   wave:'auto', wpick:new Map(), info:null, cmode:'expedition', prog:'', due:'', cmdEdited:false, res:null, tab:'worksheet', loaded:new Set(), okWarn:false};
 BOXES.forEach(([k,,v]) => S.boxes[k] = v);
 let py = null, engReady = null, hist = {};
@@ -534,6 +540,9 @@ function pickUnit(fid, room) {
 function setRooms(rs) {
   S.fx = 'lesson';
   S.rooms = rs; S.uncheck.clear();
+  // 12-18: ⏩ 유제(opt) 는 처음엔 빼 둠(한 시간 수업 = 앞·뒷장). ＋ 로 넣거나, 여러 시간으로 짤 때 씀
+  rs.forEach(id => (roomById(id)?.mons || []).forEach(m => m.items.forEach(i => { if (i.opt && S.hours === 1) S.uncheck.add(i.id); })));
+  S.hour = 1; drawHrs();
   const cas = isCastle(rs[0]); document.body.classList.toggle('castle', cas);
   if (cas) {   // 🏰 우리 반 진도 = 지난번 만든 차시(같은 권 · 성채 앞)면 그것, 아니면 「다 배움」
     let last = null; try { last = JSON.parse(localStorage.getItem('chasipack-last') || 'null'); } catch (e) {}
@@ -599,7 +608,7 @@ function drawMons() {
       return (dm ? `<div class="exr"><span class="tg" aria-hidden="true">👩‍🏫</span><span class="q"><details><summary><b>예제</b> ${plain(dm.q)}</summary><span class="ans">${plain((dm.a || []).join(' '))}</span></details></span><span class="chip e">선생님 시연</span></div>` : '') +
         `<div class="mh"><span>${esc(nm)} · ${esc(m.form.replace(/^(소레이드|몬스터 무리)\s*·\s*/, ''))}</span><button type="button" data-mon="${esc(rid)}|${m.no}" data-on="${on === m.items.length ? 1 : 0}">${on === m.items.length ? '묶음 빼기' : '묶음 다 넣기'}</button></div>` +
         m.items.map(i => { const inn = !S.uncheck.has(i.id);
-          return `<button type="button" class="itb ${inn ? 'in' : 'out'}" data-it="${esc(i.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="q">${i.qh || plain(i.q || '…')}</span></button>`; }).join('');
+          return `<button type="button" class="itb ${inn ? 'in' : 'out'}" data-it="${esc(i.id)}" aria-pressed="${inn}"><span class="tg" aria-hidden="true">${inn ? '✓' : '＋'}</span><span class="q">${i.qh || plain(i.q || '…')}</span>${i.opt ? '<span class="chip e">유제</span>' : ''}${hourOf(i.id) ? `<span class="chip hr${hourOf(i.id) === S.hour ? ' on' : ''}">${hourOf(i.id)}시간째</span>` : ''}</button>`; }).join('');
     };
     const head = S.rooms.length > 1 ? `<p class="note"><b>${lessonNo(rid)}차시 · ${esc(r.lesson)}</b></p>` : '';
     const body = steps.filter(x => x.ms.length || x.c).map((x, i) => `<div class="stp"><div class="sh"><span class="pill">STEP ${i + 1}</span>${esc(x.c.title || '')}</div>` +
@@ -668,11 +677,12 @@ function buildCmd() {
   const rs = S.rooms.slice().sort();
   w.push(rs.length > 1 ? `${rs[0]}~${rs[rs.length - 1].split('-')[2]}` : rs[0]);
   const rooms = rs.map(roomById);
-  if (rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id))))) {
+  if (rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id) !== (!!i.opt && S.hours === 1))))) {
     const ids = rooms.flatMap(r => r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).map(i => i.id));
     if (S.level === 'plus') ids.push(...rooms.flatMap(r => r.extra));
     w.push(ids.length ? ids.join(',') : '몬스터 0');
   }
+  if (S.hours > 1) w.push(`${S.hours}시간`, `${S.hour}째`, ...(S.frame === 'rush' ? ['몰아'] : []));
   if (S.level === 'basic') w.push('🌱 중심');
   if (S.level === 'plus') w.push('도전 더하기');
   if (S.wave === 'auto') w.push('파도');
@@ -801,7 +811,8 @@ function fold(id, open) { const sec = $('#' + id); sec.classList.toggle('closed'
 function updSums() {
   if (S.rooms.length) {
     const its = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => !S.uncheck.has(i.id));
-    $('#pickn').textContent = `${its.length}문제 · 모두 다 같이`;
+    const op = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => i.opt && S.uncheck.has(i.id)).length;
+    $('#pickn').textContent = `${its.length}문제 · 모두 다 같이` + (op ? ` · 유제 ${op}개 더 넣을 수 있음` : '');
   }
   $('#sum4').textContent = S.wave === 'off' ? '넣지 않음' : S.wave === 'auto' ? `추천대로 ${S.info ? S.info.rec.length + '문제' : ''}` : `직접 ${S.wpick.size}문제`;
   const on = BOXES.filter(([k]) => S.boxes[k]).map(([, t]) => t.split(' ')[0]).join(' ');
@@ -839,6 +850,20 @@ function welcome(show, mode) {
 }
 /* ── 바뀔 때마다 바로 다시 조립 ── */
 let tmr = null, running = false, again = false;
+function hourOf(id) {   // 수업 짜기: 이 문제가 몇 시간째에 들어갔는지(조립 결과에서)
+  const pl = S.hours > 1 && S.res && S.res.map && S.res.map.hours;
+  if (!pl) return 0;
+  const k = pl.plan.findIndex(x => (x.ids || []).includes(id));
+  return k < 0 ? 0 : k + 1;
+}
+function drawHrs() {
+  document.querySelectorAll('#hrn button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === S.hours));
+  document.querySelectorAll('#hrfr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fr === S.frame));
+  $('#hrmore').hidden = S.hours === 1;
+  $('#hrat').innerHTML = Array.from({length: S.hours}, (_, k) => `<button data-hat="${k + 1}" aria-pressed="${k + 1 === S.hour}">${k + 1}시간째${k + 1 === S.hours ? '<small>👑 형성평가</small>' : '<small>🚪 확인의 문으로 끝</small>'}</button>`).join('');
+  const pl = S.res && S.res.map && S.res.map.hours;
+  $('#hrplan').textContent = pl ? pl.plan.map((x, k) => `${k + 1}시간째: ${x.concepts.length ? x.concepts.join(' · ') + ' · ' : ''}몬스터 ${x.monsters}`).join('  /  ') : '';
+}
 function changed(roomsChanged) {
   G.got = false;
   if (!S.cmdEdited) $('#cmd').value = buildCmd();
@@ -893,7 +918,7 @@ function drawResult() {
   if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
   $('#tabs').innerHTML = tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === S.tab}">${esc(t)}</button>`).join('');
   drawView();
-  fxStamp(r); guide(); drawDun(); toast(); crumb();
+  fxStamp(r); guide(); drawDun(); drawHrs(); if (S.hours > 1) drawMons(); toast(); crumb();
   const em = $('#status .meta:last-of-type span'); if (em && r.summary) { em.innerHTML = '예상 <b id="estn"></b> · 권장 ' + r.summary.target + '분(주황 선) · 수업 ' + r.summary.minutes + '분'; const e = $('#estn'); e.dataset.v = S.lastEst ?? r.summary.est; countTo(e, r.summary.est, '분'); S.lastEst = r.summary.est; }
 }
 /* ── 3 던전 칸: 학습지와 같은 조립 결과(res.map)에서 그림 ── */
@@ -925,6 +950,7 @@ function drawDun() {
     return;
   }
   $('.dfoot').textContent = '교과서 순서 그대로: 개념 → 👩‍🏫 예제 → 몬스터, 끝은 👑 형성평가. 인쇄 학습지는 모두 다 같이 풀어요. 칸을 누르면 학습지의 그 자리로 가요.';
+  if (m.hours) h += `<p class="zl">⏱ ${m.hours.n}시간 중 ${m.hours.at}시간째 · ${m.hours.at < m.hours.n ? '끝은 🚪 확인의 문, 👑 형성평가는 마지막 시간' : '오늘이 마지막 시간 · 👑 형성평가로 끝'}</p>`;
   if (m.recall) h += node('', '<span class="ic">🔁</span>', '입구 · 지난 차시 확인', esc(m.prev.split(' — ')[0]), '');
   if (m.keys) h += node('', '<span class="ic">🔑</span>', `입장 열쇠 ${m.keys}`, '앞 차시 문제로 문 열기', '');
   // 12-17: 학습지와 같은 교과서 순서(flow) — 개념(+OX) → 👩‍🏫 예제 → 몬스터 … → 👑 형성평가
@@ -933,6 +959,7 @@ function drawDun() {
     else if (f.t === 'demo') h += node('demo', '<span class="ic">👩‍🏫</span>', '예제 · 선생님 시연', plain(f.q).slice(0, 60), '');
     else h += mon(m.groups[f.i]);
   }
+  if (m.gate) h += node('', '<span class="ic">🚪</span>', '확인의 문', `이 시간 문제 ${m.gate}개 · 숫자만 바꿔 한 번 더`, '');
   if (m.boss.hp || m.boss.more) h += node('boss', img({img: m.boss.img}, '👑'), `👑 ${esc(m.boss.name)}`, '형성평가 · 오늘 차시 맨 끝' + (m.boss.more ? ` · 보너스 ${m.boss.more}` : ''), '❤'.repeat(Math.min(6, m.boss.hp)), m.boss.ids);
   $('#dmap').innerHTML = h;
   const n = $('#dmap .node.new'); if (n && !RM()) { n.scrollIntoView({block: 'nearest', behavior: 'smooth'}); ani(n, [{transform: 'scale(1.04)'}, {transform: 'none'}], {duration: 600}); }
@@ -1091,6 +1118,11 @@ document.addEventListener('click', async e => {
   if (t.dataset.pub != null) { P.pub[S.book.id] = t.dataset.pub; try { localStorage.setItem('chasipack-pub', JSON.stringify(P.pub)); } catch (e) {} renderPub(); guide(); return; }
   if (t.dataset.b) { G.picked = G.moved = true; pickBook(t.dataset.b); }
   else if (t.dataset.r) { G.picked = G.moved = true; if (pubOn()) S.unit = S.book.floors.find(f => t.dataset.r.startsWith(f.id + '-')); toggleRoom(t.dataset.r); }
+  else if (t.dataset.h) { const n = +t.dataset.h; if (n !== S.hours) { const was = S.hours; S.hours = n; S.hour = Math.min(S.hour, n);
+      if ((was === 1) !== (n === 1)) S.rooms.forEach(id => (roomById(id)?.mons || []).forEach(m => m.items.forEach(i => { if (i.opt) n === 1 ? S.uncheck.add(i.id) : S.uncheck.delete(i.id); })));
+      drawHrs(); drawMons(); S.cmdEdited = false; changed(); } }
+  else if (t.dataset.fr) { S.frame = t.dataset.fr; drawHrs(); S.cmdEdited = false; changed(); }
+  else if (t.dataset.hat) { S.hour = +t.dataset.hat; drawHrs(); S.cmdEdited = false; changed(); }
   else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; changed(); }
   else if (t.id === 'reroll') { S.seed++; if (S.cmdEdited) { const c = $('#cmd'); c.value = c.value.replace(/\s*씨앗\s+\d+/g, '') + ' 씨앗 ' + S.seed; runNow(); } else changed(); }
   else if (t.id === 'dockgo') $('#out').scrollIntoView({behavior: 'smooth'});
