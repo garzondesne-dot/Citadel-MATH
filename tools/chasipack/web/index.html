@@ -260,6 +260,7 @@ button.node:hover{border-color:rgba(255,255,255,.45)}
 .les.cas{background:light-dark(#f4ecdc,#3a2f1d)}.les.cas b{color:#8a6d1f}.les.cas small{color:#8a6d1f}
 body.castle #st4,body.castle #level,body.castle #boxes,body.castle #keybox,body.castle #pair{display:none}
 body.castle label:has(>#pair),body.castle #hrs{display:none}
+#hrn button.hrec small::after{content:" · 추천";color:#c2410c;font-weight:800}
 .mh2{font-size:14px;font-weight:800;margin:2px 0 6px}
 .cmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .cmd{text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:7px 8px;line-height:1.25;min-height:44px}
@@ -299,9 +300,10 @@ body.castle label:has(>#pair),body.castle #hrs{display:none}
     <div class="lessons" id="lessons"></div>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="pair">두 차시 묶기 (이웃한 차시를 한 장에)</label>
     <div id="hrs"><p class="note" style="margin:10px 0 4px"><b>⏱ 수업 짜기</b> 이 차시를 몇 시간에 나눠 할까요?</p>
-      <div class="seg" id="hrn" role="group" aria-label="몇 시간"><button data-h="1" aria-pressed="true">1시간</button><button data-h="2" aria-pressed="false">2시간<small>유제 넣음</small></button><button data-h="3" aria-pressed="false">3시간<small>유제 넣음</small></button></div>
+      <div class="seg" id="hrn" role="group" aria-label="몇 시간"><button data-h="1" aria-pressed="false">1시간<small>핵심만</small></button><button data-h="2" aria-pressed="true">2시간<small>모두</small></button><button data-h="3" aria-pressed="false">3시간<small>모두</small></button></div>
       <div id="hrmore" hidden><div class="seg" id="hrfr" role="group" aria-label="수업 틀" style="margin-top:6px"><button data-fr="concept" aria-pressed="true">개념 나눠 가기<small>추천 · 시간마다 개념 → 예제 → 몬스터</small></button><button data-fr="rush" aria-pressed="false">진도 먼저, 문제 몰아<small>1시간째에 개념 모두 · 뒤 시간은 문제</small></button></div>
-      <div class="seg" id="hrat" role="group" aria-label="몇 시간째" style="margin-top:6px"></div>
+      <div class="seg" id="hrat" role="group" aria-label="몇 시간째" style="margin-top:6px"></div></div>
+      <p class="note" id="hr1" hidden>1시간 = 몬스터마다 첫 문제 + 👑 형성평가. 나머지 문제 · 몬스터 무리는 ＋로 넣을 수 있어요.</p><div>
       <p class="note" id="hrplan"></p></div></div>
   </div></div></section>
   <section class="step" id="st3"><div class="legend"><span><i class="tg in">✓</i> 넣음</span><span><i class="tg out">＋</i> 뺌</span><span class="chip e">👩‍🏫 예제 = 선생님 시연</span><small id="pickn"></small></div><div id="mons"></div></section>
@@ -549,9 +551,10 @@ function pickUnit(fid, room) {
 function setRooms(rs) {
   S.fx = 'lesson';
   S.rooms = rs; S.uncheck.clear();
-  // 12-18: ⏩ 유제(opt) 는 처음엔 빼 둠(한 시간 수업 = 앞·뒷장). ＋ 로 넣거나, 여러 시간으로 짤 때 씀
-  rs.forEach(id => (roomById(id)?.mons || []).forEach(m => m.items.forEach(i => { if (i.opt && S.hours === 1) S.uncheck.add(i.id); })));
-  S.hour = 1; drawHrs();
+  // 12-18 카드 A: 시간 수 = 이 차시를 다 하는 데 드는 시간(대개 2시간). 1시간을 고르면 핵심만(몬스터마다 첫 문제)
+  S.hours = isCastle(rs[0]) ? 1 : Math.max(1, ...rs.map(id => roomById(id)?.hrs || 2)); S.hrAuto = !isCastle(rs[0]);
+  if (S.wave === 'off' && S.waveOff1) { S.wave = 'auto'; S.waveOff1 = false; }
+  S.hour = 1; hrDefault(); drawHrs();
   const cas = isCastle(rs[0]); document.body.classList.toggle('castle', cas);
   if (cas) {   // 🏰 우리 반 진도 = 지난번 만든 차시(같은 권 · 성채 앞)면 그것, 아니면 「다 배움」
     let last = null; try { last = JSON.parse(localStorage.getItem('chasipack-last') || 'null'); } catch (e) {}
@@ -655,6 +658,9 @@ async function loadInfo() {
   try { S.info = JSON.parse(await py.runPythonAsync('webapi.lesson_info(CMDI, "/src")')); } catch (e) { S.info = {cands: [], rec: []}; }
   if (S.wave === 'pick' && !S.wpick.size) S.info.rec.forEach(id => S.wpick.set(id, ''));
   drawWave();
+  // 12-18 카드 A: 시간 수 기본값 = 다 하는 데 드는 시간(엔진 계산). 선생님이 고르기 전까지만 따라감
+  if (S.hrAuto && S.info.hrs && S.info.hrs !== S.hours) { setHours(S.info.hrs); S.hrAuto = true; }
+  else drawHrs();
 }
 
 /* ── 5 열쇠 ── */
@@ -686,12 +692,13 @@ function buildCmd() {
   const rs = S.rooms.slice().sort();
   w.push(rs.length > 1 ? `${rs[0]}~${rs[rs.length - 1].split('-')[2]}` : rs[0]);
   const rooms = rs.map(roomById);
-  if (rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id) !== (!!i.opt && S.hours === 1))))) {
+  if (rooms.some(r => r.mons.some(m => m.items.some(i => S.uncheck.has(i.id) !== (S.hours === 1 && !isCore(i, m)))))) {
     const ids = rooms.flatMap(r => r.mons.flatMap(m => m.items).filter(i => !S.uncheck.has(i.id)).map(i => i.id));
     if (S.level === 'plus') ids.push(...rooms.flatMap(r => r.extra));
     w.push(ids.length ? ids.join(',') : '몬스터 0');
   }
   if (S.hours > 1) w.push(`${S.hours}시간`, `${S.hour}째`, ...(S.frame === 'rush' ? ['몰아'] : []));
+  else w.push('1시간');
   if (S.level === 'basic') w.push('🌱 중심');
   if (S.level === 'plus') w.push('도전 더하기');
   if (S.wave === 'auto') w.push('파도');
@@ -820,8 +827,8 @@ function fold(id, open) { const sec = $('#' + id); sec.classList.toggle('closed'
 function updSums() {
   if (S.rooms.length) {
     const its = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => !S.uncheck.has(i.id));
-    const op = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => i.opt && S.uncheck.has(i.id)).length;
-    $('#pickn').textContent = `${its.length}문제 · 모두 다 같이` + (op ? ` · 유제 ${op}개 더 넣을 수 있음` : '');
+    const op = S.rooms.map(roomById).flatMap(r => r.mons.flatMap(m => m.items)).filter(i => S.uncheck.has(i.id)).length;
+    $('#pickn').textContent = `${its.length}문제 · 모두 다 같이` + (op ? ` · ${op}문제 더 넣을 수 있음` : '');
   }
   $('#sum4').textContent = S.wave === 'off' ? '넣지 않음' : S.wave === 'auto' ? `추천대로 ${S.info ? S.info.rec.length + '문제' : ''}` : `직접 ${S.wpick.size}문제`;
   const on = BOXES.filter(([k]) => S.boxes[k]).map(([, t]) => t.split(' ')[0]).join(' ');
@@ -865,7 +872,24 @@ function hourOf(id) {   // 수업 짜기: 이 문제가 몇 시간째에 들어�
   const k = pl.plan.findIndex(x => (x.ids || []).includes(id));
   return k < 0 ? 0 : k + 1;
 }
+const isCore = (i, m) => m.sec !== 'soraid' && !i.opt && m.items.find(x => !x.opt) === i;   // 몬스터마다 첫 문제(엔진 core_ids 와 같은 규칙)
+function hrDefault() {   // 1시간이면 핵심(core) 아닌 문제를 빼 두고, 여러 시간이면 모두 넣음
+  S.uncheck.clear();
+  if (S.hours === 1 && !isCastle(S.rooms[0])) S.rooms.forEach(id => (roomById(id)?.mons || []).forEach(m => m.items.forEach(i => { if (!isCore(i, m)) S.uncheck.add(i.id); })));
+}
+function setHours(n) {   // 시간 수 바꾸기: 1시간 ↔ 여러 시간이면 기본 문제 · 파도도 바뀜
+  const was = S.hours; S.hours = n; S.hour = Math.min(S.hour, n); S.hrAuto = false;
+  if ((was === 1) !== (n === 1)) {
+    hrDefault();
+    if (n === 1 && S.wave === 'auto') { S.wave = 'off'; S.waveOff1 = true; drawWave(); }
+    else if (n > 1 && S.waveOff1) { S.wave = 'auto'; S.waveOff1 = false; drawWave(); }
+  }
+  drawHrs(); drawMons(); S.cmdEdited = false; changed();
+}
 function drawHrs() {
+  const rec = S.rooms.length && !isCastle(S.rooms[0]) ? (S.info?.hrs || Math.max(1, ...S.rooms.map(id => roomById(id)?.hrs || 2))) : 0;
+  document.querySelectorAll('#hrn button').forEach(b => b.classList.toggle('hrec', +b.dataset.h === rec));
+  $('#hr1').hidden = S.hours !== 1;
   document.querySelectorAll('#hrn button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === S.hours));
   document.querySelectorAll('#hrfr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fr === S.frame));
   $('#hrmore').hidden = S.hours === 1;
@@ -1262,9 +1286,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.pub != null) { P.pub[S.book.id] = t.dataset.pub; try { localStorage.setItem('chasipack-pub', JSON.stringify(P.pub)); } catch (e) {} renderPub(); guide(); return; }
   if (t.dataset.b) { G.picked = G.moved = true; pickBook(t.dataset.b); }
   else if (t.dataset.r) { G.picked = G.moved = true; if (pubOn()) S.unit = S.book.floors.find(f => t.dataset.r.startsWith(f.id + '-')); toggleRoom(t.dataset.r); }
-  else if (t.dataset.h) { const n = +t.dataset.h; if (n !== S.hours) { const was = S.hours; S.hours = n; S.hour = Math.min(S.hour, n);
-      if ((was === 1) !== (n === 1)) S.rooms.forEach(id => (roomById(id)?.mons || []).forEach(m => m.items.forEach(i => { if (i.opt) n === 1 ? S.uncheck.add(i.id) : S.uncheck.delete(i.id); })));
-      drawHrs(); drawMons(); S.cmdEdited = false; changed(); } }
+  else if (t.dataset.h) { const n = +t.dataset.h; if (n !== S.hours) setHours(n); else S.hrAuto = false; }
   else if (t.dataset.fr) { S.frame = t.dataset.fr; drawHrs(); S.cmdEdited = false; changed(); }
   else if (t.dataset.hat) { S.hour = +t.dataset.hat; drawHrs(); S.cmdEdited = false; changed(); }
   else if (t.parentElement.id === 'level') { S.level = t.dataset.v; document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', b === t)); S.cmdEdited = false; changed(); }

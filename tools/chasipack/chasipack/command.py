@@ -53,7 +53,7 @@ class Selection:
     seed: int = 1
     outputs: list[str] = field(default_factory=lambda: ["worksheet", "answers", "pack", "teacher"])
     go_on: bool = False                                  # ⚠ 있어도 계속(3-A)
-    hours: int = 1                                       # ⏱ 수업 짜기: 이 방을 몇 시간으로(1~3)
+    hours: int = 0                                       # ⏱ 수업 짜기: 몇 시간으로(1~3) · 0 = 자동(12-18: 넘치면 2시간 · 3시간)
     hour: int = 1                                        # 그중 몇 시간째
     frame: str = "concept"                               # concept(개념 나눠 가기) · rush(진도 먼저 문제 몰아)
     opt_set: bool = False                                # 유제를 말로 정했는지(시간 수보다 앞섬)

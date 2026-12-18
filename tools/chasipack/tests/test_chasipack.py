@@ -40,7 +40,7 @@ def test_parse():
 
 
 def test_boss_rules(store):
-    _, p = _pack(store, "M1-1-02")
+    _, p = _pack(store, "M1-1-02 1시간")
     ids = [b["id"] for b in p["boss"]]
     assert len(ids) == len(set(ids)) <= 8
     assert sum(1 for b in p["boss"] if b["b"].get("must")) == 1
@@ -71,3 +71,14 @@ def test_blocks_known_bad_room(store):
     _, p = _pack(store, "M1-3-27")
     fs = checks.run(store, p, {})
     assert any(f["code"] == "V11" and f["level"] == "⛔" for f in fs)
+
+
+def test_hours_auto_and_core(store):
+    """12-18 카드 A: 시간 수를 안 말하면 다 넣고 필요한 만큼 시간(대개 2) · 「1시간」은 몬스터마다 첫 문제 + 형성평가."""
+    _, a = _pack(store, "C2-2-21")
+    assert a["hours"]["n"] >= 2 and a["hours"]["auto"]
+    _, one = _pack(store, "C2-2-21 1시간")
+    mons = [b for b in one["blocks"] if b["kind"] == "monster"]
+    assert all(len(b["g"]["items"]) == 1 for b in mons)
+    assert not any(b["kind"] == "soraid" for b in one["blocks"]) and any(b["kind"] == "boss" for b in one["blocks"])
+    assert one["est"] <= one["minutes"]

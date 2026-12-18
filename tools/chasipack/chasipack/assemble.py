@@ -131,12 +131,44 @@ def yuje_ids(room: dict) -> set[str]:
     return out
 
 
+# 12-18 실제 수업 시간 식(선생님: 「한 차시에 할 양이 아님」). 원고 time.formula(개념+OX 3분 · 예제 1분 · ⏩선택 0분)는
+# 12-17 「모두 다 같이」 뒤로 너무 적게 셈 → 수업에서 걸리는 분으로 다시 잡음. 3월 실제 수업 기록으로 맞출 값(추정).
+T = {"entry": 3, "recall": 2, "concept": 7, "demo": 3, "item": 2, "steps": 6, "boss": 1.5, "wave": 3, "gate": 2}
+
+
 def pmin(p: dict, yj: set = frozenset()) -> float:
-    """문항 분: 12-14 유제는 시간 칸이 0 → 1분으로 셈(그 밖 ⏩ 선택은 원고 시간 공식대로 0)."""
-    return float(p.get("min") or 0) or (1.0 if p["id"] in yj else 0.0)
+    """문항 분: 원고 min, 0(옛 ⏩선택 · 유제 · 덤)이면 문제 2분 · 몬스터 무리(단계 풀이) 6분."""
+    return float(p.get("min") or 0) or float(T["steps"] if p.get("steps") or p.get("mode") == "steps" else T["item"])
 
 
-def split_hours(groups: list[dict], concepts: list[dict], hours: int, frame: str) -> dict:
+def core_ids(room: dict) -> set:
+    """12-18 선생님(카드 A): 「1시간」을 고르면 핵심만 = 몬스터마다 첫 문제(유제 · 몬스터 무리 · 덤 빼고). 나머지는 ＋로."""
+    yj, seen, out = yuje_ids(room), set(), set()
+    for p in room.get("problems", []):
+        sec = p.get("sec")
+        if sec in ("m1", "m2", "m3", "m4", "m5") and p["id"] not in yj and (sec, p.get("mon")) not in seen:
+            seen.add((sec, p.get("mon"))); out.add(p["id"])
+    return out
+
+
+def auto_hours(store: Store, sel: Selection) -> int:
+    """시간 수 자동: 다 넣고 한 시간에 들어가면 1, 아니면 시간마다 예상 분이 수업 분 안에 드는 가장 적은 시간(최대 3)."""
+    import copy
+    for h in (1, 2, 3):
+        ests, mins = [], 50
+        for k in range(1, h + 1):
+            s2 = copy.deepcopy(sel); s2.hours, s2.hour, s2.auto = h, k, True
+            if not s2.opt_set:
+                s2.with_opt = h > 1
+            p = build(store, s2)
+            ests.append(p.get("est", 0)); mins = p.get("minutes", 50)
+        if max(ests) <= mins:
+            return h
+    return 3
+
+
+def split_hours(groups: list[dict], concepts: list[dict], hours: int, frame: str,
+                demo_keys: set = frozenset(), head: float = 0.0, tail: float = 0.0) -> dict:
     """원고 순서의 몬스터 묶음을 hours 시간으로 이어서 자름(순서는 그대로).
     frame concept(개념 나눠 가기, 추천) = 시간마다 걸리는 분이 고르게 · 개념이 바뀌는 자리에서 자르기를 더 좋아함.
     frame rush(진도 먼저, 문제 몰아) = 1시간째에 모든 개념과 개념마다 첫 몬스터 · 나머지는 뒤 시간에 고르게."""
@@ -146,7 +178,12 @@ def split_hours(groups: list[dict], concepts: list[dict], hours: int, frame: str
         ks = [cidx[k] for p in g["items"] for k in (p.get("k") or []) if k in cidx]
         cur = max(cur, max(ks)) if ks else cur
         anc.append(cur)
-    mins = [sum(float(p.get("min") or 0) or 1.0 for p in g["items"]) for g in groups]
+    mins, seen_d = [], set()
+    for g in groups:      # 문항 분 + 그 꼴 첫 묶음 앞 👩‍🏫 예제
+        k = (g.get("room"), g.get("mon_src"))
+        d = T["demo"] if g["kind"] == "monster" and k in demo_keys and k not in seen_d else 0
+        seen_d.add(k)
+        mins.append(sum(pmin(p) for p in g["items"]) + d)
     n = len(groups)
     if frame == "rush":
         first = [i for i in range(n) if i == 0 or anc[i] != anc[i - 1]]
@@ -154,9 +191,9 @@ def split_hours(groups: list[dict], concepts: list[dict], hours: int, frame: str
         parts = [first] + [rest[k * len(rest) // (hours - 1):(k + 1) * len(rest) // (hours - 1)] for k in range(hours - 1)]
         cons = [set(c["id"] for c in concepts)] + [set() for _ in range(hours - 1)]
     else:
-        def cost(a, b):          # groups a..b-1 한 시간: 문항 분 + 새 개념 3분
-            new = {anc[i] for i in range(a, b)} - ({anc[a - 1]} if a else set())
-            return sum(mins[a:b]) + 3 * len(new)
+        def cost(a, b):          # groups a..b-1 한 시간: 문항 분 + 새 개념 분
+            new = max(anc[a:b]) - (anc[a - 1] if a else -1)     # 이 시간에 처음 나오는 개념 수(앞 묶음 뒤 ~ 이 시간 끝)
+            return sum(mins[a:b]) + T["concept"] * max(new, 0) + (head if a == 0 else 0) + (tail if b == n else 0)
         best = None
         import itertools
         for cuts in itertools.combinations(range(1, n), hours - 1):
@@ -225,6 +262,15 @@ def wave_recommend(cands: list[dict], budget: float) -> list[str]:
 
 def build(store: Store, sel: Selection) -> dict:
     notes: list[dict] = []      # 조립 중 생긴 ⛔ · ⚠ · ℹ (검사 보고에 합침)
+    auto = getattr(sel, "auto", False)
+    if sel.hours == 0:          # 시간 수 자동(12-18 카드 A)
+        import copy
+        sel = copy.deepcopy(sel)
+        sel.hours = auto_hours(store, sel) if not store.is_castle(sel.rooms[0] if sel.rooms else "") else 1
+        sel.auto = auto = True
+        if not sel.opt_set:
+            sel.with_opt = sel.hours > 1
+    core_only = sel.hours == 1 and not auto     # 「1시간」을 고르면 핵심만
 
     def note(level, code, msg):
         notes.append({"level": level, "code": code, "msg": msg})
@@ -287,6 +333,7 @@ def build(store: Store, sel: Selection) -> dict:
         else:
             pick = []
             yj = yuje_ids(r)
+            core = core_ids(r) if core_only and not sel.with_opt else None
             for p in probs:
                 sec = p.get("sec")
                 if sec in ("m1", "m2", "m3", "m4", "m5"):
@@ -294,9 +341,11 @@ def build(store: Store, sel: Selection) -> dict:
                         continue
                     if p["id"] in yj and not sel.with_opt:   # ⏩ 유제: 한 시간 수업엔 기본으로 안 넣음(고르면 넣음)
                         continue
+                    if core is not None and p["id"] not in core:   # 1시간 = 몬스터마다 첫 문제만
+                        continue
                     pick.append(p)
                 elif sec == "soraid":
-                    if sel.soraid is not False:
+                    if sel.soraid is True or (sel.soraid is None and not core_only):
                         pick.append(p)
                 elif sec == "extra":
                     if sel.level == "plus" or sel.boxes.get("challenge"):
@@ -413,7 +462,9 @@ def build(store: Store, sel: Selection) -> dict:
         c["no"] = i + 1
     plan = None
     if hours > 1 and groups:
-        plan = split_hours(groups, concepts, hours, sel.frame)
+        dk = {(r, d.get("mon")) for r in rooms for d in store.rooms[r].get("demos") or []}
+        nb = sum(len(store.rooms[r].get("boss", {}).get("items", [])) for r in rooms) if sel.boxes.get("boss", True) else 0
+        plan = split_hours(groups, concepts, hours, sel.frame, dk, T["recall"], T["boss"] * min(nb, 6) - T["gate"])
         keep = set(plan["groups"][hour - 1])
         groups = [g for i, g in enumerate(groups) if i in keep]
         concepts = [c for c in concepts if c["id"] in plan["concepts"][hour - 1]]
@@ -571,21 +622,18 @@ def build(store: Store, sel: Selection) -> dict:
     minutes, target = (45, 35) if lv == "M" else (50, 40)
     yj_all = set().union(*(yuje_ids(store.rooms[r]) for r in rooms)) if rooms else set()
     t_items = sum(pmin(c["p"], yj_all) for c in chosen)
-    follow = 0.0          # 따라 하기 = 원고 time.formula 값(방마다 예제 수가 다름)
-    for rid in rooms:
-        m = re.search(r"따라 하기 ([\d.]+)", (store.rooms[rid].get("time") or {}).get("formula", ""))
-        follow += float(m.group(1)) if m else 2.0
-    if plan:   # 예제 시간은 이 시간에 든 예제 수만큼
-        nd = sum(len(store.rooms[r].get("demos") or []) for r in rooms) or 1
-        mine = {(g["room"], g.get("mon_src")) for g in groups if g["kind"] == "monster"}
-        follow = round(follow * len([1 for r in rooms for d in store.rooms[r].get("demos") or [] if (r, d.get("mon")) in mine]) / nd, 1)
-    t_wave = sum(float(w["items"][0].get("min") or 1.5) for w in waves)
+    mine = {(g["room"], g.get("mon_src")) for g in groups if g["kind"] == "monster"}
+    n_demo = len([1 for r in rooms for d in store.rooms[r].get("demos") or [] if (r, d.get("mon")) in mine])
+    follow = T["demo"] * n_demo
+    t_wave = sum(max(float(w["items"][0].get("min") or 0), T["wave"]) for w in waves)
     # 12-17: 인쇄 학습지의 문제는 모두 그날 다 같이 · 🚪 확인의 문 없음(형성평가가 끝)
     if plan:
-        t_items = sum(pmin(p, yj_all) for g in groups for p in g["items"])
-    est = 3 + (2 if recall else 0) + 3 * len(concepts) + follow + t_items + t_wave + (5 if boss_items else 0) + (2 if plan and hour < hours else 0)
-    formula = (f"입구 3 + 지난 확인 {2 if recall else 0} + 개념 3×{len(concepts)} + 👩‍🏫 예제 {follow:g} + "
-               f"문항 {t_items:g}" + (f" + 🌊 파도 {t_wave:g}" if waves else "") + f" + 형성평가 {5 if boss_items else 0}" + (" + 🚪 확인 2" if plan and hour < hours else ""))
+        t_items = sum(pmin(p, yj_all) for g in groups if not g.get("wave") for p in g["items"])
+    t_boss = T["boss"] * len(boss_items)
+    t_gate = T["gate"] if plan and hour < hours else 0
+    est = T["entry"] + (T["recall"] if recall else 0) + T["concept"] * len(concepts) + follow + t_items + t_wave + t_boss + t_gate
+    formula = (f"입구 {T['entry']} + 지난 확인 {T['recall'] if recall else 0} + 개념 {T['concept']}×{len(concepts)} + 👩‍🏫 예제 {T['demo']}×{n_demo} + "
+               f"문항 {t_items:g}" + (f" + 🌊 파도 {t_wave:g}" if waves else "") + f" + 형성평가 {t_boss:g}" + (f" + 🚪 확인 {t_gate}" if t_gate else ""))
 
     # ── 4 · 배치 ──
     blocks = [{"kind": "head"}]
@@ -657,5 +705,6 @@ def build(store: Store, sel: Selection) -> dict:
         "wave": [w["items"][0]["id"] for w in waves],
         "play": r0.get("play", {}),
         "all_concepts": all_concepts,
-        "hours": {"n": hours, "at": hour, "frame": sel.frame, "plan": plan["summary"]} if plan else None,
+        "hours": {"n": hours, "at": hour, "frame": sel.frame, "plan": plan["summary"], "auto": auto} if plan else None,
+        "hours1": {"auto": auto, "core": core_only} if not plan else None,
     }

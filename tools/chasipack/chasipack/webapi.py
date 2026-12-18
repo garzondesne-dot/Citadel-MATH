@@ -30,6 +30,16 @@ def reset() -> None:
     _STORE.clear()
 
 
+def _hrs(st, rid: str) -> int:
+    """이 방을 다 넣을 때 몇 시간이 드는지(12-18 카드 A: 화면 기본 시간 수)."""
+    if st.is_castle(rid):
+        return 1
+    try:
+        return assemble.auto_hours(st, command.parse(rid, st))
+    except Exception:
+        return 2
+
+
 def rooms_index(root: str) -> str:
     """화면에 보일 방 목록(몬스터 · 문항 요약)."""
     st = store(root)
@@ -39,17 +49,18 @@ def rooms_index(root: str) -> str:
         mons = {}
         base = set(assemble.base_path(r))
         yj = assemble.yuje_ids(r)
+        core = assemble.core_ids(r)
         for p in r["problems"]:
             if p.get("sec") == "extra":
                 continue
             k = p.get("mon") or 0
             m = mons.setdefault(k, {"no": k, "sec": p.get("sec"), "form": p.get("form", ""), "items": []})
-            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""), "pb": p["id"] in base, "opt": p["id"] in yj,
+            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""), "pb": p["id"] in base, "opt": p["id"] in yj, "core": p["id"] in core,
                                "q": checks.print_text(p)[:90], "qh": _qh(checks.print_text(p))})
         out.append({"id": rid, "title": r.get("title", ""), "castle": st.is_castle(rid),
                     "mons": [mons[k] for k in sorted(mons)],
                     "extra": [p["id"] for p in r["problems"] if p.get("sec") == "extra"],
-                    "est": (r.get("time") or {}).get("est")})
+                    "est": (r.get("time") or {}).get("est"), "hrs": _hrs(st, rid)})
     return json.dumps(out, ensure_ascii=False)
 
 
@@ -189,6 +200,10 @@ def lesson_info(text: str, root: str) -> str:
                       "open": f"{UNIT.get(lfl, lfl).split(' · ')[0]} {lno}차시 「{lesson_name(st.title(lr))}」",
                       "unit": UNIT.get(fl, fl), "castle": c["room"].split("-")[-1],
                       "q": checks.print_text(p)[:100], "qh": _qh(checks.print_text(p))})
-    return json.dumps({"cands": cands, "rec": pack.get("wave", []),
+    try:   # 이 차시를 다 하는 데 드는 시간 수(12-18 카드 A: 화면 기본값)
+        hrs = assemble.auto_hours(st, command.parse(",".join(rooms), st))
+    except Exception:
+        hrs = 2
+    return json.dumps({"cands": cands, "rec": pack.get("wave", []), "hrs": hrs,
                        "groups": [{"label": g["label"], "wave": bool(g.get("wave"))} for g in pack.get("groups", [])]},
                       ensure_ascii=False)
