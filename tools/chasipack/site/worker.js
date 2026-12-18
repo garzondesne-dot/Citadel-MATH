@@ -55,7 +55,9 @@ async function teacherOf(req, env) {
   const t = await env.ITEMS.get('t/' + tid + '.json', {type: 'json'});
   return t && same(await sha(key), t.kh) ? t : null;
 }
-const pub = t => t ? {tid: t.tid, name: t.name, level: t.level, subject: t.subject, status: t.status, admin: !!t.admin, at: t.at} : null;
+const pub = t => t ? {tid: t.tid, name: t.name, level: t.level, subject: t.subject, status: t.status, admin: !!t.admin, at: t.at, cert: !!t.cert} : null;
+// 재직증명서(12-18 선생님): 비공개 ITEMS c/<번호> 에 원본 그대로, 관리자만 열람, 승인 · 거절하면 바로 지움.
+const CERT_MAX = 5 * 1024 * 1024, CERT_CT = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const tcookie = (tid, key) => `${TCOOKIE}=${tid}.${key}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
 async function teacherApi(req, url, env, t) {
   if (url.pathname === '/api/me') return json({teacher: pub(t)});
@@ -77,12 +79,35 @@ async function teacherApi(req, url, env, t) {
     return new Response(JSON.stringify({link: `${url.origin}/__key?k=${t.tid}.${key}`}), {headers: {'content-type': 'application/json;charset=utf-8',
       'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'set-cookie': tcookie(t.tid, key)}});
   }
+  if (url.pathname === '/api/cert' && req.method === 'POST') {   // 신청한 교사가 재직증명서 올리기(승인 전만)
+    if (!t) return json({error: '먼저 가입 신청을 해 주세요'}, 401);
+    if (t.status === 'approved' || t.status === 'rejected') return json({error: '이미 확인이 끝났어요'}, 400);
+    const ct = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), n = +(req.headers.get('content-length') || 0);
+    if (!CERT_CT.includes(ct)) return json({error: '사진(JPG · PNG · WEBP)이나 PDF 만 올릴 수 있어요'}, 415);
+    if (!n || n > CERT_MAX) return json({error: '5MB 이하 파일만 올릴 수 있어요'}, 413);
+    const buf = await req.arrayBuffer();
+    if (buf.byteLength !== n || buf.byteLength > CERT_MAX) return json({error: '파일을 다 받지 못했어요'}, 400);
+    await env.ITEMS.put('c/' + t.tid, buf, {metadata: {ct}});
+    t.cert = {ct, size: n, at: new Date().toISOString()};
+    await env.ITEMS.put('t/' + t.tid + '.json', JSON.stringify(t));
+    return json({ok: true, teacher: pub(t)});
+  }
   if (url.pathname.startsWith('/api/admin/')) {
     if (!t || !t.admin || t.status !== 'approved') return json({error: '관리자만'}, 403);
     if (url.pathname === '/api/admin/list') {
       const l = await env.ITEMS.list({prefix: 't/'});
       const all = (await Promise.all(l.keys.map(k => env.ITEMS.get(k.name, {type: 'json'})))).filter(Boolean);
-      return json({list: all.map(x => ({...pub(x), contact: x.contact, note: x.note, why: x.why || ''})).sort((a, b) => b.at.localeCompare(a.at))});
+      return json({list: all.map(x => ({...pub(x), contact: x.contact, note: x.note, why: x.why || '', certGone: x.certGone || ''})).sort((a, b) => b.at.localeCompare(a.at))});
+    }
+    if (url.pathname === '/api/admin/cert') {
+      const tid = url.searchParams.get('tid') || '';
+      if (!/^[a-z2-9]{10}$/.test(tid)) return json({error: '잘못된 요청'}, 400);
+      const {value, metadata} = await env.ITEMS.getWithMetadata('c/' + tid, {type: 'stream'});
+      if (!value) return json({error: '파일이 없어요(확인이 끝나 지웠거나 올리지 않음)'}, 404);
+      return new Response(value, {headers: {'content-type': CERT_CT.includes(metadata?.ct) ? metadata.ct : 'application/octet-stream',
+        'content-disposition': 'inline', 'cache-control': 'no-store, private', 'x-content-type-options': 'nosniff',
+        'content-security-policy': "sandbox; default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; object-src 'self'",
+        'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow'}});
     }
     if (url.pathname === '/api/admin/decide' && req.method === 'POST') {
       const f = await req.json().catch(() => ({}));
@@ -91,6 +116,7 @@ async function teacherApi(req, url, env, t) {
       const x = await env.ITEMS.get('t/' + f.tid + '.json', {type: 'json'});
       if (!x) return json({error: '없는 신청'}, 404);
       x.status = f.status; x.why = clip(f.why, 120); x.decided = new Date().toISOString();
+      if (f.status === 'approved' || f.status === 'rejected') { await env.ITEMS.delete('c/' + f.tid); if (x.cert) x.certGone = x.decided; delete x.cert; }
       await env.ITEMS.put('t/' + f.tid + '.json', JSON.stringify(x));
       return json({ok: true, teacher: pub(x)});
     }

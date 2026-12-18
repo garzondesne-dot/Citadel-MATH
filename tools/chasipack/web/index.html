@@ -1130,12 +1130,16 @@ async function acct(why) {
       <label>담당 과목 <input id="js" maxlength="30" value="수학"></label>
       <label>연락할 곳 <small class="note">관리자만 봐요 · 승인 소식을 전할 곳</small><input id="jc" maxlength="80"></label>
       <label>한마디 <small class="note">선택</small><textarea id="jt" maxlength="200" rows="2"></textarea></label>
+      <label>재직증명서 <small class="note">사진이나 PDF · 5MB 이하 · 주민등록번호 뒷자리는 가리고 올려 주세요. 관리자만 보고, 승인 · 거절하면 바로 지워져요.</small><input type="file" id="jf" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
       <label class="ck"><input type="checkbox" id="ja"> 저는 교사이며, 이 사이트 내용을 밖에 알리지 않을게요.</label>
       <p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="jgo">가입 신청</button></div>`;
   } else if (t.status !== 'approved') {
     box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b>, 신청을 받았어요. 지금 상태: <b>${LV[t.status] || t.status}</b></p>
       <p class="note">관리자가 확인하면 이 기기에서 바로 열려요. 그동안에도 차시 고르기 · 학습지 미리보기는 그대로 쓸 수 있어요.</p>
-      <div class="wbtn"><button type="button" id="jre">상태 다시 보기</button></div>`;
+      <p>재직증명서: <b>${t.cert ? '올림 ✓' : '아직 없음'}</b></p>
+      ${t.status === 'rejected' ? '' : `<label>재직증명서 <small class="note">사진이나 PDF · 5MB 이하 · 주민등록번호 뒷자리는 가리고 올려 주세요. 관리자만 보고, 승인 · 거절하면 바로 지워져요.</small><input type="file" id="jf2" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`}
+      <p class="err" id="je"></p>
+      <div class="wbtn">${t.status === 'rejected' ? '' : `<button type="button" id="jup">${t.cert ? '증명서 다시 올리기' : '증명서 올리기'}</button>`}<button type="button" id="jre">상태 다시 보기</button></div>`;
   } else {
     box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b> · ${esc(t.level || '')} ${esc(t.subject || '')} · 승인됨</p>
       <p class="note">다른 기기(교실 PC · 집 PC)에서 비밀번호 없이 들어가려면 개인 열쇠 링크를 만들어 그 기기에서 여세요. 새로 만들면 예전 링크는 못 써요. 남에게 보내지 마세요.</p>
@@ -1144,11 +1148,32 @@ async function acct(why) {
   }
   $('#acct').hidden = false;
 }
+const CERT_OK = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+function certBad(f) {
+  if (!f) return '재직증명서 파일을 골라 주세요';
+  if (!CERT_OK.includes(f.type)) return '사진(JPG · PNG · WEBP)이나 PDF 만 올릴 수 있어요';
+  if (f.type === 'application/pdf' && f.size > 5 * 1024 * 1024) return '5MB 이하 PDF 만 올릴 수 있어요';
+  return '';
+}
+async function certShrink(f) {   // 큰 사진은 긴 변 2200px JPEG 로 줄여 올림
+  if (f.type === 'application/pdf' || f.size < 1.5 * 1024 * 1024) return f;
+  try { const bm = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || f), 'image/jpeg', 0.85)); } catch (e) { return f; }
+}
+async function certUp(f) {   // 돌려주는 글 = 문제(없으면 '')
+  const b = await certShrink(f);
+  if (b.size > 5 * 1024 * 1024) return '파일이 5MB 를 넘어요. 더 작게 찍어 주세요';
+  const r = await fetch('/api/cert', {method: 'POST', headers: {'content-type': b.type || f.type}, body: b}); const j = await r.json().catch(() => ({}));
+  if (!r.ok) return j.error || '증명서를 올리지 못했어요. 다시 올려 주세요';
+  ME.t = j.teacher; return '';
+}
 async function admList() {
   const el = $('#jal'); el.innerHTML = '<p class="note">불러오는 중…</p>';
   const r = await fetch('/api/admin/list', {cache: 'no-store'}); const j = await r.json().catch(() => ({}));
   if (!r.ok) { el.innerHTML = `<p class="err">${esc(j.error || r.status)}</p>`; return; }
-  el.innerHTML = '<div class="alist">' + j.list.map(x => `<div class="arow"><span class="st">${LV[x.status] || x.status}${x.admin ? ' · 관리자' : ''}</span><b>${esc(x.name)}</b> · ${esc(x.level)} ${esc(x.subject)}<br><span class="note">${esc(x.at.slice(0, 16).replace('T', ' '))} · ${esc(x.contact || '')}${x.note ? ' · ' + esc(x.note) : ''}${x.why ? ' · 메모: ' + esc(x.why) : ''}</span>` +
+  el.innerHTML = '<div class="alist">' + j.list.map(x => `<div class="arow"><span class="st">${LV[x.status] || x.status}${x.admin ? ' · 관리자' : ''}</span><b>${esc(x.name)}</b> · ${esc(x.level)} ${esc(x.subject)}<br><span class="note">${esc(x.at.slice(0, 16).replace('T', ' '))} · ${esc(x.contact || '')}${x.note ? ' · ' + esc(x.note) : ''}${x.why ? ' · 메모: ' + esc(x.why) : ''}</span>${x.cert ? `<br><a href="/api/admin/cert?tid=${esc(x.tid)}" target="_blank" rel="noopener noreferrer">📄 재직증명서 보기</a>` : x.admin ? '' : x.certGone ? '<br><span class="note">증명서: 확인 뒤 지움</span>' : '<br><span class="note">증명서: 아직 없음</span>'}` +
     (x.admin ? '' : `<div class="act">${['approved', 'hold', 'rejected'].filter(v => v !== x.status).map(v => `<button type="button" data-dec="${v}" data-tid="${esc(x.tid)}">${({approved: '✔ 승인', hold: '⏸ 보류', rejected: '✕ 거절'})[v]}</button>`).join('')}</div>`) + '</div>').join('') + '</div>' +
     (j.list.length ? '' : '<p class="note">아직 신청이 없어요.</p>');
 }
@@ -1160,11 +1185,16 @@ document.addEventListener('click', async e => {
   else if (t.id === 'jgo') {
     const f = {name: $('#jn').value, level: $('#jl').value, subject: $('#js').value, contact: $('#jc').value, note: $('#jt').value, agree: $('#ja').checked};
     if (!f.name.trim() || !f.level || !f.agree) { $('#je').textContent = '이름 · 학교급 · 확인 체크를 해 주세요'; return; }
+    const file = $('#jf').files[0], bad = certBad(file);
+    if (bad) { $('#je').textContent = bad; return; }
     t.disabled = true;
     const r = await fetch('/api/join', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(f)}); const j = await r.json().catch(() => ({}));
     if (!r.ok) { $('#je').textContent = j.error || '신청하지 못했어요'; t.disabled = false; return; }
-    ME.t = j.teacher; meBtn(); acct();
+    ME.t = j.teacher; meBtn();
+    const up = await certUp(file); acct(); if (up) $('#je').textContent = up;
   }
+  else if (t.id === 'jup') { const file = $('#jf2').files[0], bad = certBad(file); if (bad) { $('#je').textContent = bad; return; }
+    t.disabled = true; const up = await certUp(file); acct(); if (up) $('#je').textContent = up; }
   else if (t.id === 'jkey') { const r = await fetch('/api/key', {method: 'POST'}); const j = await r.json().catch(() => ({}));
     $('#jkl').innerHTML = r.ok ? `개인 열쇠 링크: <input readonly value="${esc(j.link)}" style="width:100%" onfocus="this.select()">` : esc(j.error || '만들지 못했어요'); }
   else if (t.id === 'jadm') admList();
