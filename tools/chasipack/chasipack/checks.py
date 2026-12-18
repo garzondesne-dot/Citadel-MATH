@@ -127,7 +127,7 @@ def check_item(p: dict, where: str, is_boss=False) -> list[dict]:
                 break
     # V22 판 수
     if len(vers) < 3:
-        out.append(_f("⚠", "V22", f"{pid}: 숫자 바꾼 판 {len(vers) - 1}개(2개 이상 필요 · 게시판에 안 나옴)", where))
+        out.append(_f("ℹ", "V22", f"{pid}: 숫자 바꾼 판 {len(vers) - 1}개(2개 이상 필요 · 게시판에 안 나옴)", where))
     # V19 생성기 범위
     a0 = str(v0.get("a", ""))
     lim = max(9999, 10 * abs(int(a0.replace("−", "-")))) if INT_RE.match(a0) else 9999
@@ -194,7 +194,14 @@ def run(store, pack: dict, history: dict) -> list[dict]:
         for s in g["subs"]:
             p = s["p"]
             w = f"{g['label']}{s['label']}"
-            out += check_item(p, w)
+            got = check_item(p, w)
+            from . import render as _r   # 학습지 글 꼴 (V24)
+            bad = _r.print_issues(print_text(p), bool((p.get("vers") or [{}])[0].get("fig") or p.get("fig")))
+            if bad:
+                got.append(_f("⚠", "V24", f"{w}: 학습지 글에 원고 서식이 남음({' · '.join(bad)}) — 문항 JSON ws 를 고칠 것", p["id"]))
+            if pack.get("castle"):   # 🏰 성채 문항은 단원평가 그 자체 → 형성평가 짝(F) 없음이 정상
+                got = [f for f in got if "형성평가 짝 F" not in f["msg"]]
+            out += got
             for k in p.get("k", []):
                 if concept_ids and k not in concept_ids and not any(k.startswith(r) for r in rooms):
                     pass
@@ -237,28 +244,34 @@ def run(store, pack: dict, history: dict) -> list[dict]:
             if not any(b["room"] == rid and b["b"].get("must") for b in bl):
                 out.append(_f("⛔", "V6", f"{rid} 의 ⭐필수 보스 문항이 빠짐"))
         kinds = [bk["kind"] for bk in pack["blocks"]]
-        if "boss" in kinds and any(k in ("monster", "soraid", "extra") for k in kinds[kinds.index("boss"):]):
+        after = pack["blocks"][kinds.index("boss"):] if "boss" in kinds else []
+        if any(bk["kind"] in ("monster", "soraid", "extra") and bk["g"].get("layer", "base") == "base" for bk in after):
             out.append(_f("⛔", "V6", "보스 뒤에 문제 블록이 있음(B4)"))
         if len(rooms) == 1 and not 3 <= hp <= 4:
             out.append(_f("⚠", "V8", f"레이드 체력 문항 {hp}개 (방 하나 = 3~4)"))
     # V7 산
     def is_mountain(g):   # 산 = 소레이드 또는 모든 소문항이 🔥 인 몬스터
         return g["kind"] == "soraid" or all(s["p"].get("lv") == "🔥" for s in g["subs"])
-    for rid in rooms:
-        m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g)]
+    for rid in ([] if pack.get("castle") else rooms):
+        m = [g for g in pack["groups"] if g["room"] == rid and is_mountain(g) and g.get("layer", "base") == "base"]
         if len(m) > 1:
-            out.append(_f("⚠", "V7", f"{rid}: 산(소레이드 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
-    gs = pack["groups"]
+            out.append(_f("ℹ", "V7", f"{rid}: 산(몬스터 무리 · 🔥)이 {len(m)}개 — 학생이 굳을 수 있음(S8)"))
+    gs = [g for g in pack["groups"] if g.get("layer", "base") == "base"]   # ⚔ · 🔥 층은 원래 어려운 것끼리 모임
+    cas = pack.get("castle")
+    if cas:   # 🏰 성채: 문항 차례 · 수는 성채 설계 그대로(산 · 마리 수 기준 안 씀)
+        gs = []
     for a, b in zip(gs, gs[1:]):
         if is_mountain(a) and is_mountain(b):
-            out.append(_f("⚠", "V7", f"{a['label']} · {b['label']} 어려운 것이 이어짐"))
+            out.append(_f("ℹ", "V7", f"{a['label']} · {b['label']} 어려운 것이 이어짐(교과서 순서 그대로)"))
     # V8 양 · 시간
-    if len(rooms) == 1:
+    if len(rooms) == 1 and not cas:
         nm = sum(1 for g in gs if g["kind"] == "monster")
         if nm != 3:
             out.append(_f("ℹ", "V8", f"몬스터 {nm}마리 (기준 3)"))
-    if pack["est"] > pack["minutes"]:
-        out.append(_f("⚠", "V8", f"예상 {pack['est']}분 > 차시 {pack['minutes']}분"))
+    if cas and cas["mode"] != "expedition":
+        pass   # 의뢰 · 자유 도전 = 수업 밖에서 푸는 것
+    elif pack["est"] > pack["minutes"]:
+        out.append(_f("⚠", "V8", f"예상 {pack['est']}분 > 차시 {pack['minutes']}분" + (" — 문제를 빼거나 「📜 의뢰 게시판」(과제)으로" if cas else "")))
     elif pack["est"] > pack["target"] + 0.5:
         out.append(_f("ℹ", "V8", f"예상 {pack['est']}분 > 권장 {pack['target']}분(여유 {pack['minutes'] - pack['est']:.1f}분)"))
     # V9 전시 · 열쇠

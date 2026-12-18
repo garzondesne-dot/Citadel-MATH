@@ -16,7 +16,7 @@ p{margin:0;color:#c0262d;font-size:14px}small{color:#6b6673}</style></head><body
 <h1>차시팩 만들기</h1><small>선생님용 · 비밀번호를 넣어 주세요</small><input type="password" name="pw" autocomplete="current-password" required autofocus>
 <button>들어가기</button>${msg ? `<p>${msg}</p>` : ''}<small>제작: 모두의 던전 팀</small></form></body></html>`, {status: msg ? 401 : 200, headers: {'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow'}});
 
-const ROOM = /^[A-Z]\d-\d+-\d{2}$/;
+const ROOM = /^[A-Z]\d-\d+-(?:\d{2}|[A-Z])$/;   // 차시(02) · 성채(C, 12-15 성채 수업)
 const MAXROOMS = 8;   // 한 번에 고를 수 있는 차시 수(한 단원 통째로 내려받기 막기)
 const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {'content-type': 'application/json;charset=utf-8',
   'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff'}});

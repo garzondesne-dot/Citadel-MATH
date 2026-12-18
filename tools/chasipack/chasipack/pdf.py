@@ -52,8 +52,13 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
     doc = fitz.open(pdf_path)
     pages = [p.get_text() for p in doc]
     info = {"pages": len(doc)}
-    if len(doc) > 2:   # 12-13 선생님 결정: 2쪽 넘는 차시는 3쪽 허용 + 안내(막지 않음)
-        out.append(_f("ℹ", "W1", f"학습지 {len(doc)}쪽 — 2쪽에 넣으려면 「-파도」 나 🔥도전 문제를 빼 보세요"))
+    main = len(doc)   # 12-16 별지 없음: 인쇄한 쪽 전부가 본문(성채 · 옛 판의 「별 지 ·」 머리가 있으면 그 앞까지)
+    sheet = [i for i, t in enumerate(pages) if "별 지 ·" in t or "별 지 · " in t.replace("\n", " ")]
+    if sheet:   # 별지는 새 쪽에서 시작 → 그 앞까지가 본문(긴 선택 블록이 별지 둘째 쪽으로 밀려도 본문은 그대로)
+        main = min(main, sheet[0])
+    info["main_pages"] = main
+    if main > 2:   # 12-13 선생님 결정: 2쪽 넘는 차시는 3쪽 허용 + 안내(막지 않음)
+        out.append(_f("ℹ", "W1", f"학습지 본문 {main}쪽 — 2쪽에 넣으려면 문제 몇 개나 몬스터 무리를 빼 보세요"))
     # W1 글꼴 · 블록이 쪽을 넘지 않음
     fonts = {f[3] for p in doc for f in p.get_fonts()}
     if not any("Pretendard" in f for f in fonts):
@@ -200,7 +205,7 @@ def check_app(app: dict, pack: dict) -> list[dict]:
     for mid, m in mons.items():
         if m.get("chain"):
             if not any(it.get("say") or it.get("why") for row in m["vers"] for it in row):
-                out.append(_f("⚠", "W4", f"{mid} 소레이드인데 나의 풀이(say) · 근거 줄(why) 없음"))
+                out.append(_f("⚠", "W4", f"{mid} 몬스터 무리인데 나의 풀이(say) · 근거 줄(why) 없음"))
         types0 = [it["type"] for it in m["vers"][0]]
         for vi, row in enumerate(m["vers"]):
             scan(row, mid)

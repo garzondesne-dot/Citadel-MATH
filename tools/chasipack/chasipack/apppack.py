@@ -129,7 +129,7 @@ def item(p: dict, v: dict, cid: str, atype: str) -> dict:
     if cid:
         out["tag"] = cid
     if p.get("form"):
-        out["kind"] = p["form"]
+        out["kind"] = p["form"].replace("소레이드", "몬스터 무리")
     if p.get("lv"):
         out["lv"] = p["lv"]
     if p.get("input"):
@@ -232,16 +232,42 @@ def build(pack: dict, store) -> dict:
     if pack["recall"] or pack["keys"]:
         steps.append({"kind": "intro", "id": "intro", "title": "전시 확인", "img": "review",
                       "say": " / ".join(l["q"] for l in pack["recall"])})
-    for c in pack["concepts"]:
+    def concept_step(c):
         st = {"kind": "concept", "id": c["cid"], "title": c["title"], "say": c.get("easy", "")}
         ck = c.get("check")
         if ck:
             st["check"] = {"type": "ox", "q": ck["t"], "ch": [], "a": "O" if ck["a"] else "X", "why": ck.get("why", "")}
-        steps.append(st)
+        return st
+    # 12-17: 앱 단계 = 학습지와 같은 교과서 순서(개념 → 몬스터 … 변주), 형성평가 보스가 맨 끝
+    order = [bk for bk in pack["blocks"] if bk["kind"] in ("concept", "monster", "extra", "soraid")]
+    seen_c, seen_g = set(), set()
+    for bk in order:
+        if bk["kind"] == "concept":
+            for c in bk["concepts"]:
+                seen_c.add(c["cid"])
+                steps.append(concept_step(c))
+        else:
+            seen_g.add(bk["g"]["mid"])
+            steps.append({"kind": "monster", "id": bk["g"]["mid"], "title": bk["g"]["title"]})
+    if pack.get("hours"):   # 여러 시간 수업: 형성평가가 묻는 지난 시간 개념은 「다시 보기」 단계로 앞에 둠
+        need = [b["cid"] for b in pack["boss"] if b["cid"] and b["cid"] not in seen_c]
+        recap = []
+        for c in pack.get("all_concepts", []):
+            if c["cid"] in need and c["cid"] not in seen_c:
+                seen_c.add(c["cid"])
+                st = concept_step(c)
+                st["title"] = "다시 보기 · " + st["title"]
+                recap.append(st)
+        at = 1 if steps and steps[0]["kind"] == "intro" else 0
+        steps[at:at] = recap
+    for c in pack["concepts"]:   # 블록에 없던 것(있으면 안 되지만 빠뜨리지 않게)
+        if c["cid"] not in seen_c:
+            steps.append(concept_step(c))
     mons = {}
     cmap = {c["id"]: c["cid"] for c in pack["concepts"]}
     for g in pack["groups"]:
-        steps.append({"kind": "monster", "id": g["mid"], "title": g["title"]})
+        if g["mid"] not in seen_g:
+            steps.append({"kind": "monster", "id": g["mid"], "title": g["title"]})
         if g["kind"] == "soraid":
             vers = chain_vers(g["subs"][0]["p"])
             m = {"title": g["title"], "sprite": g["sprite"], "attack": g["attack"], "chain": True, "vers": vers}
@@ -284,7 +310,8 @@ def build(pack: dict, store) -> dict:
         at = _base_type(p)
         keys.append({"id": k["id"], "vers": [item(p, v, "", at) for v in p["vers"][:3]]})
     ox = [o for rid in pack["rooms"] for o in store.rooms[rid].get("ox", [])]
-    no = int(pack["rooms"][0].split("-")[-1])
+    last = pack["rooms"][0].split("-")[-1]
+    no = int(last) if last.isdigit() else 0   # 🏰 성채 = 0(차시 번호 없음, 아래 castle 칸)
     out = {
         "schema": SCHEMA,
         "id": pack["id"], "no": no, "title": pack["title"], "unit": _unit(pack),
@@ -300,6 +327,13 @@ def build(pack: dict, store) -> dict:
         "src": pack["src"],
         "rooms": pack["rooms"],
     }
+    cs = pack.get("castle")
+    if cs:   # 🏰 성채 수업(12-15): 방식 · 진도 · 🔒 해금 차시 · 파티 — 앱이 원정/의뢰 게시판/자유 도전으로 띄움
+        out["castle"] = {"mode": cs["mode"], "name": cs["name"], "scope": cs["scope"], "progress": cs["progress"],
+                         "due": cs["due"], "party": cs["party"], "rule": cs["rule"],
+                         "locked": [{"mid": g["mid"], "id": g["items"][0]["id"], "open": g["open"]}
+                                    for g in pack["groups"] if g.get("locked")],
+                         "reward": "first_clear_only", "replay": "new_version"}
     add_tex(out)
     out["math"] = "tex-katex-v1"
     return out

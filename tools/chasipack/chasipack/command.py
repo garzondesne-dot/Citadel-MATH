@@ -53,8 +53,16 @@ class Selection:
     seed: int = 1
     outputs: list[str] = field(default_factory=lambda: ["worksheet", "answers", "pack", "teacher"])
     go_on: bool = False                                  # ⚠ 있어도 계속(3-A)
+    hours: int = 1                                       # ⏱ 수업 짜기: 이 방을 몇 시간으로(1~3)
+    hour: int = 1                                        # 그중 몇 시간째
+    frame: str = "concept"                               # concept(개념 나눠 가기) · rush(진도 먼저 문제 몰아)
+    opt_set: bool = False                                # 유제를 말로 정했는지(시간 수보다 앞섬)
+    with_opt: bool = False                               # ⏩ 유제(opt) 모두 넣기 — 「유제 넣고」 · 여러 시간 수업
     wave: str = "off"                                    # 🌊 파도: off · auto(추천 배치) · pick(고른 문항)
     wave_items: list[str] = field(default_factory=list)  # 파도로 끼울 성채 문항 id
+    castle_mode: str = "expedition"                      # 🏰 성채 수업: expedition(원정) · quest(의뢰) · free(자유 도전)
+    progress: str = ""                                   # 🏰 우리 반 진도(배운 마지막 차시 id) — 뒤 문항은 🔒 표시만
+    due: str = ""                                        # 📜 의뢰 마감(예: 12-19)
     text: str = ""
     unknown: list[str] = field(default_factory=list)
 
@@ -117,6 +125,19 @@ def parse(text: str, store=None) -> Selection:
                 sel.rooms += [r for r in store.order if r.startswith(fl + "-") and not store.is_castle(r)]
             i += 2
             continue
+        # 🏰 성채 수업: 방식 · 진도 · 마감 · 성채 문항 id(전체 꼴)
+        if lw in ("원정", "다같이원정", "⚔원정"):
+            sel.castle_mode = "expedition"; i += 1; continue
+        if lw in ("의뢰", "의뢰게시판", "과제", "📜의뢰"):
+            sel.castle_mode = "quest"; i += 1; continue
+        if lw in ("자유", "자유도전", "안내", "🗺자유"):
+            sel.castle_mode = "free"; i += 1; continue
+        if lw == "진도" and re.fullmatch(r"[MC]\d-\d+-\d{2}", nxt.upper()):
+            sel.progress = nxt.upper(); i += 2; continue
+        if lw == "마감" and re.fullmatch(r"\d{1,2}-\d{1,2}", nxt):
+            sel.due = nxt; i += 2; continue
+        if all(re.fullmatch(r"[MC]\d-\d+-[A-Z]-[A-Z]\d{2}", p) for p in w.upper().split(",")):
+            sel.problems += w.upper().split(","); i += 1; continue
         # 문항 id
         if all(ITEM_TOK.match(p) for p in w.upper().split(",")):
             sel.problems += w.upper().split(",")
@@ -133,10 +154,30 @@ def parse(text: str, store=None) -> Selection:
             sel.monsters += [int(x) for x in nxt.split(",") if x]
             i += 2
             continue
-        if lw.startswith("소레이드"):
+        if lw == "몬스터" and nxt.startswith("무리"):   # 「몬스터 무리」 = 소레이드의 보이는 이름
+            lw, i = "소레이드", i + 1
+            nxt = words[i + 1] if i + 1 < len(words) else ""
+        if lw.startswith("소레이드") or lw == "무리":
             sel.soraid = not any(o in lw + nxt for o in OFF_WORDS)
             i += 2 if any(o in nxt for o in ON_WORDS + OFF_WORDS) else 1
             continue
+        m_h = re.fullmatch(r"([1-3])시간", lw)
+        if m_h:
+            sel.hours = int(m_h.group(1))
+            if sel.hours > 1 and not sel.opt_set:
+                sel.with_opt = True
+            i += 1; continue
+        m_h = re.fullmatch(r"([1-3])(?:시간)?(?:째|번째|교시)", lw)
+        if m_h:
+            sel.hour = int(m_h.group(1)); i += 1; continue
+        if lw in ("몰아", "진도먼저", "문제몰아"):
+            sel.frame = "rush"; i += 1; continue
+        if lw in ("개념나눠", "개념나눠가기", "나눠가기"):
+            sel.frame = "concept"; i += 1; continue
+        if lw in ("유제", "⏩유제", "+유제", "-유제"):
+            sel.with_opt = not (lw.startswith("-") or any(o in nxt for o in OFF_WORDS))
+            sel.opt_set = True
+            i += 2 if any(o in nxt for o in ON_WORDS + OFF_WORDS) else 1; continue
         if lw in ("기본", "기본세트"):
             i += 1
             continue

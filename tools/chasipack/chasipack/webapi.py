@@ -37,12 +37,14 @@ def rooms_index(root: str) -> str:
     for rid in st.order:
         r = st.rooms[rid]
         mons = {}
+        base = set(assemble.base_path(r))
+        yj = assemble.yuje_ids(r)
         for p in r["problems"]:
             if p.get("sec") == "extra":
                 continue
             k = p.get("mon") or 0
             m = mons.setdefault(k, {"no": k, "sec": p.get("sec"), "form": p.get("form", ""), "items": []})
-            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""),
+            m["items"].append({"id": p["id"], "lv": p.get("lv", ""), "tag": p.get("tag", ""), "pb": p["id"] in base, "opt": p["id"] in yj,
                                "q": checks.print_text(p)[:90], "qh": _qh(checks.print_text(p))})
         out.append({"id": rid, "title": r.get("title", ""), "castle": st.is_castle(rid),
                     "mons": [mons[k] for k in sorted(mons)],
@@ -101,6 +103,7 @@ def run(text: str, root: str, history_json: str = "{}") -> str:
                           "boss": [b["id"].split("-")[-1] + ("⭐" if b["b"].get("must") else "") + ("❤" if b["hp"] else "+")
                                    for b in pack["boss"]],
                           "chosen": [x.split("-")[-1] for x in pack["chosen"]]}
+        res["map"] = dungeon_map(pack, st)
         res["counts"] = counts
         res["dungeon_id"] = pack["dungeon"]["id"]
         res["seed"] = sel.seed
@@ -110,6 +113,49 @@ def run(text: str, root: str, history_json: str = "{}") -> str:
     res["findings"] = findings
     res["report"] = report_md(pack, sel, findings, status, {}, {})
     return json.dumps(res, ensure_ascii=False)
+
+
+def dungeon_map(pack: dict, st) -> dict:
+    """화면 「던전」 칸: 학생이 이 차시에서 만나는 길(학습지와 같은 pack 에서 그림)."""
+    img = (lambda i: render.SPRITE_URL(i) if render.SPRITE_URL and i else "")
+    d = pack["dungeon"]
+    prev = pack.get("prev")
+    groups = []
+    for g in pack.get("groups", []):
+        pr = g.get("print") or {}
+        groups.append({"label": g.get("label", ""), "name": g.get("mon_name", ""), "img": img(pr),
+                       "hue": pr.get("hue", 0), "layer": g.get("layer", "base"), "wave": bool(g.get("wave")),
+                       "kind": g.get("kind", ""), "form": g.get("form", ""),
+                       "ids": [p["id"] for p in g.get("items", [])],
+                       "zone": g.get("zone", ""), "locked": bool(g.get("locked")), "open_no": g.get("open_no", 0)})
+    return {"name": d["name"], "boss": {"name": d.get("boss_name", ""), "img": img(d.get("boss_print")),
+                                        "hp": sum(1 for b in pack.get("boss", []) if b["hp"]),
+                                        "more": sum(1 for b in pack.get("boss", []) if not b["hp"]),
+                                        "ids": [b["id"] for b in pack.get("boss", [])]},
+            "recall": bool(pack.get("recall")), "prev": st.title(prev) if prev and pack.get("recall") else "",
+            "keys": len(pack.get("keys", [])),
+            "concepts": [c.get("title", "") for c in pack.get("concepts", [])],
+            "checks": sum(len(c.get("checks") or []) for c in pack.get("concepts", [])),
+            "gate": len(pack.get("gate", [])), "groups": groups, "flow": _flow(pack), "hours": pack.get("hours"),
+            "est": pack.get("est"), "target": pack.get("target"), "minutes": pack.get("minutes"),
+            "castle": {k: v for k, v in (pack.get("castle") or {}).items() if k != "locked"} or None}
+
+
+def _flow(pack: dict) -> list[dict]:
+    """던전 칸 차례 = 학습지 블록 차례(12-17 교과서 순서): 개념 · 👩‍🏫 예제 · 몬스터."""
+    gi = {id(g): i for i, g in enumerate(pack.get("groups", []))}
+    out = []
+    for bk in pack.get("blocks", []):
+        k = bk["kind"]
+        if k == "concept":
+            for j, c in enumerate(bk["concepts"]):
+                out.append({"t": "concept", "step": bk.get("step", 1) + j, "title": c.get("title", ""),
+                            "checks": len(c.get("checks") or [])})
+        elif k == "demo":
+            out.append({"t": "demo", "q": bk["d"].get("q", "")})
+        elif k in ("monster", "extra", "soraid") and id(bk["g"]) in gi:
+            out.append({"t": "mon", "i": gi[id(bk["g"])]})
+    return out
 
 
 def _qh(t: str, n: int = 90) -> str:
