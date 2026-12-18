@@ -1111,42 +1111,60 @@ function saveHist() {
 const ME = {t: null, loaded: false};
 async function meLoad() {
   if (!SITE) { ME.loaded = true; return; }
-  try { const r = await fetch('/api/me', {cache: 'no-store'}); if (r.ok) ME.t = (await r.json()).teacher; } catch (e) {}
+  try { const r = await fetch('/api/me', {cache: 'no-store'}); if (r.ok) { const j = await r.json(); ME.t = j.teacher; ME.google = j.google || ''; } } catch (e) {}
   ME.loaded = true; meBtn();
 }
 function meBtn() {
   const b = $('#mebtn'); if (!SITE) return; b.hidden = false;
   const t = ME.t; b.classList.toggle('wait', !!t && t.status !== 'approved');
-  b.textContent = !t ? '👤 가입 신청' : t.status === 'approved' ? `👤 ${sir(t.name)}` : '👤 승인 대기 중';
+  b.textContent = !t ? '👤 가입' : t.status === 'approved' ? `👤 ${sir(t.name)}` : t.status === 'member' ? '👤 준회원' : `👤 ${LV[t.status] || t.status}`;
 }
-const LV = {approved: '승인됨', pending: '승인 대기', hold: '보류', rejected: '거절'};
+const LV = {approved: '정회원', member: '준회원', pending: '정회원 심사 중', hold: '보류', rejected: '거절'};
+const CERTIN = id => `<label>재직증명서 <small class="note">사진이나 PDF · 5MB 이하 · 주민등록번호 뒷자리는 가리고 올려 주세요. 관리자만 보고, 승인 · 거절하면 바로 지워져요.</small><input type="file" id="${id}" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`;
+const FORM = (t = {}) => `<label>이름 <input id="jn" maxlength="30" autocomplete="name" value="${esc(t.name || '')}"></label>
+      <label>학교급 <select id="jl"><option value="">고르기</option>${['중학교', '고등학교', '그 밖'].map(v => `<option${t.level === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>담당 과목 <input id="js" maxlength="30" value="${esc(t.subject || '수학')}"></label>
+      <label>연락할 곳 <small class="note">선택 · 관리자만 봐요</small><input id="jc" maxlength="80"></label>
+      <label>한마디 <small class="note">선택</small><textarea id="jt" maxlength="200" rows="2"></textarea></label>
+      ${CERTIN('jf')}
+      <label class="ck"><input type="checkbox" id="ja"> 저는 교사이며, 이 사이트 내용을 밖에 알리지 않을게요.</label>`;
+const LEVELS = '<p class="note"><b>준회원</b> = 구글 계정으로 가입 · 차시 고르기와 학습지 미리보기<br><b>정회원</b> = 재직증명서를 관리자가 확인 · 학습지 받기와 수업에 넣기까지</p>';
+let GIS = null;
+function gBtn(el, text) {   // 구글 로그인 단추(리디렉션 방식: 구글이 /auth/google 로 돌려보냄)
+  if (!ME.google || !el) return;
+  const draw = () => { google.accounts.id.initialize({client_id: ME.google, ux_mode: 'redirect', login_uri: location.origin + '/auth/google'});
+    google.accounts.id.renderButton(el, {type: 'standard', text, locale: 'ko', width: 300}); };
+  if (window.google?.accounts?.id) return draw();
+  GIS = GIS || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  GIS.then(draw, () => { el.innerHTML = '<p class="err">구글 로그인 단추를 불러오지 못했어요. 학교 방화벽을 확인해 주세요.</p>'; });
+}
 async function acct(why) {
   const t = ME.t, box = $('#acctb');
   const lead = why ? `<p class="note">${esc(why)}</p>` : '';
-  if (!t) {
+  const link = t && !t.g && ME.google ? '<p class="note">구글 계정을 이어 두면 다른 기기에서도 구글 로그인으로 들어와요.</p><div id="gbtn"></div>' : '';
+  if (!t && ME.google) {
+    box.innerHTML = lead + LEVELS + `<p class="note">선생님만 쓸 수 있어요. 학생 정보는 받지 않아요. 이메일은 관리자만 보고 화면에는 나오지 않아요.</p><div id="gbtn"></div>`;
+  } else if (!t) {
     box.innerHTML = lead + `<p class="note">선생님만 쓸 수 있어요. 신청하면 관리자가 확인한 뒤 열려요. 학생 정보는 받지 않아요.</p>
-      <label>이름 <input id="jn" maxlength="30" autocomplete="name"></label>
-      <label>학교급 <select id="jl"><option value="">고르기</option><option>중학교</option><option>고등학교</option><option>그 밖</option></select></label>
-      <label>담당 과목 <input id="js" maxlength="30" value="수학"></label>
-      <label>연락할 곳 <small class="note">관리자만 봐요 · 승인 소식을 전할 곳</small><input id="jc" maxlength="80"></label>
-      <label>한마디 <small class="note">선택</small><textarea id="jt" maxlength="200" rows="2"></textarea></label>
-      <label>재직증명서 <small class="note">사진이나 PDF · 5MB 이하 · 주민등록번호 뒷자리는 가리고 올려 주세요. 관리자만 보고, 승인 · 거절하면 바로 지워져요.</small><input type="file" id="jf" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
-      <label class="ck"><input type="checkbox" id="ja"> 저는 교사이며, 이 사이트 내용을 밖에 알리지 않을게요.</label>
-      <p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="jgo">가입 신청</button></div>`;
+      ${FORM()}<p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="jgo">가입 신청</button></div>`;
+  } else if (t.status === 'member') {
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name || '선생님'))}</b>, 지금은 <b>준회원</b>이에요.</p>` + LEVELS + `<h3 style="margin:8px 0 0">정회원 신청</h3>
+      ${FORM(t)}<p class="err" id="je"></p><div class="wbtn"><button type="button" class="pri" id="japply">정회원 신청</button><a class="note" href="/__logout" style="align-self:center">이 기기에서 나가기</a></div>`;
   } else if (t.status !== 'approved') {
     box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b>, 신청을 받았어요. 지금 상태: <b>${LV[t.status] || t.status}</b></p>
       <p class="note">관리자가 확인하면 이 기기에서 바로 열려요. 그동안에도 차시 고르기 · 학습지 미리보기는 그대로 쓸 수 있어요.</p>
       <p>재직증명서: <b>${t.cert ? '올림 ✓' : '아직 없음'}</b></p>
-      ${t.status === 'rejected' ? '' : `<label>재직증명서 <small class="note">사진이나 PDF · 5MB 이하 · 주민등록번호 뒷자리는 가리고 올려 주세요. 관리자만 보고, 승인 · 거절하면 바로 지워져요.</small><input type="file" id="jf2" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`}
+      ${t.status === 'rejected' ? '' : CERTIN('jf2')}
       <p class="err" id="je"></p>
-      <div class="wbtn">${t.status === 'rejected' ? '' : `<button type="button" id="jup">${t.cert ? '증명서 다시 올리기' : '증명서 올리기'}</button>`}<button type="button" id="jre">상태 다시 보기</button></div>`;
+      <div class="wbtn">${t.status === 'rejected' ? '' : `<button type="button" id="jup">${t.cert ? '증명서 다시 올리기' : '증명서 올리기'}</button>`}<button type="button" id="jre">상태 다시 보기</button></div>` + link;
   } else {
-    box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b> · ${esc(t.level || '')} ${esc(t.subject || '')} · 승인됨</p>
-      <p class="note">다른 기기(교실 PC · 집 PC)에서 비밀번호 없이 들어가려면 개인 열쇠 링크를 만들어 그 기기에서 여세요. 새로 만들면 예전 링크는 못 써요. 남에게 보내지 마세요.</p>
+    box.innerHTML = lead + `<p><b>${esc(sir(t.name))}</b> · ${esc(t.level || '')} ${esc(t.subject || '')} · 정회원</p>
+      <p class="note">다른 기기(교실 PC · 집 PC)에서는 ${t.g ? '구글 로그인으로 들어오거나, ' : ''}개인 열쇠 링크를 만들어 그 기기에서 여세요. 새 링크를 만들면 예전 링크는 못 써요. 남에게 보내지 마세요.</p>
       <div class="wbtn"><button type="button" id="jkey">다른 기기 열쇠 링크 만들기</button>${t.admin ? '<button type="button" id="jadm" class="pri">가입 승인 목록</button>' : ''}<a class="note" href="/__logout" style="align-self:center">이 기기에서 나가기</a></div>
-      <p class="note" id="jkl"></p><div id="jal"></div>`;
+      <p class="note" id="jkl"></p>` + link + '<div id="jal"></div>';
   }
   $('#acct').hidden = false;
+  gBtn($('#gbtn'), t ? 'continue_with' : 'signup_with');
 }
 const CERT_OK = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 function certBad(f) {
@@ -1173,7 +1191,7 @@ async function admList() {
   const el = $('#jal'); el.innerHTML = '<p class="note">불러오는 중…</p>';
   const r = await fetch('/api/admin/list', {cache: 'no-store'}); const j = await r.json().catch(() => ({}));
   if (!r.ok) { el.innerHTML = `<p class="err">${esc(j.error || r.status)}</p>`; return; }
-  el.innerHTML = '<div class="alist">' + j.list.map(x => `<div class="arow"><span class="st">${LV[x.status] || x.status}${x.admin ? ' · 관리자' : ''}</span><b>${esc(x.name)}</b> · ${esc(x.level)} ${esc(x.subject)}<br><span class="note">${esc(x.at.slice(0, 16).replace('T', ' '))} · ${esc(x.contact || '')}${x.note ? ' · ' + esc(x.note) : ''}${x.why ? ' · 메모: ' + esc(x.why) : ''}</span>${x.cert ? `<br><a href="/api/admin/cert?tid=${esc(x.tid)}" target="_blank" rel="noopener noreferrer">📄 재직증명서 보기</a>` : x.admin ? '' : x.certGone ? '<br><span class="note">증명서: 확인 뒤 지움</span>' : '<br><span class="note">증명서: 아직 없음</span>'}` +
+  el.innerHTML = '<div class="alist">' + j.list.map(x => `<div class="arow"><span class="st">${LV[x.status] || x.status}${x.admin ? ' · 관리자' : ''}</span><b>${esc(x.name)}</b> · ${esc(x.level)} ${esc(x.subject)}<br><span class="note">${esc(x.at.slice(0, 16).replace('T', ' '))} · ${esc(x.email || '')}${x.contact ? ' · ' + esc(x.contact) : ''}${x.note ? ' · ' + esc(x.note) : ''}${x.why ? ' · 메모: ' + esc(x.why) : ''}</span>${x.cert ? `<br><a href="/api/admin/cert?tid=${esc(x.tid)}" target="_blank" rel="noopener noreferrer">📄 재직증명서 보기</a>` : x.admin ? '' : x.certGone ? '<br><span class="note">증명서: 확인 뒤 지움</span>' : '<br><span class="note">증명서: 아직 없음</span>'}` +
     (x.admin ? '' : `<div class="act">${['approved', 'hold', 'rejected'].filter(v => v !== x.status).map(v => `<button type="button" data-dec="${v}" data-tid="${esc(x.tid)}">${({approved: '✔ 승인', hold: '⏸ 보류', rejected: '✕ 거절'})[v]}</button>`).join('')}</div>`) + '</div>').join('') + '</div>' +
     (j.list.length ? '' : '<p class="note">아직 신청이 없어요.</p>');
 }
@@ -1189,6 +1207,17 @@ document.addEventListener('click', async e => {
     if (bad) { $('#je').textContent = bad; return; }
     t.disabled = true;
     const r = await fetch('/api/join', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(f)}); const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('#je').textContent = j.error || '신청하지 못했어요'; t.disabled = false; return; }
+    ME.t = j.teacher; meBtn();
+    const up = await certUp(file); acct(); if (up) $('#je').textContent = up;
+  }
+  else if (t.id === 'japply') {
+    const f = {name: $('#jn').value, level: $('#jl').value, subject: $('#js').value, contact: $('#jc').value, note: $('#jt').value, agree: $('#ja').checked};
+    if (!f.name.trim() || !f.level || !f.agree) { $('#je').textContent = '이름 · 학교급 · 확인 체크를 해 주세요'; return; }
+    const file = $('#jf').files[0], bad = certBad(file);
+    if (bad) { $('#je').textContent = bad; return; }
+    t.disabled = true;
+    const r = await fetch('/api/apply', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(f)}); const j = await r.json().catch(() => ({}));
     if (!r.ok) { $('#je').textContent = j.error || '신청하지 못했어요'; t.disabled = false; return; }
     ME.t = j.teacher; meBtn();
     const up = await certUp(file); acct(); if (up) $('#je').textContent = up;
@@ -1209,10 +1238,10 @@ async function gate() {
   if (ME.t && ME.t.status === 'approved') return true;
   if (ME.t) await meLoad();
   if (ME.t && ME.t.status === 'approved') return true;
-  acct(ME.t ? '' : '받기 · 수업에 넣기는 가입한 선생님만 할 수 있어요.');
+  acct(!ME.t ? '받기 · 수업에 넣기는 정회원 선생님만 할 수 있어요.' : ME.t.status === 'member' ? '받기 · 수업에 넣기는 정회원만 할 수 있어요. 재직증명서를 올려 정회원 신청을 해 주세요.' : '');
   return false;
 }
-meLoad();
+meLoad().then(() => { if (/[?&]me=1/.test(location.search)) { history.replaceState(null, '', location.pathname); welcome(false); acct(); } });
 async function save(name, text, type) {
   if (!(await gate())) return;
   saveHist();

@@ -8,13 +8,14 @@ async function token(pw) {
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+let GBTN = '';   // 구글 로그인 단추(GOOGLE_CLIENT_ID 가 있을 때만, 요청마다 같은 값)
 const page = (msg = '') => new Response(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>차시팩 만들기 · 들어가기</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#123c48;font:16px/1.5 system-ui,sans-serif;color:#1d1b22}
 form{background:#fbfaf7;padding:28px;border-radius:16px;width:min(360px,90vw);display:grid;gap:12px}h1{margin:0;font-size:24px}
 input{font:inherit;padding:12px;border:1px solid #ccc;border-radius:10px}button{font:inherit;font-weight:800;padding:12px;border:0;border-radius:10px;background:#ff6b2c;color:#fff}
 p{margin:0;color:#c0262d;font-size:14px}small{color:#6b6673}</style></head><body><form method="post" action="/__login">
 <h1>차시팩 만들기</h1><small>선생님용 · 비밀번호를 넣어 주세요</small><input type="password" name="pw" autocomplete="current-password" required autofocus>
-<button>들어가기</button>${msg ? `<p>${msg}</p>` : ''}<small>제작: 모두의 던전 팀</small></form></body></html>`, {status: msg ? 401 : 200, headers: {'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow'}});
+<button>들어가기</button>${msg ? `<p>${msg}</p>` : ''}${GBTN}<small>제작: 모두의 던전 팀</small></form></body></html>`, {status: msg ? 401 : 200, headers: {'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow'}});
 
 const ROOM = /^[A-Z]\d-\d+-(?:\d{2}|[A-Z])$/;   // 차시(02) · 성채(C, 12-15 성채 수업)
 const MAXROOMS = 8;   // 한 번에 고를 수 있는 차시 수(한 단원 통째로 내려받기 막기)
@@ -53,14 +54,87 @@ async function teacherOf(req, env) {
   const [tid, key] = c.slice(TCOOKIE.length + 1).split('.');
   if (!/^[a-z2-9]{10}$/.test(tid || '') || !key) return null;
   const t = await env.ITEMS.get('t/' + tid + '.json', {type: 'json'});
-  return t && same(await sha(key), t.kh) ? t : null;
+  if (!t) return null;
+  const h = await sha(key);
+  return same(h, t.kh) || (t.ks || []).some(x => same(h, x)) ? t : null;
 }
-const pub = t => t ? {tid: t.tid, name: t.name, level: t.level, subject: t.subject, status: t.status, admin: !!t.admin, at: t.at, cert: !!t.cert} : null;
+const pub = t => t ? {tid: t.tid, name: t.name, level: t.level, subject: t.subject, status: t.status, admin: !!t.admin, at: t.at, cert: !!t.cert, g: !!t.gsub} : null;
 // 재직증명서(12-18 선생님): 비공개 ITEMS c/<번호> 에 원본 그대로, 관리자만 열람, 승인 · 거절하면 바로 지움.
 const CERT_MAX = 5 * 1024 * 1024, CERT_CT = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const tcookie = (tid, key) => `${TCOOKIE}=${tid}.${key}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
+// ── 구글 로그인(12-18 선생님: 구글 = 준회원, 재직증명서 승인 = 정회원) ──
+// Google Identity Services 리디렉션 방식: 구글이 /auth/google 로 ID 토큰(credential)을 POST → 구글 공개키로 서명 검사.
+// 이메일은 t/<번호>.json 에만(관리자 목록에서만 보임), 화면 · 저장소에는 안 남김. 처음 가입은 사이트 비밀번호 안쪽에서만.
+const dec = new TextDecoder();
+const b64u = x => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(x.length / 4) * 4, '=')), c => c.charCodeAt(0));
+let JWKS = null, JWKS_AT = 0;
+async function gKeys(env) {
+  if (env.G_JWKS_TEST) return JSON.parse(env.G_JWKS_TEST).keys;   // 로컬 시험 전용(.dev.vars) — 실제 사이트엔 없음
+  if (JWKS && Date.now() - JWKS_AT < 3600e3) return JWKS;
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+  if (!r.ok) throw new Error('google keys ' + r.status);
+  JWKS = (await r.json()).keys; JWKS_AT = Date.now(); return JWKS;
+}
+async function gVerify(tok, env) {
+  const [h, p, sg] = String(tok || '').split('.');
+  if (!h || !p || !sg) return null;
+  let hd, pl; try { hd = JSON.parse(dec.decode(b64u(h))); pl = JSON.parse(dec.decode(b64u(p))); } catch (e) { return null; }
+  if (hd.alg !== 'RS256') return null;
+  const jwk = (await gKeys(env)).find(k => k.kid === hd.kid);
+  if (!jwk) return null;
+  const key = await crypto.subtle.importKey('jwk', jwk, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
+  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sg), enc.encode(h + '.' + p)))) return null;
+  const now = Date.now() / 1000;
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(pl.iss) || pl.aud !== env.GOOGLE_CLIENT_ID || !(pl.exp > now) || !pl.sub || pl.email_verified !== true) return null;
+  return pl;
+}
+const cookieOf = (req, n) => { const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(n + '=')); return c ? decodeURIComponent(c.slice(n.length + 1)) : ''; };
+async function googleIn(req, url, env, pwOk) {
+  if (!env.GOOGLE_CLIENT_ID) return page('구글 로그인이 아직 켜지지 않았어요');
+  const f = await req.formData().catch(() => null);
+  const cred = f && f.get('credential'), csrf = f && f.get('g_csrf_token');
+  if (!cred || !csrf || !same(String(csrf), cookieOf(req, 'g_csrf_token'))) return page('구글 로그인을 다시 해 주세요');
+  const pl = await gVerify(cred, env).catch(() => null);
+  if (!pl) { await new Promise(r => setTimeout(r, 800)); return page('구글 계정을 확인하지 못했어요'); }
+  const go = (tid, key, to = '/') => new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: to, 'set-cookie': tcookie(tid, key)}});
+  const email = clip(pl.email, 120).toLowerCase();
+  const linked = await env.ITEMS.get('g/' + pl.sub);
+  if (linked) {
+    const t = await env.ITEMS.get('t/' + linked + '.json', {type: 'json'});
+    if (!t || t.status === 'rejected') return page('이 계정은 쓸 수 없어요');
+    const key = rand(32); t.ks = [...(t.ks || []), await sha(key)].slice(-8); t.email = email;
+    await env.ITEMS.put('t/' + t.tid + '.json', JSON.stringify(t));
+    return go(t.tid, key);
+  }
+  const t0 = await teacherOf(req, env);
+  if (t0 && !t0.gsub) {   // 이미 가입한 선생님이 구글 계정을 이어 붙임
+    t0.gsub = pl.sub; t0.email = email;
+    const key = rand(32); t0.ks = [...(t0.ks || []), await sha(key)].slice(-8);
+    await env.ITEMS.put('t/' + t0.tid + '.json', JSON.stringify(t0));
+    await env.ITEMS.put('g/' + pl.sub, t0.tid);
+    return go(t0.tid, key, '/?me=1');
+  }
+  if (!pwOk) return page('처음 가입은 비밀번호로 들어온 뒤 「👤 내 공간」에서 해 주세요');
+  const tid = rand(10), key = rand(32);
+  const rec = {tid, name: clip(pl.name, 30), level: '', subject: '수학', contact: '', note: '', status: 'member', at: new Date().toISOString(),
+    kh: await sha(rand(32)), ks: [await sha(key)], gsub: pl.sub, email};
+  await env.ITEMS.put('t/' + tid + '.json', JSON.stringify(rec));
+  await env.ITEMS.put('g/' + pl.sub, tid);
+  return go(tid, key, '/?me=1');
+}
 async function teacherApi(req, url, env, t) {
-  if (url.pathname === '/api/me') return json({teacher: pub(t)});
+  if (url.pathname === '/api/me') return json({teacher: pub(t), google: env.GOOGLE_CLIENT_ID || ''});
+  if (url.pathname === '/api/apply' && req.method === 'POST') {   // 준회원 → 정회원 신청(재직증명서는 /api/cert 로 따로)
+    if (!t) return json({error: '먼저 구글 계정으로 가입해 주세요'}, 401);
+    if (t.status === 'approved' || t.status === 'rejected') return json({error: '이미 확인이 끝났어요'}, 400);
+    const f = await req.json().catch(() => ({}));
+    const name = clip(f.name, 30), level = clip(f.level, 10);
+    if (!name || !level || !f.agree) return json({error: '이름 · 학교급 · 확인 체크가 필요해요'}, 400);
+    Object.assign(t, {name, level, subject: clip(f.subject, 30), contact: clip(f.contact, 80), note: clip(f.note, 200)});
+    if (t.status === 'member') { t.status = 'pending'; t.applied = new Date().toISOString(); }
+    await env.ITEMS.put('t/' + t.tid + '.json', JSON.stringify(t));
+    return json({ok: true, teacher: pub(t)});
+  }
   if (url.pathname === '/api/join' && req.method === 'POST') {
     if (t) return json({teacher: pub(t)});
     const f = await req.json().catch(() => ({}));
@@ -97,7 +171,7 @@ async function teacherApi(req, url, env, t) {
     if (url.pathname === '/api/admin/list') {
       const l = await env.ITEMS.list({prefix: 't/'});
       const all = (await Promise.all(l.keys.map(k => env.ITEMS.get(k.name, {type: 'json'})))).filter(Boolean);
-      return json({list: all.map(x => ({...pub(x), contact: x.contact, note: x.note, why: x.why || '', certGone: x.certGone || ''})).sort((a, b) => b.at.localeCompare(a.at))});
+      return json({list: all.map(x => ({...pub(x), contact: x.contact, note: x.note, email: x.email || '', why: x.why || '', certGone: x.certGone || ''})).sort((a, b) => b.at.localeCompare(a.at))});
     }
     if (url.pathname === '/api/admin/cert') {
       const tid = url.searchParams.get('tid') || '';
@@ -111,7 +185,7 @@ async function teacherApi(req, url, env, t) {
     }
     if (url.pathname === '/api/admin/decide' && req.method === 'POST') {
       const f = await req.json().catch(() => ({}));
-      if (!/^[a-z2-9]{10}$/.test(f.tid || '') || !['approved', 'hold', 'rejected', 'pending'].includes(f.status)) return json({error: '잘못된 요청'}, 400);
+      if (!/^[a-z2-9]{10}$/.test(f.tid || '') || !['approved', 'hold', 'rejected', 'pending', 'member'].includes(f.status)) return json({error: '잘못된 요청'}, 400);
       if (f.tid === t.tid) return json({error: '내 계정은 바꿀 수 없어요'}, 400);
       const x = await env.ITEMS.get('t/' + f.tid + '.json', {type: 'json'});
       if (!x) return json({error: '없는 신청'}, 404);
@@ -131,6 +205,8 @@ export default {
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', {headers: {'content-type': 'text/plain', 'x-robots-tag': 'noindex, nofollow'}});
     if (!env.SITE_PASSWORD) return new Response('비밀번호가 아직 설정되지 않았어요', {status: 503, headers: {'x-robots-tag': 'noindex, nofollow'}});
     const good = await token(env.SITE_PASSWORD);
+    const cid = String(env.GOOGLE_CLIENT_ID || '').replace(/[^\w.-]/g, '');
+    GBTN = cid ? `<small>또는</small><div id="gbtn" style="min-height:44px"></div><script>function gdraw(){google.accounts.id.initialize({client_id:${JSON.stringify(cid)},ux_mode:'redirect',login_uri:location.origin+'/auth/google'});google.accounts.id.renderButton(document.getElementById('gbtn'),{type:'standard',text:'signin_with',locale:'ko',width:300});}</script><script src="https://accounts.google.com/gsi/client" async onload="gdraw()"></script><small>구글 로그인은 가입한 선생님만 · 처음이면 비밀번호로 들어와 가입해요</small>` : '';
     if (url.pathname === '/__login' && req.method === 'POST') {
       const pw = String((await req.formData()).get('pw') || '');
       if (!same(await token(pw), good)) { await new Promise(r => setTimeout(r, 800)); return page('비밀번호가 달라요'); }
@@ -144,9 +220,11 @@ export default {
       return new Response(null, {status: 303, headers: {'x-robots-tag': 'noindex, nofollow', location: '/', 'set-cookie': tcookie(tid, key)}});
     }
     const c = (req.headers.get('cookie') || '').split(/;\s*/).find(x => x.startsWith(COOKIE + '='));
+    const pwOk = !!(c && same(c.slice(COOKIE.length + 1), good));
+    if (url.pathname === '/auth/google' && req.method === 'POST') return googleIn(req, url, env, pwOk);
     const t = await teacherOf(req, env);
-    // 들어오기 = 사이트 비밀번호 쿠키 또는 승인된 교사 열쇠
-    if (!(c && same(c.slice(COOKIE.length + 1), good)) && !(t && t.status === 'approved')) return page();
+    // 들어오기 = 사이트 비밀번호 · 승인된 교사 · 구글로 가입한 준회원(거절 제외). 첫 가입은 비밀번호 안쪽에서만이라 모르는 사람은 못 들어옴.
+    if (!pwOk && !(t && (t.status === 'approved' || (t.gsub && t.status !== 'rejected')))) return page();
     const tr = url.pathname.startsWith('/api/') && await teacherApi(req, url, env, t);
     if (tr) return tr;
     if (url.pathname === '/api/rooms') return rooms(url, env);
