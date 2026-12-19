@@ -1130,7 +1130,7 @@ function crumb() {
   $('#sum1').textContent = `${S.book.grade} · ${isCastle(r.id) ? cTitle(r.id).split(' · ')[0] : lessonNo(r.id) + '차시'}`;
   const cm = isCastle(r.id) && CMODE[S.cmode];
   $('#toapp').firstChild.textContent = cm ? cm[5] : '▶ 수업에 넣기';
-  if (cm || !AU.user) $('#toappsub').textContent = cm ? (AU.user ? cm[6] : '앱 연결 준비 중 · 지금은 앱 팩 파일로') : '앱 연결 준비 중 · 지금은 앱 팩 파일로';
+  if (cm || !AU.user) $('#toappsub').textContent = cm ? (AU.user ? cm[6] : winsub()) : winsub();
   $('#dlws').textContent = `📄 인쇄용 ${cm ? cm[4] : '학습지'} 받기`;
 }
 function updDl() {
@@ -1192,14 +1192,33 @@ if (SITE) $('#dlpdf').hidden = false;
    API 는 앱 쪽과 맞춘 꼴(GET /api/me · POST /api/lesson-packs). 응답이 없으면 단추를 숨긴 채 둠. */
 const APP = '__APP_ORIGIN__';   // build_web.py 가 저장소 밖 설정(차시팩/사이트설정/site.json)에서 채움
 const AU = {user: null};
+function winsub() { let a = ''; try { a = APP; } catch (e) {} return /^https?:/.test(a) ? '새 창에서 앱 교사 로그인 → 바로 들어가요' : '앱 연결 준비 중 · 지금은 앱 팩 파일로'; }
+/* 📦 창끼리 건네기 (2026-12-19): 앱 서버 API 가 아직 없어도 됨. 앱 교사 화면을 새 창(?role=teacher&from=make&tab=prep)으로 열고,
+   그 창이 교사로 로그인해 「modu-ready」를 보내면 팩 글을 postMessage 로 넘김 → 앱 「차시 팩 올리기」 창이 그 팩으로 바로 열림(검사 · 저장은 앱에서). */
+let WIN = null;
+function toAppWin(win) {
+  if (!win) { note('새 창이 막혔어요. 주소창 오른쪽 「팝업 허용」 뒤 다시 누르거나, 「앱 팩 파일로 받기」로 받아 앱 「팩 올리기」에 넣어 주세요.'); return; }
+  const pack = S.res.app, name = `${S.res.id || 'pack'}.json`;
+  if (WIN && WIN.off) WIN.off();
+  let done = false;
+  const on = (e) => {
+    if (e.origin !== APP || e.source !== win) return;
+    if (e.data && e.data.t === 'modu-ready') win.postMessage({t: 'modu-pack', pack, name}, APP);
+    else if (e.data && e.data.t === 'modu-got') { done = true; G.got = true; S.gotApp = true; saveHist(); note('✔ 앱 창으로 보냈어요. 앱 「차시 팩 올리기」 창에서 검사를 보고 「저장」을 누르면 수업에 들어가요.'); }
+  };
+  addEventListener('message', on);
+  WIN = {off: () => removeEventListener('message', on)};
+  note('앱 창이 열렸어요. 교사로 로그인하면 이 차시가 앱 「차시 팩 올리기」 창으로 바로 들어가요.');
+  setTimeout(() => { if (!done && WIN) { WIN.off(); WIN = null; } }, 15 * 60 * 1000);
+}
 async function appFetch(path, opt = {}) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
   try { return await fetch(APP + path, {credentials: 'include', signal: c.signal, ...opt}); } finally { clearTimeout(t); }
 }
 async function appCheck() {
-  if (!SITE || !/^https:/.test(APP)) { $('#toappsub').textContent = '앱 연결 준비 중 · 지금은 앱 팩 파일로'; return; }
+  if (!SITE || !/^https:/.test(APP)) { $('#toappsub').textContent = winsub(); return; }
   try { const r = await appFetch('/api/me'); if (r.ok) { const j = await r.json(); AU.user = j && j.teacher ? j : null; } } catch (e) { AU.user = null; }
-  $('#toappsub').textContent = AU.user ? '파일 없이 바로 · 앱 「차시 관리」에' : '앱 연결 준비 중 · 지금은 앱 팩 파일로';
+  $('#toappsub').textContent = AU.user ? '파일 없이 바로 · 앱 「차시 관리」에' : winsub();
   if (AU.user) $('#dlapp').textContent = '앱 팩 파일로 받기 (예비)';
 }
 async function toApp(btn) {
@@ -1416,7 +1435,7 @@ document.addEventListener('click', async e => {
   else if (t.dataset.cmode) { S.cmode = t.dataset.cmode; S.cmdEdited = false; drawMons(); crumb(); changed(); }
   else if (['dlpdf','toapp','dlapp','dlws','dlan','dlte'].includes(t.id) && !(await gate())) return;
   else if (t.id === 'dlpdf') { await printFx('PDF', t); printTab(); }
-  else if (t.id === 'toapp') { await printFx('📱 앱으로', t); if (AU.user) await toApp(t); else { S.gotApp = true; await save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); note('앱 바로 넣기는 앱 쪽 연결이 열리면 켜져요. 지금은 받은 앱 팩 파일을 앱 「팩 올리기」에 넣어 주세요.'); } }
+  else if (t.id === 'toapp') { await printFx('📱 앱으로', t); if (AU.user) await toApp(t); else if (/^https?:/.test(APP)) toAppWin(window.open(APP + '/?role=teacher&from=make&tab=prep', 'modu-app')); else { S.gotApp = true; await save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); note('앱 바로 넣기는 앱 쪽 연결이 열리면 켜져요. 지금은 받은 앱 팩 파일을 앱 「팩 올리기」에 넣어 주세요.'); } }
   else if (t.id === 'dlapp') { await printFx('📱 앱 팩', t); S.gotApp = true; save(`${S.res.id || 'pack'}.json`, S.res.app, 'application/json'); }
   else if (['dlws','dlan','dlte'].includes(t.id)) { const k = {dlws:'worksheet', dlan:'answers', dlte:'teacher'}[t.id]; await printFx({dlws:'학습지', dlan:'정답', dlte:'교사용'}[t.id], t); save(`${S.res.id}-${k}.html`, await inlineSprites(S.res[k]), 'text/html'); }
 });
