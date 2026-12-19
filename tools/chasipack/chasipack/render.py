@@ -29,6 +29,21 @@ def esc(s) -> str:
     return html.escape(str(s if s is not None else ""))
 
 
+SR_BL = re.compile(r"⟪(.*?)⟫")
+
+
+def sr_blank(t: str, show: bool = False) -> str:
+    """소레이드 꼴 줄: ⟪답⟫ = 빈칸(답 길이만큼). show=True 면 답을 굵게(정답 별책)."""
+    out, last = [], 0
+    for m in SR_BL.finditer(t):
+        out.append(fmt(t[last:m.start()]))
+        a = m.group(1)
+        out.append(f'<b class="bla">{fmt(a)}</b>' if show else f'<span class="bl" style="min-width:{max(2.4, len(a) * 0.75 + 1.2):.1f}em"></span>')
+        last = m.end()
+    out.append(fmt(t[last:]))
+    return "".join(out)
+
+
 def fmt(s: str) -> str:
     """원본 글 → HTML: **굵게** · 순환소수 점(U+0307) · 행렬 [[a, b; c, d]]."""
     t = mathfmt.html(esc(s))
@@ -150,6 +165,11 @@ table.sr td.ctx{background:#f4f4f4}
 table.sr td.q b.mob{white-space:nowrap}table.sr tr.cap td{border-width:2px;background:#fbf6ea}table.sr tr.cap td.q b.mob{color:#8a3a12}
 .srw{border:1px solid #555;border-radius:2mm;padding:1.2mm 2mm 0;margin:-1.6mm 0 3.2mm;break-inside:avoid;page-break-inside:avoid}.srw .srh{font-size:9pt;font-weight:700}.srw .srh span{font-weight:400;color:#555}
 .srw .ln i{display:block;height:7.5mm;border-bottom:1px solid #aaa}.srw .ln i:last-child{border-bottom:0}
+.sr2{border:1.3px solid #6a7fa8;border-radius:2mm;padding:1.6mm 2.2mm;font-size:9.8pt;break-inside:avoid;margin-bottom:2mm}
+.sr2 .srq{margin-bottom:1.4mm}.sr2 .ph{display:inline-block;border:1px solid #b5832a;color:#8a5a10;border-radius:3mm;padding:0 1.6mm;font-size:8.6pt;font-weight:700;background:#fff7e6}
+.sr2 .srls{border:1px solid #9aa8c8;border-radius:1.6mm;padding:1mm 2mm}.sr2 .srl{line-height:2.05}.sr2 .srl b.mob{white-space:nowrap;color:#4a3a8a}.sr2 .srl.cap b.mob{color:#8a3a12}
+.sr2 .bl{display:inline-block;border-bottom:1px solid #222;height:1.1em;vertical-align:-.15em;margin:0 .2em}
+.sr2 .srb{margin-top:1.4mm;background:#fff6dc;border-radius:1.4mm;padding:1mm 2mm;color:#6a4a00}
 .memo{border:1.3px dashed #888;min-height:34mm;padding:1.5mm 2mm;font-size:9pt;color:#777;break-inside:avoid}
 .spr{position:relative;display:inline-block;flex:none}
 .spr img{width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
@@ -468,6 +488,29 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             h = f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])}{kn}{lk}</div>' + (f'<div class="mbox">{body}</div>' if raid else body)
             if g.get("locked"):
                 h = f'<div class="lockb">{h}</div>'
+        elif k == "soraid" and bk["g"]["subs"][0]["p"]["vers"][0].get("sr"):
+            g = bk["g"]
+            p = g["subs"][0]["p"]
+            v0 = p["vers"][0]
+            if v0.get("sr"):
+                # 12-19 선생님 소레이드 꼴: 시험 서술형 한 문제 → 한 풀이의 다음 줄을 짧은 빈칸으로(①②③ 졸개 · 👹 대장) → 💡 근거 → ✍ 서술형 답(흐름 힌트)
+                sr = v0["sr"]
+                printed.append({"id": p["id"], "text": sr["q"], "block": bno, "label": g["label"]})
+                ls = sr["lines"]
+                rows_h = []
+                for si, ln in enumerate(ls):
+                    cap = si == len(ls) - 1
+                    mob = '<b class="mob cap">👹 대장</b>' if cap else f'<b class="mob">👾 {"①②③④⑤⑥"[si]}</b>'
+                    rows_h.append(f'<div class="srl{" cap" if cap else ""}">{mob} {sr_blank(ln)}</div>')
+                    printed.append({"id": p["id"], "text": max((x.strip() for x in SR_BL.split(ln)[::2]), key=len), "block": bno})
+                bas = f'<div class="srb">💡 근거 : {sr_blank(sr["basis"])}</div>' if sr.get("basis") else ""
+                fig = figsvg.render(v0.get("fig"))
+                fl = f' <span>({fmt(sr["flow"])})</span>' if sr.get("flow") else ""
+                srw_html = (f'<div class="srw" data-k="srw"><div class="srh">✍ 서술형 답{fl}</div>'
+                            '<div class="ln">' + '<i></i>' * 4 + '</div></div>')
+                h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">👾 졸개 → 👹 대장</span></div>'
+                     f'<div class="sr2"><div class="srq"><span class="ph">📷 서술형</span> {fmt(sr["q"])}</div>{fig}'
+                     f'<div class="srls">{"".join(rows_h)}</div>{bas}</div>')
         elif k == "soraid":
             g = bk["g"]
             p = g["subs"][0]["p"]
@@ -603,6 +646,15 @@ def answers(pack: dict, font_dir=None) -> str:
             for s in g["subs"]:
                 v = s["p"]["vers"][0]
                 out.append(row(f"{g['label']} {s['label']}", _show_a(s["p"], v), v.get("sol", "")))
+        elif k == "soraid" and bk["g"]["subs"][0]["p"]["vers"][0].get("sr"):
+            g = bk["g"]
+            sr = g["subs"][0]["p"]["vers"][0]["sr"]
+            for si, ln in enumerate(sr["lines"]):
+                lab = "대장" if si == len(sr["lines"]) - 1 else f"졸개 {'①②③④⑤⑥'[si]}"
+                out.append(row(f"{g['label']} {lab}", " · ".join(SR_BL.findall(ln)), "", f"<div class='sol'>{sr_blank(ln, True)}</div>"))
+            if sr.get("basis"):
+                out.append(row(f"{g['label']} 💡 근거", " · ".join(SR_BL.findall(sr["basis"])), "", f"<div class='sol'>{sr_blank(sr['basis'], True)}</div>"))
+            out.append(row(f"{g['label']} ✍ 서술형 답", "풀이 흐름 채점", f"흐름: {sr.get('flow', '')} · 근거를 쓰고 결론(대장)까지 썼는지 본다."))
         elif k == "soraid":
             g = bk["g"]
             v = g["subs"][0]["p"]["vers"][0]
