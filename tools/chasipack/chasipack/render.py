@@ -169,6 +169,8 @@ table.sr td.q b.mob{white-space:nowrap}table.sr tr.cap td{border-width:2px;backg
 .sr2 .srq{margin-bottom:1.4mm}.sr2 .ph{display:inline-block;border:1px solid #b5832a;color:#8a5a10;border-radius:3mm;padding:0 1.6mm;font-size:8.6pt;font-weight:700;background:#fff7e6}
 .sr2 .srls{border:1px solid #9aa8c8;border-radius:1.6mm;padding:1mm 2mm}.sr2 .srl{line-height:2.05}.sr2 .srl b.mob{white-space:nowrap;color:#4a3a8a}.sr2 .srl.cap b.mob{color:#8a3a12}
 .sr2 .bl{display:inline-block;border-bottom:1px solid #222;height:1.1em;vertical-align:-.15em;margin:0 .2em}
+.srw.dare{border:1.3px dashed #8a3a12;background:#fffaf5}.srw.dare .srh{color:#8a3a12}.srw.dare .dq{font-size:9.8pt;margin:.8mm 0}.srw.dare .ph{display:inline-block;border:1px solid #b5832a;color:#8a5a10;border-radius:3mm;padding:0 1.6mm;font-size:8.6pt;font-weight:700;background:#fff7e6}
+.srw.dare .da{font-size:9.6pt;font-weight:700;padding:1mm 0 1.6mm}.srw.dare .bl{display:inline-block;border-bottom:1px solid #222;height:1.1em;vertical-align:-.15em}
 .sr2 .srb{margin-top:1.4mm;background:#fff6dc;border-radius:1.4mm;padding:1mm 2mm;color:#6a4a00}
 .memo{border:1.3px dashed #888;min-height:34mm;padding:1.5mm 2mm;font-size:9pt;color:#777;break-inside:avoid}
 .spr{position:relative;display:inline-block;flex:none}
@@ -506,9 +508,17 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 bas = f'<div class="srb">💡 근거 : {sr_blank(sr["basis"])}</div>' if sr.get("basis") else ""
                 fig = figsvg.render(v0.get("fig"))
                 fl = f' <span>({fmt(sr["flow"])})</span>' if sr.get("flow") else ""
-                srw_html = (f'<div class="srw" data-k="srw"><div class="srh">✍ 서술형 답{fl}</div>'
-                            '<div class="ln">' + '<i></i>' * 4 + '</div></div>')
-                h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">👾 졸개 → 👹 대장</span></div>'
+                if sr.get("dare"):
+                    # 12-19 선생님: 첫 문항은 예제처럼 선생님과 함께(빈칸 · 근거), 바로 아래 숫자 바꾼 판을 도움 없이 = 도전할 학생만
+                    dq = sr["dare"]["q"]
+                    printed.append({"id": p["id"], "text": dq, "block": bno, "label": g["label"]})
+                    srw_html = (f'<div class="srw dare" data-k="srw"><div class="srh">⚔ 도전 · 숫자 바꾼 문제 <span>도전할 사람만 · 도움 없이 혼자</span></div>'
+                                f'<div class="dq"><span class="ph">📷 서술형</span> {fmt(dq)}</div>'
+                                '<div class="ln">' + '<i></i>' * 5 + '</div><div class="da">답 : <span class="bl" style="min-width:12em"></span></div></div>')
+                else:
+                    srw_html = (f'<div class="srw" data-k="srw"><div class="srh">✍ 서술형 답{fl}</div>'
+                                '<div class="ln">' + '<i></i>' * 4 + '</div></div>')
+                h = (f'<div class="bh">{sprite(g.get("print"))}{fmt(g["title"])} <span class="sub">{"👩‍🏫 선생님과 함께" if sr.get("dare") else "👾 졸개 → 👹 대장"}</span></div>'
                      f'<div class="sr2"><div class="srq"><span class="ph">📷 서술형</span> {fmt(sr["q"])}</div>{fig}'
                      f'<div class="srls">{"".join(rows_h)}</div>{bas}</div>')
         elif k == "soraid":
@@ -654,7 +664,12 @@ def answers(pack: dict, font_dir=None) -> str:
                 out.append(row(f"{g['label']} {lab}", " · ".join(SR_BL.findall(ln)), "", f"<div class='sol'>{sr_blank(ln, True)}</div>"))
             if sr.get("basis"):
                 out.append(row(f"{g['label']} 💡 근거", " · ".join(SR_BL.findall(sr["basis"])), "", f"<div class='sol'>{sr_blank(sr['basis'], True)}</div>"))
-            out.append(row(f"{g['label']} ✍ 서술형 답", "풀이 흐름 채점", f"흐름: {sr.get('flow', '')} · 근거를 쓰고 결론(대장)까지 썼는지 본다."))
+            if sr.get("dare"):
+                dl = sr["dare"].get("lines", [])
+                out.append(row(f"{g['label']} ⚔ 도전(숫자 바꾼 문제)", " · ".join(SR_BL.findall(dl[-1])) if dl else "원고 참고", "",
+                               "<div class='sol'>" + "<br>".join(sr_blank(x, True) for x in dl) + f"<br>채점: 흐름({sr.get('flow', '')})이 이어지고 결론까지 썼는지 본다.</div>"))
+            else:
+                out.append(row(f"{g['label']} ✍ 서술형 답", "풀이 흐름 채점", f"흐름: {sr.get('flow', '')} · 근거를 쓰고 결론(대장)까지 썼는지 본다."))
         elif k == "soraid":
             g = bk["g"]
             v = g["subs"][0]["p"]["vers"][0]
