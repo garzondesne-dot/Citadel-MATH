@@ -93,6 +93,10 @@ async function googleIn(req, url, env, pwOk) {
   if (!env.GOOGLE_CLIENT_ID) return page('구글 로그인이 아직 켜지지 않았어요');
   const f = await req.formData().catch(() => null);
   const cred = f && f.get('credential'), csrf = f && f.get('g_csrf_token');
+  // 구글은 다른 사이트에서 POST 로 돌려보냄 → SameSite=Lax 쿠키(cp_auth · cp_t)가 안 따라옴. 한 번 같은 사이트에서 다시 보내 쿠키를 싣는다(2026-12-19).
+  if (f && !f.get('b') && !cookieOf(req, COOKIE) && !cookieOf(req, TCOOKIE) && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(String(cred || '')) && /^[\w-]{1,200}$/.test(String(csrf || ''))) {
+    return new Response(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>들어가는 중</title></head><body style="background:#123;color:#fff;font:16px system-ui;display:grid;place-items:center;min-height:90vh"><form method="post" action="/auth/google"><input type="hidden" name="credential" value="${cred}"><input type="hidden" name="g_csrf_token" value="${csrf}"><input type="hidden" name="b" value="1"><noscript><button>계속</button></noscript></form><p>들어가는 중…</p><script>document.forms[0].submit()</script></body></html>`, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } });
+  }
   if (!cred || !csrf || !same(String(csrf), cookieOf(req, 'g_csrf_token'))) return page('구글 로그인을 다시 해 주세요');
   const pl = await gVerify(cred, env).catch(() => null);
   if (!pl) { await new Promise(r => setTimeout(r, 800)); return page('구글 계정을 확인하지 못했어요'); }
