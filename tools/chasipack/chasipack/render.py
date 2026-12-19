@@ -17,7 +17,7 @@ import json
 import re
 
 from . import figsvg, mathfmt, texfmt
-from .checks import ANSWER_ONLY, print_text
+from .checks import ANSWER_ONLY, choices_text, needs_choices, print_text
 
 HERE = os.path.dirname(__file__)
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -250,7 +250,7 @@ table.sr{font-size:9pt}table.sr td.q{width:56%}table.sr td.a{width:44%;height:11
 .demo{border:1.3px solid #b8862b;background:#fdf8ec;border-radius:2mm;padding:1mm 2.2mm;font-size:9pt}.demo .dh{color:#7a5a00;margin-right:1mm}.demo .dsub{display:block;font-size:7.6pt;color:#8a7a55}.demo .dl i{display:block;height:5.5mm;border-bottom:1px dotted #aaa}
 .sheet{break-before:page;page-break-before:always}
 .words{display:inline-block;font-size:8.4pt;color:#333;border:1px solid #b9c0cc;padding:.2mm 2.4mm;margin:0 0 1mm}
-.cbox .df{font-size:9.4pt;margin-bottom:1mm}.cbox .ex{font-size:8.7pt;color:#333;margin-top:.6mm}.cbox .warn{font-size:8.4pt;color:#8a2f2f;margin-top:.6mm}
+.cbox .df{font-size:9.4pt;margin-bottom:1mm}.cbox .df u.fa{text-decoration:underline;text-underline-offset:2px;font-weight:600}.cbox .ex{font-size:8.7pt;color:#333;margin-top:.6mm}.cbox .warn{font-size:8.4pt;color:#8a2f2f;margin-top:.6mm}
 .pill.sum{background:#3d6b4f}.sumb div{font-size:9pt;margin:.4mm 0}
 """
 
@@ -402,14 +402,51 @@ def _def_html(c: dict, printed: list, bno: int) -> str:
     return f'<div class="df">{fmt(c["def"])}</div>'
 
 
+BLANK_RE = re.compile(r"\(\s*[　 ]*\s*\)")
+
+
+def blank_ok(a) -> bool:
+    """M-04 규칙 (c) 12-19: 빈칸은 낱말 · 식 하나만. 한글이 든 답은 12자 이하 · 3어절 이하일 때만 빈칸,
+    한글 없는 식은 24자 이하일 때만. 넘으면 빈칸을 만들지 않고 답을 밑줄로 그대로 찍는다."""
+    a = str(a).strip()
+    if not re.search(r"[가-힣]", a):
+        return len(a) <= 24
+    return len(a) <= 12 and len(a.split()) <= 3
+
+
+def _shape(t: str, ans: list) -> dict:
+    """빈칸 글 t 의 긴 답은 채워 넣음. 돌려줌: t(남은 빈칸만 ( )) · ans(남은 빈칸 답) · full(채운 답, 순서대로) ·
+    plain(채운 글 = 찍힌 글 비교용)."""
+    it = iter(ans)
+    keep, full = [], []
+
+    def sub(m):
+        a = next(it, None)
+        if a is None:
+            return m.group(0)
+        if blank_ok(a):
+            keep.append(a)
+            return m.group(0)
+        full.append(str(a))
+        return f"\ue000{len(full) - 1}\ue001"
+    t2 = BLANK_RE.sub(sub, t)
+    plain_t = re.sub("\ue000(\\d+)\ue001", lambda m: full[int(m.group(1))], t2)
+    return {"t": t2, "ans": keep, "full": full, "plain": plain_t}
+
+
 def _defs(c: dict) -> list[dict]:
-    """STEP 칸 정의 글: defs(원고 굵은 낱말 정의 문장 여럿) → 없으면 def(한 문장) → 없으면 []."""
+    """STEP 칸 정의 글: defs(원고 굵은 낱말 정의 문장 여럿) → 없으면 def(한 문장) → 없으면 [].
+    12-19 M-04: 긴 답 빈칸은 채워서(밑줄) 돌려줌 → 문장 전체가 빈칸이 되는 일 없음."""
     ds = [d for d in (c.get("defs") or []) if d.get("t") and d.get("ans")]
-    if ds:
-        return ds
-    if use_def(c):
-        return [{"t": c["def"], "ans": c["def_ans"]}]
-    return []
+    if not ds and use_def(c):
+        ds = [{"t": c["def"], "ans": c["def_ans"]}]
+    return [{**_shape(d["t"], list(d["ans"])), "src": d} for d in ds]
+
+
+def _def_body(d: dict) -> str:
+    """정의 한 줄 HTML: 남은 빈칸은 ( ), 채운 긴 답은 밑줄."""
+    h = fmt(d["t"])
+    return re.sub("\ue000(\\d+)\ue001", lambda m: f'<u class="fa">{fmt(d["full"][int(m.group(1))])}</u>', h)
 
 
 def _fill(t: str, ans: list) -> str:
@@ -429,9 +466,9 @@ def _step_html(c: dict, printed: list, bno: int) -> str:
                     words.append(a)
         if any(re.search(r"[가-힣]", w) for w in words):
             out.append(f'<div class="words">낱말 상자 [ {" · ".join(fmt(w) for w in words)} ]</div>')
-        body = "".join(f'<div class="df">{fmt(d["t"])}</div>' for d in ds)
+        body = "".join(f'<div class="df">{_def_body(d)}</div>' for d in ds)
         for d in ds:
-            printed.append({"id": c["id"], "text": d["t"], "block": bno})
+            printed.append({"id": c["id"], "text": d["plain"], "block": bno})
     elif c.get("lead"):
         body = f'<div class="df">{fmt(c["lead"])}</div>'
         printed.append({"id": c["id"], "text": c["lead"], "block": bno})
@@ -450,7 +487,7 @@ def _summary_html(pack: dict) -> str:
     for c in pack.get("concepts", []):
         t0 = str(c["title"]).split(" — ")[0]
         ds = _defs(c)
-        line = _fill(ds[0]["t"], ds[0]["ans"]) if ds else (c.get("lead") or "")
+        line = _fill(ds[0]["plain"], ds[0]["ans"]) if ds else (c.get("lead") or "")
         if line:
             rows.append(f'<div><b>{fmt(t0)}</b> : {fmt(line)}</div>')
     if not rows:
@@ -555,7 +592,8 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
                 t = _sub_text(g, s)
                 rows.append({"id": s["p"]["id"], "num": s["label"] or "", "text": t, "tag": s["p"].get("tag"),
                              "fig": s["p"]["vers"][0].get("fig")})
-                printed.append({"id": s["p"]["id"], "text": _drop_stem(t, bool(s["p"]["vers"][0].get("fig"))), "block": bno, "label": g["label"]})
+                printed.append({"id": s["p"]["id"], "text": _drop_stem(t, bool(s["p"]["vers"][0].get("fig"))), "block": bno, "label": g["label"],
+                                "ch": needs_choices((g.get("instr") or "") + " " + t, s["p"]["vers"][0].get("ch"))})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             # 같은 그림이 여러 칸에 되풀이되면 묶음 위에 한 번만 그림(쪽 넘김 방지)
             shared = ""
@@ -630,9 +668,11 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
             rows = []
             for i, it in enumerate(bk["items"], 1):
                 t = it["v"].get("q", "")
+                if needs_choices(t, it["v"].get("ch")):   # M-06 12-19: 새 판 q 에는 보기가 없음(ch 에 따로) → 보기형이면 붙임
+                    t = t.rstrip() + " " + choices_text(it["v"]["ch"])
                 rows.append({"num": f"{i}.", "text": t, "tag": it["p"].get("tag"), "fig": it["v"].get("fig"),
                              "post": f' <span class="link">↩ {esc(re.sub(r"몬스터 (\d+)", r"\1번 몬스터 ", it["from"]).strip())} 새 숫자</span>'})
-                printed.append({"id": it["p"]["id"], "text": t, "block": bno})
+                printed.append({"id": it["p"]["id"], "text": t, "block": bno, "ch": needs_choices(it["v"].get("q", ""), it["v"].get("ch"))})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             h = ('<div class="bh">🚪 확인의 문 <span class="sub">이 시간 마무리 · 숫자만 바뀐 문제</span></div>'
                  f'<div class="gate">{_items_html(rows, two)}</div>')
@@ -650,7 +690,8 @@ def worksheet(pack: dict, font_dir=None, layout: str | None = None) -> tuple[str
 
                 rows.append({"num": f"{i}.", "text": t, "tag": bb.get("tag"), "pre": star, "post": link,
                              "fig": bb["vers"][0].get("fig")})
-                printed.append({"id": b["id"], "text": t, "block": bno, "label": "형성평가" if k == "boss" else ""})
+                printed.append({"id": b["id"], "text": t, "block": bno, "label": "형성평가" if k == "boss" else "",
+                                "ch": needs_choices(t, bb["vers"][0].get("ch"))})
             two = all(r["tag"] in ANSWER_ONLY for r in rows)
             hp = sum(1 for b in bk["items"] if b["hp"])
             sub = " · ".join(pack["rooms"]) if len(pack["rooms"]) > 1 else ""
@@ -729,10 +770,11 @@ def answers(pack: dict, font_dir=None) -> str:
         elif k == "gate":
             for i, it in enumerate(bk["items"], 1):
                 out.append(row(f"🚪 확인 {i}.", _show_a(it["p"], it["v"]), it["v"].get("sol", ""), f"<span class='sub'>({esc(it['from'])} 새 숫자)</span>"))
-        elif k == "concept" and LAYOUT == "raid" and any(use_def(c) for c in bk["concepts"]):
+        elif k == "concept" and LAYOUT == "raid" and any(d["ans"] for c in bk["concepts"] for d in _defs(c)):
             for i, c in enumerate(bk["concepts"], bk.get("step", 1)):
-                if use_def(c):
-                    out.append(row(f"📘 STEP {i} 빈칸", " · ".join(str(x) for x in c["def_ans"]), c["def"]))
+                for d in _defs(c):
+                    if d["ans"]:
+                        out.append(row(f"📘 STEP {i} 빈칸", " · ".join(str(x) for x in d["ans"]), d["plain"]))
             if bk.get("show_check"):
                 out += _ck_rows(bk, row)
         elif k == "concept" and bk.get("show_check"):

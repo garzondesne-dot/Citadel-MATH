@@ -305,7 +305,28 @@ def run(store, pack: dict, history: dict) -> list[dict]:
     return out
 
 
+WRITE_RE = re.compile(r"쓰시오|써넣|나타내시오|쓰고|적으시오")
+
+
+def needs_choices(t: str, ch) -> bool:
+    """보기형(ch 있음)인데 종이에서도 고르는 문제인가 — 「쓰시오 · 나타내시오」 처럼 직접 쓰는 문제는 보기 없이 둠."""
+    return bool(ch) and not WRITE_RE.search(t or "")
+
+
+def choices_text(ch: list) -> str:
+    return " ".join(f"{'①②③④⑤⑥⑦⑧⑨⑩'[i] if i < 10 else f'({i + 1})'} {c}" for i, c in enumerate(ch))
+
+
 def print_text(p: dict) -> str:
+    """학습지에 찍을 글(_print_text) + M-06 12-19: 고르는 문제인데 글에 보기가 없으면 판 0 보기(ch)를 붙임."""
+    t = _print_text(p)
+    ch = (p.get("vers") or [{}])[0].get("ch")
+    if "①" not in t and needs_choices(t, ch):
+        t = t.rstrip() + " " + choices_text(ch)
+    return t
+
+
+def _print_text(p: dict) -> str:
     """학습지에 찍을 글. 원고 글(ws)이 다른 칸(개념 n · 몬스터 n · 위의 표 …)을 가리키면
     혼자 풀리게 다듬은 판 0 글(q)을 쓰고, 보기(①…)만 원고 글에서 붙임."""
     v0 = (p.get("vers") or [{}])[0]
@@ -326,3 +347,12 @@ def print_text(p: dict) -> str:
         return q
     return ws
 
+
+
+def choice_missing(printed: list[dict]) -> list[dict]:
+    """M-06 (12-19): 보기형(판에 ch 가 있는) 문항인데 학습지에 찍힌 글에 ① 이 없으면 ⛔ — 확인의 문 · 형성평가 · 몬스터 모두."""
+    out = []
+    for r in printed:
+        if r.get("ch") and "①" not in (r.get("text") or ""):
+            out.append(_f("⛔", "W9", f"{r['id']}: 보기형인데 학습지 글에 보기(①…)가 없음"))
+    return out

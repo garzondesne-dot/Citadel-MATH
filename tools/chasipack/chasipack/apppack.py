@@ -80,6 +80,29 @@ def _elems_acc(o: dict, setlike: bool) -> list[str]:
            [sep.join(od) for od in orders for sep in (", ", ",")]
 
 
+BRACE_MSG = "거의! 중괄호 { } 를 써요"
+
+
+def _brace_split(answers: list[str], a, q: str) -> tuple[list[str], list[str]]:
+    """M-06 · D-중괄호 A (12-19): 답이 집합 꼴 {…} 인데 「원소를 쓰시오」 문제가 아니면
+    중괄호 없는 꼴은 정답에서 빼고 near(「거의! 중괄호」로 한 번 되돌림)로 옮기고, 원소 순서를 바꾼 꼴은 {…} 로 감싸 정답에 둠.
+    「원소를 모두 쓰시오」 처럼 원소만 묻는 문제는 거꾸로 중괄호 없는 꼴을 보이는 답(맨 앞)으로 둠."""
+    a = str(a or "").strip()
+    if not (a.startswith("{") and a.endswith("}")) or "|" in a:   # 조건 제시법 {x | …} 은 그대로
+        return answers, []
+    if "원소" in (q or ""):
+        bare = [x for x in answers if not x.startswith("{")]
+        return (_uniq(bare) or answers), []
+    ok, near = [], []
+    for x in answers:
+        if x.startswith("{"):
+            ok.append(x)
+        else:
+            near.append(x)
+            ok.append("{" + x + "}")
+    return _uniq(ok), _uniq(near)
+
+
 def _uniq(xs):
     out = []
     for x in xs:
@@ -122,7 +145,11 @@ def item(p: dict, v: dict, cid: str, atype: str) -> dict:
         out["a"] = ",".join(_norm_minus(x.get("a", "")) for x in v["parts"])
     else:
         setlike = (p.get("input") or {}).get("mode") == "set" or v.get("mode") == "set"
-        out["a"] = "|".join(_uniq([v.get("a", "")] + list(v.get("acc") or []) + list(v.get("acc_alt") or []) + _elems_acc(v, setlike)))
+        ok, near = _brace_split(_uniq([v.get("a", "")] + list(v.get("acc") or []) + list(v.get("acc_alt") or []) + _elems_acc(v, setlike)),
+                                v.get("a"), v.get("q", ""))
+        out["a"] = "|".join(ok)
+        if near:
+            out["near"], out["nearMsg"], out["brace"] = near, BRACE_MSG, True
     # 덧칸 · 원본 꼬리 (앱이 모르면 무시)
     out["id"] = p["id"]
     out["v"] = v.get("v")
@@ -187,7 +214,11 @@ def chain_vers(p: dict) -> list[list[dict]]:
                     it["a"] = " · ".join(_norm_minus(x.get("a", "")) for x in parts)
                     it["parts"] = parts
                 else:
-                    it["a"] = "|".join(_uniq([st.get("a", "")] + list(st.get("acc") or []) + _elems_acc(st, st.get("mode") == "set")))
+                    ok, near = _brace_split(_uniq([st.get("a", "")] + list(st.get("acc") or []) + _elems_acc(st, st.get("mode") == "set")),
+                                            st.get("a"), st.get("q", ""))
+                    it["a"] = "|".join(ok)
+                    if near:
+                        it["near"], it["nearMsg"], it["brace"] = near, BRACE_MSG, True
             # 근거(why) 글은 sol 에 이미 있음 — 옛 앱은 단계 why 를 객체로만 받아 글이면 막으므로 넣지 않음
             if v.get("ctx"):
                 it["ctx"] = v["ctx"]
@@ -227,13 +258,23 @@ def _unit(pack: dict) -> str:
     return f"{head} · {UNIT.get(fl, pack['floor'])}"
 
 
+def concept_say(c: dict) -> str:
+    """개념 단계의 큰 글씨 줄 = 학습지 STEP 과 같은 공식 정의(첫 문장, 빈칸 채움). 정의가 없으면 lead → easy."""
+    from .render import _defs, _fill
+    ds = _defs(c)
+    if ds:
+        return _fill(ds[0]["plain"], ds[0]["ans"])
+    return c.get("lead") or c.get("easy", "")
+
+
 def build(pack: dict, store) -> dict:
     steps = []
     if pack["recall"] or pack["keys"]:
         steps.append({"kind": "intro", "id": "intro", "title": "전시 확인", "img": "review",
                       "say": " / ".join(l["q"] for l in pack["recall"])})
     def concept_step(c):
-        st = {"kind": "concept", "id": c["cid"], "title": c["title"], "say": c.get("easy", "")}
+        # 12-19 D-4 A: say = 공식 정의 한 문장(빈칸 채운 꼴) · 💬 쉬운 말은 easy(앱 보조 줄)
+        st = {"kind": "concept", "id": c["cid"], "title": c["title"], "say": concept_say(c), "easy": c.get("easy", "")}
         ck = c.get("check")
         if ck:
             st["check"] = {"type": "ox", "q": ck["t"], "ch": [], "a": "O" if ck["a"] else "X", "why": ck.get("why", "")}
@@ -341,7 +382,7 @@ def build(pack: dict, store) -> dict:
 
 # 수식 칸: 보이는 글에 분수 · 순환소수가 있으면 같은 이름 + "Tex" 칸을 더함(원래 칸은 그대로 → 옛 앱도 깨지지 않음).
 # 앱은 xxxTex 가 있으면 그것을 KaTeX 로 그림($…$ 안만 수식). 정답 칸(a)은 학생 입력과 맞춰야 하므로 손대지 않음.
-TEX_KEYS = {"q", "sol", "say", "ctx", "title", "why", "think", "goal", "text", "label", "hint", "pre", "post"}
+TEX_KEYS = {"q", "sol", "say", "easy", "ctx", "title", "why", "think", "goal", "text", "label", "hint", "pre", "post"}
 
 
 def add_tex(o):

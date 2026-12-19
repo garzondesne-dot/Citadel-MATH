@@ -111,3 +111,21 @@ def test_continue_from_done(store):
     got3 = [p["id"] for g in c3["groups"] for p in g["items"]]
     assert ids1[-1] in got3 and c3["groups"][0].get("carry")
     assert not set(ids1[:-1]) & set(got3)
+
+
+def test_release_1219_step_blank_rule_and_choices():
+    """12-19 배포판 M-04 · M-06: 긴 답 빈칸은 밑줄로 채움 · 고르는 문제는 보기 붙임 · 집합 답 중괄호."""
+    from chasipack import apppack, checks, render
+    assert render.blank_ok("내림차순") and render.blank_ok("A = BQ + R")
+    assert not render.blank_ok("분모와 분자에 모두 a − bi 를 곱한다")
+    d = render._shape("두 식을 ( ) 으로 정리하고, ( ) 한다.", ["내림차순", "빠진 차수는 0 으로 채워 둔 채 계산"])
+    assert d["ans"] == ["내림차순"] and "빠진 차수는 0" in d["plain"] and d["plain"].count("( )") == 1
+    p = {"vers": [{"q": "옳은 것은?", "ch": ["가", "나"]}]}
+    assert checks.print_text(p).endswith("① 가 ② 나")
+    p = {"vers": [{"q": "알맞은 부등호를 쓰시오.", "ch": [">", "<"]}]}
+    assert "①" not in checks.print_text(p)
+    assert checks.choice_missing([{"id": "x", "text": "옳은 것은?", "ch": True}])
+    ok, near = apppack._brace_split(["{3, 4, 5}", "3, 4, 5"], "{3, 4, 5}", "집합을 구하시오.")
+    assert "3, 4, 5" not in ok and "{3, 4, 5}" in ok and near == ["3, 4, 5"]
+    ok, near = apppack._brace_split(["{0}", "0"], "{0}", "집합 {0} 의 원소를 모두 쓰시오.")
+    assert ok == ["0"] and not near

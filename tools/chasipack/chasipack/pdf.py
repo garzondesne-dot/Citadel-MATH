@@ -52,6 +52,8 @@ def check_worksheet(pdf_path: str, pack: dict, printed: list[dict]) -> tuple[lis
     doc = fitz.open(pdf_path)
     pages = [p.get_text() for p in doc]
     info = {"pages": len(doc)}
+    from .checks import choice_missing
+    out += choice_missing(printed)
     main = len(doc)   # 12-16 별지 없음: 인쇄한 쪽 전부가 본문(성채 · 옛 판의 「별 지 ·」 머리가 있으면 그 앞까지)
     sheet = [i for i, t in enumerate(pages) if "별 지 ·" in t or "별 지 · " in t.replace("\n", " ")]
     if sheet:   # 별지는 새 쪽에서 시작 → 그 앞까지가 본문(긴 선택 블록이 별지 둘째 쪽으로 밀려도 본문은 그대로)
